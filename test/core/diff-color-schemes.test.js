@@ -167,16 +167,24 @@ describe('alternative schemes are readable', () => {
 });
 
 describe('colour-blindness', () => {
-    const minDeltaE = (scheme, sim) => Math.min(...pairs.flatMap(([a, b]) => [
-        deltaE(scheme.categories[a].fill, scheme.categories[b].fill, sim),
-        deltaE(scheme.categories[a].stroke, scheme.categories[b].stroke, sim)
-    ]));
+    // A 1-2px line has no area to carry a difference, so strokes need a wider margin than fills.
+    const FILL_MIN = 30;
+    const STROKE_MIN = 50;
+    const minDeltaE = (scheme, sim, roles) => Math.min(...pairs.flatMap(([a, b]) => roles.map(
+        role => deltaE(scheme.categories[a][role], scheme.categories[b][role], sim))));
 
-    it('Blue / Orange is not red vs green only', () => {
+    // Only Blue / Orange promises to work without red vs green (R2); High contrast keeps today's hues.
+    for (const id of ['blue-orange']) {
         for (const sim of Object.keys(SIMULATIONS)) {
-            assert.ok(minDeltaE(DIFF_COLOR_SCHEMES['blue-orange'], sim) >= 30, sim);
+            it(`${id}: fills tell apart under ${sim}`, () => {
+                assert.ok(minDeltaE(DIFF_COLOR_SCHEMES[id], sim, ['fill']) >= FILL_MIN);
+            });
+            it(`${id}: strokes and badge borders tell apart under ${sim}`, () => {
+                const m = minDeltaE(DIFF_COLOR_SCHEMES[id], sim, ['stroke', 'badgeBorder']);
+                assert.ok(m >= STROKE_MIN, String(m));
+            });
         }
-    });
+    }
 
     it('the check rejects Default\'s red/green pair', () => {
         const { added, removed } = DIFF_COLOR_SCHEMES.default.categories;

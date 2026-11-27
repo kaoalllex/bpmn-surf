@@ -40,7 +40,7 @@ const DIFF_COLOR_SCHEMES = (() => {
             label: 'Blue / Orange',
             categories: {
                 added: { fill: '#a8d8ff', stroke: '#0060b0', text: '#22242a', badgeBorder: '#0060b0', badgeHover: '#c4e4ff' },
-                changed: { fill: '#a47cf8', stroke: '#6010e0', text: '#22242a', badgeBorder: '#6010e0', badgeHover: '#b898fa' },
+                changed: { fill: '#a47cf8', stroke: '#4000f0', text: '#22242a', badgeBorder: '#4000f0', badgeHover: '#b898fa' },
                 removed: { fill: '#ffb366', stroke: '#a04000', text: '#22242a', badgeBorder: '#a04000', badgeHover: '#ffc88f' }
             },
             outline: { stroke: '#008080', glow: '#00a0a0' }
