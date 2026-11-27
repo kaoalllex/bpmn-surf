@@ -44,7 +44,7 @@ In the site tab's `sessionStorage` (removed when the tab is closed):
 In `chrome.storage.sync`:
 
 - `settings` — the external-task handler annotation names you configured and the
-  type (GitLab or GitHub) you picked for a site in the popup. If Chrome Sync is
+  type (GitLab or GitHub) you picked for a site in the popup, and the diff colour scheme you picked. If Chrome Sync is
   on, Chrome itself copies this storage between your signed-in Chrome profiles.
 
 In `chrome.storage.local`:

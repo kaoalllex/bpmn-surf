@@ -2,7 +2,7 @@
 id: FEAT-0039
 title: Colour schemes for the diff
 priority: medium
-status: open
+status: done
 ---
 
 ## Statement
@@ -92,3 +92,32 @@ Acceptance:
 
 <!-- Each AI session on the task — a separate entry by the template below.
      Add new entries on top (freshest first). -->
+
+### 2026-11-28 · claude-sonnet-5-5 · branch `feature/feat-0039-colour-schemes`
+
+One table (`src/core/diff-color-schemes.js`, keyed by `DiffType` name `added`/`changed`/`removed`, so
+FEAT-0040 adds a category as one entry per scheme) holds every diff colour: fill, stroke, text, badge
+border and hover, plus the ☼ outline. The differ writes the chosen scheme as CSS variables and injects
+it into the painters (BPMN, DMN, edit mode, the handler badge, the edit download).
+
+Schemes (fill / stroke):
+- Default: unchanged (`#88ff88`/`#00aa00`, `#8888ff`/`#0000aa`, `#ff8888`/`#aa0000`).
+- Blue / Orange: added `#a8d8ff`/`#0060b0`, changed `#a47cf8`/`#6010e0`, removed `#ffb366`/`#a04000`.
+- High contrast: added `#00c000`/`#006400`, changed `#7884fc`/`#00008b`, removed `#fc807c`/`#8b0000`.
+Unit tests check WCAG contrast (text on fills and strokes on white at least 4.5:1) and colour-blindness
+distinctness.
+
+The id lives in `settings.colorScheme`, is exported (format stays 1; an older file imports as Default),
+is read on click by `App#openDiffer` and copied into nested and edit tabs; it is not part of the tab
+identity. The popup has a "Diff colours" view (a native select).
+
+Decisions: the branch-name colour stays fixed in every scheme; the edit download uses the selected
+scheme (the user's call); the export format stays 1.
+
+Extra fix 2bc6536: handler annotations are now read when a diff is opened, not when its button was built
+(the same staleness the scheme would have had on branch buttons).
+
+Screenshots of every scheme were taken for review and are not committed; they belong in the PR.
+
+Not checked: no live run on real GitLab/GitHub; the differ and the popup are covered by Layer-2
+specs (`differ-color-scheme`, `dmn-color-scheme`) and `popup-screens`.
