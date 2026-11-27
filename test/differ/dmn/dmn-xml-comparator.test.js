@@ -17,6 +17,15 @@ function compare(myXml, otherXml) {
     return new DmnXmlComparator().compare(myXml, otherXml);
 }
 
+// base with one anchor replaced; throws when the anchor is missing or repeated
+function variant(from, to) {
+    const parts = base.split(from);
+    if (parts.length !== 2) {
+        throw new Error(`anchor must occur exactly once, found ${parts.length - 1}: ${from}`);
+    }
+    return parts.join(to);
+}
+
 describe('DmnXmlComparator.compare', () => {
     it('finds no diffs for identical documents', () => {
         const result = compare(base, base);
@@ -32,12 +41,14 @@ describe('DmnXmlComparator.compare', () => {
     it('detects added rule as missing in the other version', () => {
         const result = compare(addedRule, base);
         assert.deepEqual(Array.from(result.missingRuleIds), ['Rule_3']);
+        assert.deepEqual(Array.from(result.headerDiffSelectors), []);
         assert.equal(result.changedRuleIdToDiffsMap.size, 0);
     });
 
     it('reverse direction of added rule is clean', () => {
         const result = compare(base, addedRule);
         assert.deepEqual(Array.from(result.missingRuleIds), []);
+        assert.deepEqual(Array.from(result.headerDiffSelectors), []);
         assert.equal(result.changedRuleIdToDiffsMap.size, 0);
     });
 
@@ -96,5 +107,57 @@ describe('DmnXmlComparator document indentation', () => {
     it('still detects a changed input expression between the two forms', () => {
         const result = compare(compact(changedInput), base);
         assert.deepEqual(Array.from(result.changedInputIds), ['Input_1']);
+    });
+});
+
+const RULE_1 = base.slice(base.indexOf('      <rule id="Rule_1">'), base.indexOf('      <rule id="Rule_2">'));
+const RULE_2 = base.slice(base.indexOf('      <rule id="Rule_2">'), base.indexOf('    </decisionTable>'));
+const swapped = variant(RULE_1 + RULE_2, RULE_2 + RULE_1);
+const hitPolicy = (xml, attrs) => xml.replace('hitPolicy="FIRST"', attrs);
+const HIT_POLICY_CELL = ['span.hit-policy-value'];
+
+describe('DmnXmlComparator table-level changes', () => {
+    it('reports swapped rules under FIRST', () => {
+        for (const [a, b] of [[swapped, base], [base, swapped]]) {
+            const result = compare(a, b);
+            assert.deepEqual(Array.from(result.headerDiffSelectors), HIT_POLICY_CELL);
+            assert.equal(result.changedRuleIdToDiffsMap.size, 0);
+            assert.deepEqual(Array.from(result.missingRuleIds), []);
+        }
+    });
+
+    it('reports swapped rules under UNIQUE too', () => {
+        const result = compare(hitPolicy(swapped, 'hitPolicy="UNIQUE"'), hitPolicy(base, 'hitPolicy="UNIQUE"'));
+        assert.deepEqual(Array.from(result.headerDiffSelectors), HIT_POLICY_CELL);
+    });
+
+    it('reports a changed aggregation', () => {
+        const max = hitPolicy(base, 'hitPolicy="COLLECT" aggregation="MAX"');
+        const sum = hitPolicy(base, 'hitPolicy="COLLECT" aggregation="SUM"');
+        const none = hitPolicy(base, 'hitPolicy="COLLECT"');
+        for (const [a, b] of [[max, sum], [sum, max], [sum, none], [none, sum]]) {
+            assert.deepEqual(Array.from(compare(a, b).headerDiffSelectors), HIT_POLICY_CELL);
+        }
+    });
+
+    it('names the hit-policy cell once', () => {
+        const result = compare(hitPolicy(swapped, 'hitPolicy="COLLECT" aggregation="SUM"'), base);
+        assert.deepEqual(Array.from(result.headerDiffSelectors), HIT_POLICY_CELL);
+    });
+
+    it('ignores an added or removed rule', () => {
+        const inserted = variant(
+            '      <rule id="Rule_2">',
+            '      <rule id="Rule_new"><inputEntry id="UnaryTests_n"><text>1</text></inputEntry><outputEntry id="LiteralExpression_n"><text>1</text></outputEntry></rule>\n      <rule id="Rule_2">'
+        );
+        for (const [a, b, missing] of [[inserted, base, ['Rule_new']], [base, inserted, []]]) {
+            const result = compare(a, b);
+            assert.deepEqual(Array.from(result.headerDiffSelectors), []);
+            assert.deepEqual(Array.from(result.missingRuleIds), missing);
+        }
+    });
+
+    it('ignores indentation', () => {
+        assert.deepEqual(Array.from(compare(compact(swapped), base).headerDiffSelectors), HIT_POLICY_CELL);
     });
 });

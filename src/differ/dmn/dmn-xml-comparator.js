@@ -24,7 +24,11 @@ class DmnXmlComparator {
         if (myDecisionNode.getAttribute('name') !== otherDecisionNode.getAttribute('name')) {
             headerDiffSelectors.push("div.decision-table-name");
         }
-        if (myDecisionTableNode.getAttribute('hitPolicy') !== otherDecisionTableNode.getAttribute('hitPolicy')) {
+        const ruleIds = table => Array.from(table.getElementsByTagName('rule'), rule => rule.getAttribute('id'));
+        // dmn-js shows the hit policy and the aggregation in that one cell, and a rule reorder is a change of the table
+        if (myDecisionTableNode.getAttribute('hitPolicy') !== otherDecisionTableNode.getAttribute('hitPolicy')
+            || myDecisionTableNode.getAttribute('aggregation') !== otherDecisionTableNode.getAttribute('aggregation')
+            || isRelativeOrderChanged(ruleIds(myDecisionTableNode), ruleIds(otherDecisionTableNode))) {
             headerDiffSelectors.push("span.hit-policy-value");
         }
         return { headerDiffSelectors };
