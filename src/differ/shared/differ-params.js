@@ -49,6 +49,10 @@ class DifferParams {
         // normalizer supplies the shipped default.
         this.handlerAnnotations = normalizeHandlerAnnotations(params.handlerAnnotations);
 
+        // FEAT-0039: which diff colour scheme this tab paints with; absent in a tab
+        // opened before the field existed and in the e2e harness (-> Default).
+        this.colorScheme = normalizeDiffColorScheme(params.colorScheme);
+
         // FEAT-0024: the differ page has no chrome.*, so the version the feedback
         // report quotes travels in the params. Undefined in a tab opened before
         // the field existed, and in the e2e harness.
@@ -146,6 +150,7 @@ class DifferParams {
             camundaBpmnModdle: this.camundaBpmnModdle,
             zeebeBpmnModdle: this.zeebeBpmnModdle,
             handlerAnnotations: this.handlerAnnotations,
+            colorScheme: this.colorScheme,
             extensionVersion: this.extensionVersion,
             ...extra
         };
@@ -179,6 +184,7 @@ class DifferParams {
             camundaBpmnModdle: this.camundaBpmnModdle,
             zeebeBpmnModdle: this.zeebeBpmnModdle,
             handlerAnnotations: this.handlerAnnotations,
+            colorScheme: this.colorScheme,
             mode: DifferParams.MODE_EDIT,
             editSide: editSide
         };

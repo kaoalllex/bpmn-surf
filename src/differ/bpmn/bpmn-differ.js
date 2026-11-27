@@ -338,7 +338,7 @@ class BpmnDiffer {
 
     #init() {
         this.#params = new DifferParams(this.#rawParams);
-        this.#colors = DIFF_COLOR_SCHEMES[DEFAULT_DIFF_COLOR_SCHEME]; // Task 3: the params' scheme
+        this.#colors = DIFF_COLOR_SCHEMES[this.#params.colorScheme];
         applyDiffColorScheme(document.documentElement.style, this.#colors);
         this.#params.requirePlatformInfo();
 

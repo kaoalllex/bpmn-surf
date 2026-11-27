@@ -2,16 +2,23 @@
 
 const { test, expect } = require('@playwright/test');
 const {
-    bootBpmnDiffer, wireDiagnostics, defaultBpmnParams, BASE_BPMN, ADDED_TASK_BPMN, CHANGED_TASK_NAME_BPMN,
+    bootBpmnDiffer: bootWithParams, wireDiagnostics, defaultBpmnParams, BASE_BPMN, ADDED_TASK_BPMN, CHANGED_TASK_NAME_BPMN,
     CHANGED_FLOW_CONDITION_BPMN, SUBPROCESS_BASE_BPMN, SUBPROCESS_CHANGED_CHILD_BPMN,
     C8_ORDER_MAIN_BASE_BPMN, C8_ORDER_MAIN_CHANGED_BPMN, HANDLER_BADGES_BPMN,
     CALL_ACTIVITY_IN_BASE_BPMN, CALL_ACTIVITY_IN_CHANGED_BPMN
 } = require('./support/boot-differ');
-const { EXPECTED_DEFAULT, luminanceOfCss } = require('./support/diff-colors');
+const { EXPECTED_DEFAULT, expectedFrom, hexOf, rgb, luminanceOfCss } = require('./support/diff-colors');
 
 // The computed diff colours of the Default scheme, pinned as literals so that the
 // refactor into one table (FEAT-0039) changes nothing visible. Each probe takes the
 // expected set, so the other schemes can run the same probes.
+
+// The scheme the running test boots the differ with; every probe boots through here.
+let activeScheme = 'default';
+const bootBpmnDiffer = (page, options = {}) => bootWithParams(page, {
+    ...options,
+    params: { ...(options.params ?? defaultBpmnParams()), colorScheme: activeScheme }
+});
 
 const element = (page, id) => page.locator(`svg .djs-element[data-element-id="${id}"]`);
 const visual = (page, id) => element(page, id).locator('.djs-visual > rect').first();
@@ -196,7 +203,8 @@ async function probeEditMode(page, expected, editSide) {
         for await (const chunk of await download.createReadStream()) chunks.push(chunk);
         const xml = Buffer.concat(chunks).toString('utf8');
         expect(xml).toContain('#ffcdd2');
-        expect(xml).toMatch(/bpmnElement="Flow_3"[^>]*(color:border-color="#00aa00"|bioc:stroke="#00aa00")/);
+        const stroke = hexOf(expected.addedStroke);
+        expect(xml).toMatch(new RegExp(`bpmnElement="Flow_3"[^>]*(color:border-color="${stroke}"|bioc:stroke="${stroke}")`));
     }
 }
 
@@ -221,7 +229,7 @@ async function probeEditChangedFill(page, expected, editSide) {
     await expect(element(page, 'Task_1').locator('.djs-outline')).toHaveCSS('stroke', expected.changedStroke);
 }
 
-async function probeEditDownloadHex(page) {
+async function probeEditDownloadHex(page, expected) {
     await bootBpmnDiffer(page, {
         params: defaultBpmnParams({ mode: 'edit', editSide: 'source' }),
         fixtures: { xmlByRef: { 'base-sha': C8_ORDER_MAIN_BASE_BPMN, 'mr-sha': C8_ORDER_MAIN_CHANGED_BPMN } }
@@ -234,7 +242,7 @@ async function probeEditDownloadHex(page) {
     const chunks = [];
     for await (const chunk of await download.createReadStream()) chunks.push(chunk);
     const xml = Buffer.concat(chunks).toString('utf8');
-    expect(xml).toMatch(/id="Participant_Order_di"[^>]*color:border-color="#0000aa"/);
+    expect(xml).toMatch(new RegExp(`id="Participant_Order_di"[^>]*color:border-color="${hexOf(expected.changedStroke)}"`));
 }
 
 const probes = {
@@ -250,32 +258,85 @@ const probes = {
     'changed-handler badges': probeHandlerBadges
 };
 
-test.describe('Default colour scheme', () => {
-    for (const [name, probe] of Object.entries(probes)) {
-        test(`pins the computed colours of ${name}`, async ({ page }) => {
-            wireDiagnostics(page);
-            await probe(page, EXPECTED_DEFAULT);
-        });
-    }
+const DIFF_BLUE_ORANGE_ADDED_STROKE = '#0060b0';
+const SCHEMES = ['default', 'blue-orange', 'high-contrast'];
 
-    for (const editSide of ['source', 'target']) {
-        test(`pins the edit-mode colours, edit side ${editSide}`, async ({ page }) => {
-            wireDiagnostics(page);
-            await probeEditMode(page, EXPECTED_DEFAULT, editSide);
-        });
-        test(`pins the edit-mode changed colours, edit side ${editSide}`, async ({ page }) => {
-            wireDiagnostics(page);
-            await probeEditChangedFill(page, EXPECTED_DEFAULT, editSide);
-        });
-        test(`pins the edit-mode pool stroke, edit side ${editSide}`, async ({ page }) => {
-            wireDiagnostics(page);
-            await probeEditChangedAndPool(page, EXPECTED_DEFAULT, editSide);
-        });
-    }
+async function expectedFor(page, scheme) {
+    if (scheme === 'default') return EXPECTED_DEFAULT;
+    await page.goto('/test/e2e/harness/differ-harness.html');
+    await page.addScriptTag({ url: '/src/core/diff-color-schemes.js' });
+    return expectedFrom(await page.evaluate(id => DIFF_COLOR_SCHEMES[id], scheme));
+}
 
-    test('pins the colours written into the downloaded file', async ({ page }) => {
+for (const scheme of SCHEMES) {
+    test.describe(`${scheme} colour scheme`, () => {
+        test.beforeEach(() => { activeScheme = scheme; });
+
+        for (const [name, probe] of Object.entries(probes)) {
+            test(`pins the computed colours of ${name}`, async ({ page }) => {
+                wireDiagnostics(page);
+                await probe(page, await expectedFor(page, scheme));
+            });
+        }
+
+        for (const editSide of ['source', 'target']) {
+            test(`pins the edit-mode colours, edit side ${editSide}`, async ({ page }) => {
+                wireDiagnostics(page);
+                await probeEditMode(page, await expectedFor(page, scheme), editSide);
+            });
+            test(`pins the edit-mode changed colours, edit side ${editSide}`, async ({ page }) => {
+                wireDiagnostics(page);
+                await probeEditChangedFill(page, await expectedFor(page, scheme), editSide);
+            });
+            test(`pins the edit-mode pool stroke, edit side ${editSide}`, async ({ page }) => {
+                wireDiagnostics(page);
+                await probeEditChangedAndPool(page, await expectedFor(page, scheme), editSide);
+            });
+        }
+
+        test('pins the colours written into the downloaded file', async ({ page }) => {
+            wireDiagnostics(page);
+            await probeEditDownloadHex(page, await expectedFor(page, scheme));
+        });
+    });
+}
+
+test('the Default table matches the pinned Default literals', async ({ page }) => {
+    await page.goto('/test/e2e/harness/differ-harness.html');
+    await page.addScriptTag({ url: '/src/core/diff-color-schemes.js' });
+    expect(expectedFrom(await page.evaluate(() => DIFF_COLOR_SCHEMES.default))).toEqual(EXPECTED_DEFAULT);
+});
+
+test.describe('Blue / Orange: what the scheme leaves alone', () => {
+    test.beforeEach(() => { activeScheme = 'blue-orange'; });
+
+    test('the branch label keeps its fixed colours', async ({ page }) => {
         wireDiagnostics(page);
-        await probeEditDownloadHex(page);
+        await bootBpmnDiffer(page);
+        await expect(page.locator('span', { hasText: 'Changed · feature' })).toHaveCSS('color', 'rgb(0, 0, 139)');
+        await page.getByRole('button', { name: 'Switch branch' }).click();
+        await expect(page.locator('span', { hasText: 'Original · master' })).toHaveCSS('color', 'rgb(139, 0, 0)');
+    });
+
+    test('the swatches and an explicitly coloured element keep their own colours in edit mode', async ({ page }) => {
+        wireDiagnostics(page);
+        const swatchColours = async (scheme) => {
+            activeScheme = scheme;
+            await bootBpmnDiffer(page, { params: defaultBpmnParams({ mode: 'edit', editSide: 'source' }) });
+            return page.locator('.edit-color-swatch').evaluateAll(
+                els => els.map(el => getComputedStyle(el).backgroundColor));
+        };
+        const underDefault = await swatchColours('default');
+        expect(underDefault).toHaveLength(6);
+        expect(await swatchColours('blue-orange')).toEqual(underDefault);
+
+        const task = element(page, 'Task_2');
+        await expect(task).toHaveClass(/edit-diff-added/, { timeout: 5000 });
+        await task.click();
+        await page.getByTitle('Colour the selection red').click();
+        await expect(task).toHaveClass(/edit-diff-outline/);
+        await expect(task.locator('.djs-visual > :first-child')).toHaveCSS('fill', rgb('#ffcdd2'));
+        await expect(task.locator('.djs-outline')).toHaveCSS('stroke', rgb(DIFF_BLUE_ORANGE_ADDED_STROKE));
     });
 });
 

@@ -19,6 +19,22 @@ function rgb(hex) {
     return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`;
 }
 
+// The expected computed colours of a scheme table (DIFF_COLOR_SCHEMES[id], read in the page).
+function expectedFrom(scheme) {
+    const expected = { outlineStroke: rgb(scheme.outline.stroke), outlineGlow: rgb(scheme.outline.glow) };
+    for (const [category, roles] of Object.entries(scheme.categories)) {
+        for (const [role, hex] of Object.entries(roles)) {
+            expected[`${category}${role[0].toUpperCase()}${role.slice(1)}`] = rgb(hex);
+        }
+    }
+    return expected;
+}
+
+// 'rgb(136, 255, 136)' -> '#88ff88'
+function hexOf(rgbString) {
+    return '#' + rgbString.match(/\d+/g).map(v => Number(v).toString(16).padStart(2, '0')).join('');
+}
+
 // WCAG relative luminance of a computed 'rgb(r, g, b)' / 'rgba(...)' string.
 function luminanceOfCss(rgbString) {
     const [r, g, b] = rgbString.match(/[\d.]+/g).slice(0, 3).map((v) => {
@@ -28,4 +44,4 @@ function luminanceOfCss(rgbString) {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-module.exports = { EXPECTED_DEFAULT, rgb, luminanceOfCss };
+module.exports = { EXPECTED_DEFAULT, rgb, hexOf, expectedFrom, luminanceOfCss };

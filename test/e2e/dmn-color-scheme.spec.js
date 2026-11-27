@@ -2,13 +2,20 @@
 
 const { test, expect } = require('@playwright/test');
 const {
-    bootDmnDiffer, wireDiagnostics, defaultDmnParams, BASE_DMN, ADDED_RULE_DMN, CHANGED_CELL_DMN,
+    bootDmnDiffer: bootWithParams, wireDiagnostics, defaultDmnParams, BASE_DMN, ADDED_RULE_DMN, CHANGED_CELL_DMN,
     CHANGED_HEADER_DMN, CHANGED_INPUT_DMN, CHANGED_OUTPUT_LABEL_DMN
 } = require('./support/boot-differ');
-const { EXPECTED_DEFAULT, luminanceOfCss } = require('./support/diff-colors');
+const { EXPECTED_DEFAULT, expectedFrom, luminanceOfCss } = require('./support/diff-colors');
 
 // The computed diff colours of the DMN surfaces, pinned as literals (FEAT-0039).
 // Each probe takes the expected set, so the other schemes can run the same probes.
+
+// The scheme the running test boots the differ with; every probe boots through here.
+let activeScheme = 'default';
+const bootDmnDiffer = (page, options = {}) => bootWithParams(page, {
+    ...options,
+    params: { ...(options.params ?? defaultDmnParams()), colorScheme: activeScheme }
+});
 
 const rowOf = (page, ruleId) => page.locator(`.rule-index[data-row-id="${ruleId}"]`).locator('xpath=..');
 
@@ -91,13 +98,23 @@ const probes = {
     'a removed rule': probeRemovedRule
 };
 
-test.describe('Default colour scheme (DMN)', () => {
-    for (const [name, probe] of Object.entries(probes)) {
-        test(`pins the computed colours of ${name}`, async ({ page }) => {
-            wireDiagnostics(page);
-            await probe(page, EXPECTED_DEFAULT);
-        });
-    }
-});
+for (const scheme of ['default', 'blue-orange', 'high-contrast']) {
+    test.describe(`${scheme} colour scheme (DMN)`, () => {
+        test.beforeEach(() => { activeScheme = scheme; });
+
+        for (const [name, probe] of Object.entries(probes)) {
+            test(`pins the computed colours of ${name}`, async ({ page }) => {
+                wireDiagnostics(page);
+                let expected = EXPECTED_DEFAULT;
+                if (scheme !== 'default') {
+                    await page.goto('/test/e2e/harness/differ-harness.html');
+                    await page.addScriptTag({ url: '/src/core/diff-color-schemes.js' });
+                    expected = expectedFrom(await page.evaluate(id => DIFF_COLOR_SCHEMES[id], scheme));
+                }
+                await probe(page, expected);
+            });
+        }
+    });
+}
 
 module.exports = { probes };

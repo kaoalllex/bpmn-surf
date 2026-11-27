@@ -254,3 +254,23 @@ describe('DifferParams.extensionVersion (FEAT-0024)', () => {
         assert.equal(params.toEditDifferParams(DifferParams.EDIT_SIDE_SOURCE).extensionVersion, '1.2.0');
     });
 });
+
+describe('DifferParams.colorScheme (FEAT-0039)', () => {
+    it('is Default when absent or not a scheme, and keeps a known id', () => {
+        assert.equal(new DifferParams(validParams).colorScheme, 'default');
+        assert.equal(new DifferParams({ ...validParams, colorScheme: 'high-contrast' }).colorScheme, 'high-contrast');
+        assert.equal(new DifferParams({ ...validParams, colorScheme: 'neon' }).colorScheme, 'default');
+    });
+
+    it('nested and edit params carry the opener\'s scheme', () => {
+        const p = new DifferParams({ ...validParams, colorScheme: 'blue-orange' });
+        assert.equal(p.toNestedDifferParams('a.bpmn', 'a.bpmn').colorScheme, 'blue-orange');
+        assert.equal(p.toEditDifferParams('target').colorScheme, 'blue-orange');
+    });
+
+    it('does not take part in the tab identity', () => {
+        assert.equal(
+            DifferParams.identityKeyFor({ ...validParams, colorScheme: 'blue-orange' }, 'src/a.bpmn'),
+            DifferParams.identityKeyFor({ ...validParams, colorScheme: 'default' }, 'src/a.bpmn'));
+    });
+});

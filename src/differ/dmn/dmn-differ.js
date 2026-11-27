@@ -79,7 +79,7 @@ class DmnDiffer {
 
     #init() {
         this.#params = new DifferParams(this.#rawParams);
-        this.#colors = DIFF_COLOR_SCHEMES[DEFAULT_DIFF_COLOR_SCHEME]; // Task 3: the params' scheme
+        this.#colors = DIFF_COLOR_SCHEMES[this.#params.colorScheme];
         applyDiffColorScheme(document.documentElement.style, this.#colors);
         // The back navigation (FEAT-0005) calls the platform API to find callers.
         this.#params.requirePlatformInfo();
