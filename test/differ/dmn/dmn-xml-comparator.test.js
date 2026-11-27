@@ -185,6 +185,12 @@ describe('DmnXmlComparator rule-level changes', () => {
         assert.deepEqual(mapToObject(compare(base, regenerated).changedRuleIdToDiffsMap), { Rule_1: ['UnaryTests_1'] });
     });
 
+    it('reports a change of text that merely looks like an id attribute', () => {
+        const withText = (text) => variant(entryText('UnaryTests_1', '&lt; 100'), entryText('UnaryTests_1', text));
+        const changed = compare(withText('a id=&quot;x&quot;'), withText('a id=&quot;y&quot;'));
+        assert.deepEqual(mapToObject(changed.changedRuleIdToDiffsMap), { Rule_1: ['UnaryTests_1'] });
+    });
+
     it('ignores a regenerated entry id with the same text', () => {
         const regenerated = variant('<inputEntry id="UnaryTests_1">', '<inputEntry id="UnaryTests_1x">');
         assert.equal(compare(regenerated, base).changedRuleIdToDiffsMap.size, 0);

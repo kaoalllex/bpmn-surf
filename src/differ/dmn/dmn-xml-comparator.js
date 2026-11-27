@@ -173,6 +173,10 @@ class DmnXmlComparator {
 
     // A regenerated id with the same content is no change
     #entryMarkup(entry) {
-        return markupOf(entry).replace(/ id="[^"]*"/g, '');
+        const clone = entry.cloneNode(true);
+        for (const node of [clone, ...clone.querySelectorAll('[id]')]) {
+            node.removeAttribute('id');
+        }
+        return markupOf(clone);
     }
 }
