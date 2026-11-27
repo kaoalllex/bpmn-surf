@@ -226,4 +226,13 @@ describe('App — colour scheme', () => {
         await branchButtons[0].onButtonClickFunc();
         assert.equal(opened[0].colorScheme, 'blue-orange');
     });
+
+    it('reads the handler annotations for a branch button at click time too', async () => {
+        const { scope, app, branchButtons, opened } = branchSetup();
+        app.init();
+        await settle();
+        store(scope, { handlerAnnotations: { topic: ['JobWorker'], className: [] } });
+        await branchButtons[0].onButtonClickFunc();
+        assert.deepEqual(JSON.parse(JSON.stringify(opened[0].handlerAnnotations)), { topic: ['JobWorker'], className: [] });
+    });
 });
