@@ -256,7 +256,11 @@ class DmnDiffer {
 
     #highlightDiffs(myXml, otherXml, diffTypeForMissing) {
         // console.debug('highlight diffs...');
-        const diff = this.#xmlComparator.compare(myXml, otherXml);
+        const view = this.#dmnJS.getActiveView();
+        const diff = this.#xmlComparator.compare(myXml, otherXml, view?.type === 'decisionTable' ? view.element.id : undefined);
+        if (diff.changedOtherDecisionIds.length > 0) {
+            console.info(`other decisions differ (not shown): ${diff.changedOtherDecisionIds.join(', ')}`);
+        }
         this.#diffPainter.paint(diff, diffTypeForMissing);
     }
 
@@ -316,7 +320,7 @@ class DmnDiffer {
     // Decision ids defined by the DMN currently shown — the ids a Business Rule
     // Task in a BPMN file would reference (decisionRef), so the reverse search can
     // find this decision's callers (FEAT-0005). Read from the shown XML rather
-    // than the viewer (which renders only the first decision, see DmnXmlComparator).
+    // than the viewer (which renders one decision at a time).
     #getCurrentDecisionIds() {
         const xml = this.#getShownXml();
         if (!xml) {

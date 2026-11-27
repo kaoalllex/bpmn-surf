@@ -1,22 +1,52 @@
 // Semantic comparison of two DMN decision table XML documents.
 // Produces a diff model that is painted by DmnDiffPainter.
 class DmnXmlComparator {
-    compare(myXml, otherXml) {
+    // decisionId: the decision the viewer shows; defaults to the first one that has a table
+    compare(myXml, otherXml, decisionId) {
         const myDoc = parseXml(myXml);
         const otherDoc = parseXml(otherXml);
 
-        const myDecisionNode = myDoc.getElementsByTagName('decision')[0];
+        const myDecisionNode = (decisionId && myDoc.getElementById(decisionId)) || this.#tableDecisions(myDoc)[0];
         const myDecisionTableNode = myDecisionNode.getElementsByTagName('decisionTable')[0];
-
-        const otherDecisionNode = otherDoc.getElementsByTagName('decision')[0];
-        const otherDecisionTableNode = otherDecisionNode.getElementsByTagName('decisionTable')[0];
+        const otherDecisionNode = this.#counterpartDecision(myDecisionNode, myDoc, otherDoc);
+        const otherDecisionTableNode = otherDecisionNode?.getElementsByTagName('decisionTable')[0] ?? null;
 
         return {
-            ...this.#compareHeader(myDecisionNode, myDecisionTableNode, otherDecisionNode, otherDecisionTableNode),
-            ...this.#compareInputs(myDecisionTableNode, otherDoc),
-            ...this.#compareOutputs(myDecisionTableNode, otherDoc),
-            ...this.#compareRules(myDecisionTableNode, otherDoc)
+            ...(otherDecisionNode
+                ? this.#compareHeader(myDecisionNode, myDecisionTableNode, otherDecisionNode, otherDecisionTableNode)
+                : { headerDiffSelectors: [] }),
+            ...this.#compareInputs(myDecisionTableNode, otherDecisionTableNode),
+            ...this.#compareOutputs(myDecisionTableNode, otherDecisionTableNode),
+            ...this.#compareRules(myDecisionTableNode, otherDecisionTableNode),
+            changedOtherDecisionIds: this.#changedOtherDecisionIds(myDoc, otherDoc, myDecisionNode, otherDecisionNode)
         };
+    }
+
+    #tableDecisions(doc) {
+        return Array.from(doc.getElementsByTagName('decision'))
+            .filter(decision => decision.getElementsByTagName('decisionTable').length > 0);
+    }
+
+    // Same id; else, when each side has a single decision table, that one (a renamed decision stays compared)
+    #counterpartDecision(myDecisionNode, myDoc, otherDoc) {
+        const sameId = otherDoc.getElementById(myDecisionNode.getAttribute('id'));
+        if (sameId?.tagName === 'decision' && sameId.getElementsByTagName('decisionTable').length > 0) {
+            return sameId;
+        }
+        const mine = this.#tableDecisions(myDoc);
+        const others = this.#tableDecisions(otherDoc);
+        return mine.length === 1 && others.length === 1 ? others[0] : null;
+    }
+
+    // The viewer shows one decision, so changes in the others can only be reported
+    #changedOtherDecisionIds(myDoc, otherDoc, myDecisionNode, otherDecisionNode) {
+        const shown = new Set([myDecisionNode, otherDecisionNode].filter(Boolean).map(node => node.getAttribute('id')));
+        const decisionsById = doc => new Map(Array.from(doc.getElementsByTagName('decision'), node => [node.getAttribute('id'), node]));
+        const mine = decisionsById(myDoc);
+        const others = decisionsById(otherDoc);
+        return [...new Set([...mine.keys(), ...others.keys()])]
+            .filter(id => !shown.has(id))
+            .filter(id => !mine.has(id) || !others.has(id) || markupOf(mine.get(id)) !== markupOf(others.get(id)));
     }
 
     #compareHeader(myDecisionNode, myDecisionTableNode, otherDecisionNode, otherDecisionTableNode) {
@@ -34,13 +64,13 @@ class DmnXmlComparator {
         return { headerDiffSelectors };
     }
 
-    #compareInputs(myDecisionTableNode, otherDoc) {
+    #compareInputs(myDecisionTableNode, otherTable) {
         const missingInputIds = [];
         const changedInputIds = [];
         const myInputNodes = myDecisionTableNode.getElementsByTagName('input');
         for (const myInputNode of myInputNodes) {
             const id = myInputNode.getAttribute('id');
-            const otherInputNode = otherDoc.getElementById(id);
+            const otherInputNode = otherTable?.querySelector(`[id="${id}"]`) ?? null;
 
             if (!otherInputNode) {
                 missingInputIds.push(id);
@@ -54,14 +84,14 @@ class DmnXmlComparator {
         return { missingInputIds, changedInputIds };
     }
 
-    #compareOutputs(myDecisionTableNode, otherDoc) {
+    #compareOutputs(myDecisionTableNode, otherTable) {
         const missingOutputLabels = [];
         const changedOutputLabels = [];
         const myOutputNodes = myDecisionTableNode.getElementsByTagName('output');
         for (const myOutputNode of myOutputNodes) {
             const id = myOutputNode.getAttribute('id');
             const label = myOutputNode.getAttribute('label');
-            const otherOutputNode = otherDoc.getElementById(id);
+            const otherOutputNode = otherTable?.querySelector(`[id="${id}"]`) ?? null;
 
             if (!otherOutputNode) {
                 missingOutputLabels.push(label);
@@ -75,14 +105,14 @@ class DmnXmlComparator {
         return { missingOutputLabels, changedOutputLabels };
     }
 
-    #compareRules(myDecisionTableNode, otherDoc) {
+    #compareRules(myDecisionTableNode, otherTable) {
         const missingRuleIds = [];
         const changedRuleIdToDiffsMap = new Map();
         const myRuleNodes = myDecisionTableNode.getElementsByTagName('rule');
 
         for (const myRuleNode of myRuleNodes) {
             const id = myRuleNode.getAttribute('id');
-            const otherRuleNode = otherDoc.getElementById(id);
+            const otherRuleNode = otherTable?.querySelector(`[id="${id}"]`) ?? null;
 
             if (!otherRuleNode) {
                 missingRuleIds.push(id);

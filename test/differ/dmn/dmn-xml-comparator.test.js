@@ -213,3 +213,51 @@ describe('DmnXmlComparator rule-level changes', () => {
         assert.equal(compare(withNotes('x'), withNotes('x')).changedRuleIdToDiffsMap.size, 0);
     });
 });
+
+describe('DmnXmlComparator more than one decision', () => {
+    const two = fixture('two-decisions.dmn');
+    const twoChanged = fixture('two-decisions-changed.dmn');
+    const withC = two.replace('</definitions>', '<decision id="Decision_C" name="C"><decisionTable id="Table_C"><input id="Input_C"><inputExpression id="InputExpression_C" typeRef="string"><text>c</text></inputExpression></input><output id="Output_C" label="Out C" name="c" typeRef="string" /><rule id="Rule_C1"><inputEntry id="C1_in"><text>"x"</text></inputEntry><outputEntry id="C1_out"><text>"y"</text></outputEntry></rule></decisionTable></decision></definitions>');
+
+    it('pairs the first decision by id, not by position', () => {
+        const diff = compare(twoChanged, two);
+        assert.deepEqual(Array.from(diff.headerDiffSelectors), []);
+        assert.deepEqual(mapToObject(diff.changedRuleIdToDiffsMap), { Rule_B1: ['B1_in'] });
+        assert.deepEqual(Array.from(diff.changedOtherDecisionIds), []);
+    });
+
+    it('compares the decision it is told to', () => {
+        const b = new DmnXmlComparator().compare(two, twoChanged, 'Decision_B');
+        assert.deepEqual(mapToObject(b.changedRuleIdToDiffsMap), { Rule_B1: ['B1_in'] });
+        assert.deepEqual(Array.from(b.headerDiffSelectors), []);
+        const a = new DmnXmlComparator().compare(two, twoChanged, 'Decision_A');
+        assert.equal(a.changedRuleIdToDiffsMap.size, 0);
+        assert.deepEqual(Array.from(a.headerDiffSelectors), []);
+        assert.deepEqual(Array.from(a.changedOtherDecisionIds), ['Decision_B']);
+    });
+
+    it('lists a decision only one version has', () => {
+        assert.deepEqual(Array.from(new DmnXmlComparator().compare(two, withC, 'Decision_A').changedOtherDecisionIds), ['Decision_C']);
+        const c = new DmnXmlComparator().compare(withC, two, 'Decision_C');
+        assert.deepEqual(Array.from(c.missingRuleIds), ['Rule_C1']);
+        assert.deepEqual(Array.from(c.missingInputIds), ['Input_C']);
+        assert.deepEqual(Array.from(c.missingOutputLabels), ['Out C']);
+        assert.deepEqual(Array.from(c.headerDiffSelectors), []);
+    });
+
+    it('keeps a renamed single decision compared', () => {
+        const diff = compare(base.replace('id="Decision_1"', 'id="Decision_2"'), base);
+        assert.deepEqual(Array.from(diff.missingRuleIds), []);
+        assert.equal(diff.changedRuleIdToDiffsMap.size, 0);
+        assert.deepEqual(Array.from(diff.headerDiffSelectors), []);
+    });
+
+    it('skips a first decision that has no table', () => {
+        const literal = base.replace('<decision id="Decision_1"', '<decision id="Decision_L" name="L"><literalExpression id="Lit_1"><text>1</text></literalExpression></decision><decision id="Decision_1"');
+        const diff = compare(literal, literal);
+        assert.deepEqual(Array.from(diff.missingRuleIds), []);
+        assert.deepEqual(Array.from(diff.missingInputIds), []);
+        assert.deepEqual(Array.from(diff.changedOtherDecisionIds), []);
+        assert.equal(diff.changedRuleIdToDiffsMap.size, 0);
+    });
+});

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="Definitions_1" name="discount" namespace="http://camunda.org/schema/1.0/dmn">
+  <decision id="Decision_B" name="Decision B">
+    <decisionTable id="Table_B" hitPolicy="UNIQUE">
+      <input id="Input_B">
+        <inputExpression id="InputExpression_B" typeRef="integer">
+          <text>b</text>
+        </inputExpression>
+      </input>
+      <output id="Output_B" label="Out B" name="b" typeRef="string" />
+      <rule id="Rule_B1">
+        <inputEntry id="B1_in">
+          <text>&lt; 20</text>
+        </inputEntry>
+        <outputEntry id="B1_out">
+          <text>"low"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="Decision_A" name="Decision A">
+    <decisionTable id="Table_A" hitPolicy="FIRST">
+      <input id="Input_A">
+        <inputExpression id="InputExpression_A" typeRef="string">
+          <text>a</text>
+        </inputExpression>
+      </input>
+      <output id="Output_A" label="Out A" name="a" typeRef="string" />
+      <rule id="Rule_A1">
+        <inputEntry id="A1_in">
+          <text>"x"</text>
+        </inputEntry>
+        <outputEntry id="A1_out">
+          <text>"y"</text>
+        </outputEntry>
+      </rule>
+      <rule id="Rule_A2">
+        <inputEntry id="A2_in">
+          <text>"p"</text>
+        </inputEntry>
+        <outputEntry id="A2_out">
+          <text>"q"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>
