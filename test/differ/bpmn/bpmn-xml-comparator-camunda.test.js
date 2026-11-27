@@ -167,6 +167,15 @@ describe('BpmnXmlComparator property group: Documentation', () => {
         assert.deepEqual(Array.from(result.changedShapeIds), ['ServiceTask_1']);
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { ServiceTask_1: ['Documentation'] });
     });
+
+    it('detects a changed text that merely contains an id attribute', () => {
+        const io = (text, extra = '') => variant(
+            '<camunda:in sourceExpression="${item.id}" target="itemId" />',
+            `<camunda:inputOutput><camunda:inputParameter name="P"><camunda:script scriptFormat="js">see id="${text}"</camunda:script></camunda:inputParameter></camunda:inputOutput>${extra}`);
+        // the extra sibling makes the children be matched by markup, not by position
+        const result = compare(io('x', '<camunda:out source="a" target="b" />'), io('y'));
+        assert.deepEqual([...result.nodeIdToDiffsMap.get('CallActivity_1')].sort(), ['Inputs', 'Out mappings']);
+    });
 });
 
 describe('BpmnXmlComparator property group: Multi-instance', () => {

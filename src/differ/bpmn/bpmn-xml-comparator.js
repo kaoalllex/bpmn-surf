@@ -1045,7 +1045,11 @@ class BpmnXmlComparator {
     // group for panel highlighting (it maps to no group, since nothing about it
     // actually changed).
     #markupIgnoringId(node) {
-        return markupOf(node).replace(/ id="[^"]*"/g, '');
+        const clone = node.cloneNode(true);
+        for (const el of [clone, ...clone.querySelectorAll('[id]')]) {
+            el.removeAttribute('id');
+        }
+        return markupOf(clone);
     }
 
     #compareNodesAttributes(nodeA, nodeB) {
