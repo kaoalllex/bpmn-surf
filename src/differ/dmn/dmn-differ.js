@@ -8,6 +8,7 @@ class DmnDiffer {
 
     #rawParams;
     #params = null;
+    #colors = null;
     #platformClient = null;
     #versions = null;
     // Camunda 8 decides how callers name this decision (FEAT-0038).
@@ -78,6 +79,8 @@ class DmnDiffer {
 
     #init() {
         this.#params = new DifferParams(this.#rawParams);
+        this.#colors = DIFF_COLOR_SCHEMES[DEFAULT_DIFF_COLOR_SCHEME]; // Task 3: the params' scheme
+        applyDiffColorScheme(document.documentElement.style, this.#colors);
         // The back navigation (FEAT-0005) calls the platform API to find callers.
         this.#params.requirePlatformInfo();
 
@@ -86,7 +89,7 @@ class DmnDiffer {
             this.#params.targetLabel, this.#params.sourceLabel, !!this.#params.localFileContent);
         this.#viewport = new DmnTableViewport();
         this.#xmlComparator = new DmnXmlComparator();
-        this.#diffPainter = new DmnDiffPainter();
+        this.#diffPainter = new DmnDiffPainter(this.#colors);
         // FEAT-0005: reverse search for the BPMN files whose Business Rule Task
         // calls this decision (decisionRef="<id>"), for the back navigation.
         this.#decisionCallerLocator = new DecisionCallerLocator(this.#platformClient, () => this.#dialect);

@@ -32,6 +32,7 @@ class ChangesTableView {
     #addedRemovedTextElement;
     #table;
     #elementRegistry = null;
+    #colors = null;
     #highlighter = null;
     #canvas = null;
     #selection = null;
@@ -48,7 +49,8 @@ class ChangesTableView {
         this.#table = table;
     }
 
-    init(elementRegistry, highlighter, canvas, selection, eventBus) {
+    init(elementRegistry, highlighter, canvas, selection, eventBus, colors) {
+        this.#colors = colors;
         this.#elementRegistry = elementRegistry;
         this.#highlighter = highlighter;
         this.#canvas = canvas;
@@ -261,12 +263,12 @@ class ChangesTableView {
         const badge = document.createElement('span');
         badge.className = 'changes-table-badge';
         if (diffType) {
-            badge.style.backgroundColor = diffType.shapeColor;
+            badge.style.backgroundColor = this.#colors.categories[diffType.name].fill;
             badge.title = diffType.name;
             badge.textContent = ChangesTableView.#CHANGE_GLYPHS.get(diffType.name);
         } else {
             // Unchanged itself: outlined, as the canvas strokes such a subprocess
-            badge.style.boxShadow = `inset 0 0 0 2px ${DiffType.CHANGE.rowColor}`;
+            badge.style.boxShadow = `inset 0 0 0 2px ${this.#colors.categories.changed.stroke}`;
             badge.title = 'changed inside';
             badge.textContent = ChangesTableView.#CHANGE_GLYPHS.get(DiffType.CHANGE.name);
         }

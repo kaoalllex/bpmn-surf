@@ -27,7 +27,8 @@ const MR_ADD_COLOR = '#88ff88';
 function createHighlighter(scope, { isBaseSideShown = () => false } = {}) {
     const highlighter = new scope.PropertiesPanelHighlighter(
         new scope.ConditionFormatter(),
-        isBaseSideShown
+        isBaseSideShown,
+        scope.DIFF_COLOR_SCHEMES.default
     );
     return highlighter;
 }

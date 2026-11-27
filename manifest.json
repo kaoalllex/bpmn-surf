@@ -35,6 +35,7 @@
                 "src/content/main.js",
                 "src/core/config.js",
                 "src/core/handler-annotations.js",
+                "src/core/diff-color-schemes.js",
                 "src/core/github-changes-payload.js",
                 "src/core/utils.js",
                 "src/core/console-log.js",

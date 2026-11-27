@@ -26,14 +26,14 @@
 .djs-element.highlight-diff-big .djs-outline {
     visibility: visible;
 
-    stroke: hsl(180, 100%, 70%);
+    stroke: var(--diff-outline-stroke);
     stroke-width: 15px;
 }
 
 .djs-element.highlight-diff .djs-outline {
     visibility: visible;
 
-    stroke: hsl(180, 100%, 70%);
+    stroke: var(--diff-outline-stroke);
     stroke-width: 3px;
 }
 
@@ -45,9 +45,9 @@
 .djs-element.highlight-diff-pulse .djs-outline {
     visibility: visible;
 
-    stroke: hsl(180, 100%, 70%);
+    stroke: var(--diff-outline-stroke);
     stroke-width: 3px;
-    filter: drop-shadow(0 0 6px hsl(180, 100%, 60%));
+    filter: drop-shadow(0 0 6px var(--diff-outline-glow));
     animation: highlight-diff-pulse 0.5s ease-in-out 3;
 }
 
@@ -490,33 +490,33 @@
     background-color: #f5f5f5;
 }
 
-/* handler touched in this MR — colours match DiffType (diff-type.js) */
+/* handler touched in this MR — colours come from the diff colour scheme (core/diff-color-schemes.js) */
 .handler-link-added {
-    border-color: #44cc44;
-    background-color: #88ff88;
+    border-color: var(--diff-added-badge-border);
+    background-color: var(--diff-added-fill);
 }
 .handler-link-changed {
-    border-color: #4444cc;
-    background-color: #8888ff;
+    border-color: var(--diff-changed-badge-border);
+    background-color: var(--diff-changed-fill);
 }
 .handler-link-removed {
-    border-color: #cc4444;
-    background-color: #ff8888;
+    border-color: var(--diff-removed-badge-border);
+    background-color: var(--diff-removed-fill);
 }
 .handler-link-added:hover,
 .handler-link-added:active {
-    border-color: #44cc44;
-    background-color: #66dd66;
+    border-color: var(--diff-added-badge-border);
+    background-color: var(--diff-added-badge-hover);
 }
 .handler-link-changed:hover,
 .handler-link-changed:active {
-    border-color: #4444cc;
-    background-color: #6666ee;
+    border-color: var(--diff-changed-badge-border);
+    background-color: var(--diff-changed-badge-hover);
 }
 .handler-link-removed:hover,
 .handler-link-removed:active {
-    border-color: #cc4444;
-    background-color: #ee6666;
+    border-color: var(--diff-removed-badge-border);
+    background-color: var(--diff-removed-badge-hover);
 }
 
 /* listener handler links (FEAT-0019): a column hanging off the element's
@@ -726,63 +726,62 @@ th {
    modeling.setColor — nothing here reaches the model or the command stack, which
    is what keeps Ctrl+Z the user's own and the dirty flag honest.
    Distinct from .highlight-diff* above: that is the ☼ button's attention outline.
-   Shapes take the fill, connections take the stroke — mirroring DiffType's
-   shapeColor / rowColor split. An element that already carries its own colour
-   gets the dashed outline instead, so its colour survives (.edit-diff-outline).
-   NB: the six hex values below duplicate src/differ/shared/diff-type.js's palette
-   (no build step to share a single source) — keep them in sync by hand. */
+   Shapes take the fill, connections take the stroke, as in the view. An element
+   that already carries its own colour gets the dashed outline instead, so its
+   colour survives (.edit-diff-outline). The colours come from the diff colour
+   scheme (core/diff-color-schemes.js). */
 .djs-shape.edit-diff-added:not(.edit-diff-outline) .djs-visual > :first-child {
-    fill: #88ff88 !important;
+    fill: var(--diff-added-fill) !important;
 }
 .djs-shape.edit-diff-changed:not(.edit-diff-outline) .djs-visual > :first-child {
-    fill: #8888ff !important;
+    fill: var(--diff-changed-fill) !important;
 }
 .djs-shape.edit-diff-removed:not(.edit-diff-outline) .djs-visual > :first-child {
-    fill: #ff8888 !important;
+    fill: var(--diff-removed-fill) !important;
 }
 
 /* A connection's visual opens with the <defs> of its own arrowhead marker, so
    :first-child (which works for shapes) never reaches the line. Both the line and the
    marker's path are selected, and the arrowhead is filled as well as stroked. */
 .djs-connection.edit-diff-added:not(.edit-diff-outline) .djs-visual path {
-    stroke: #00aa00 !important;
+    stroke: var(--diff-added-stroke) !important;
 }
 .djs-connection.edit-diff-added:not(.edit-diff-outline) .djs-visual marker path {
-    fill: #00aa00 !important;
+    fill: var(--diff-added-stroke) !important;
 }
 .djs-connection.edit-diff-changed:not(.edit-diff-outline) .djs-visual path {
-    stroke: #0000aa !important;
+    stroke: var(--diff-changed-stroke) !important;
 }
 .djs-connection.edit-diff-changed:not(.edit-diff-outline) .djs-visual marker path {
-    fill: #0000aa !important;
+    fill: var(--diff-changed-stroke) !important;
 }
 .djs-connection.edit-diff-removed:not(.edit-diff-outline) .djs-visual path {
-    stroke: #aa0000 !important;
+    stroke: var(--diff-removed-stroke) !important;
 }
 .djs-connection.edit-diff-removed:not(.edit-diff-outline) .djs-visual marker path {
-    fill: #aa0000 !important;
+    fill: var(--diff-removed-stroke) !important;
 }
 
 /* A subprocess that contains a change but is not changed itself (BUG-0010): the
    stroke and the label take the CHANGE row colour, the fill stays its own. */
 .djs-shape.edit-diff-changed-stroke .djs-visual > :first-child {
-    stroke: #0000aa !important;
+    stroke: var(--diff-changed-stroke) !important;
 }
 .djs-shape.edit-diff-changed-stroke .djs-visual text {
-    fill: #0000aa !important;
+    fill: var(--diff-changed-stroke) !important;
 }
 /* A pool or lane (DiffType.STROKED_SHAPE_TYPES) takes any diff colour as its stroke. */
 .djs-shape.edit-diff-added-stroke .djs-visual > :first-child {
-    stroke: #00aa00 !important;
+    stroke: var(--diff-added-stroke) !important;
 }
 .djs-shape.edit-diff-added-stroke .djs-visual text {
-    fill: #00aa00 !important;
+    fill: var(--diff-added-stroke) !important;
 }
 .djs-shape.edit-diff-removed-stroke .djs-visual > :first-child {
-    stroke: #aa0000 !important;
+    stroke: var(--diff-removed-stroke) !important;
 }
 .djs-shape.edit-diff-removed-stroke .djs-visual text {
-    fill: #aa0000 !important;
+    fill: var(--diff-removed-stroke) !important;
 }
 /* Both modes: a pool's or lane's diff border is thick enough to read at a glance. */
 .djs-shape.diff-stroked-shape .djs-visual > :first-child {
@@ -794,9 +793,9 @@ th {
     stroke-width: 2px;
     stroke-dasharray: 4 3;
 }
-.djs-element.edit-diff-outline.edit-diff-added .djs-outline { stroke: #00aa00; }
-.djs-element.edit-diff-outline.edit-diff-changed .djs-outline { stroke: #0000aa; }
-.djs-element.edit-diff-outline.edit-diff-removed .djs-outline { stroke: #aa0000; }
+.djs-element.edit-diff-outline.edit-diff-added .djs-outline { stroke: var(--diff-added-stroke); }
+.djs-element.edit-diff-outline.edit-diff-changed .djs-outline { stroke: var(--diff-changed-stroke); }
+.djs-element.edit-diff-outline.edit-diff-removed .djs-outline { stroke: var(--diff-removed-stroke); }
 
 /* FEAT-0031: the manual colour swatches in the edit toolbar (UX-0007 sizing). */
 .edit-color-swatches {

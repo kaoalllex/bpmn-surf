@@ -22,6 +22,7 @@ const ROOT = path.join(__dirname, '..', '..');
 // Do NOT add bpmn-differ.js / dmn-differ.js here: they self-execute main() on load.
 const SCOPE_FILES = [
     'src/core/handler-annotations.js',
+    'src/core/diff-color-schemes.js',
     'src/core/github-changes-payload.js',
     'src/core/utils.js',
     'src/core/console-log.js',
@@ -99,6 +100,7 @@ const SCOPE_FILES = [
 // Add a name here (and its file above, if new) to make it available in tests.
 const EXPORTED_NAMES = [
     'DiffType',
+    'DIFF_COLOR_SCHEMES', 'DEFAULT_DIFF_COLOR_SCHEME', 'applyDiffColorScheme',
     'CAMUNDA_DIALECT', 'detectCamundaDialect', 'isFeelExpression',
     'ConditionFormatter',
     'FileType', 'FILE_TYPE_BPMN', 'FILE_TYPE_DMN',

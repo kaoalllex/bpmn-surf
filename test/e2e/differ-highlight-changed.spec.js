@@ -19,7 +19,7 @@ test('marks a changed element when the highlight is on (MR side)', async ({ page
 
     const changedTask = page.locator('svg .djs-element[data-element-id="Task_1"]');
     await expect(changedTask).toBeVisible();
-    // DiffType.CHANGE.shapeColor #8888ff, set inline by modeling.setColor.
+    // the CHANGE fill #8888ff, set inline by modeling.setColor.
     await expect(changedTask.locator('.djs-visual > rect'))
         .toHaveCSS('fill', 'rgb(136, 136, 255)');
     await expect(changedTask).not.toHaveClass(/highlight-diff/);

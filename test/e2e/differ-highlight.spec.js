@@ -17,7 +17,7 @@ test('toggles the diff highlight on the added elements', async ({ page }) => {
 
     // Painted at load, independently of the ☼ toggle: modeling.setColor writes the
     // ADD colours inline on the .djs-visual child — the shape's fill (#88ff88) and
-    // the connection's stroke (#00aa00, DiffType.ADD.rowColor).
+    // the connection's stroke (#00aa00, the ADD stroke).
     await expect(addedTask.locator('.djs-visual > rect'))
         .toHaveCSS('fill', 'rgb(136, 255, 136)');
     await expect(page.locator('svg .djs-element[data-element-id="Flow_3"] .djs-visual > path'))

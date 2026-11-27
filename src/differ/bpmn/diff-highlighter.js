@@ -18,7 +18,10 @@ class DiffHighlighter {
     #timeoutId = null;
     #diffElementIds = [];
 
-    constructor(canvas, elementRegistry, modeling) {
+    #colors;
+
+    constructor(canvas, elementRegistry, modeling, colors) {
+        this.#colors = colors;
         this.#canvas = canvas;
         this.#elementRegistry = elementRegistry;
         this.#modeling = modeling;
@@ -33,13 +36,14 @@ class DiffHighlighter {
     }
 
     paint(diffType, shapeIdList, rowIdList) {
+        const { fill, stroke } = this.#colors.categories[diffType.name];
         const strokedShapes = [];
         if (shapeIdList.length > 0) {
             const shapes = [];
             for (const shape of shapeIdList.map(id => this.#elementRegistry.get(id)).filter(item => item)) {
                 (DiffType.STROKED_SHAPE_TYPES.includes(shape.type) ? strokedShapes : shapes).push(shape);
             }
-            this.#modeling.setColor(shapes, { fill: diffType.shapeColor });
+            this.#modeling.setColor(shapes, { fill });
 
             // Paint the TextAnnotation elements because setColor() does not work for them
             for (const shape of shapes) {
@@ -49,7 +53,7 @@ class DiffHighlighter {
                             .querySelector(`[data-element-id="${shape.id}"]`)
                             .querySelector('.djs-visual')
                             .querySelector('rect')
-                            .style.fill = diffType.shapeColor;
+                            .style.fill = fill;
                     }
                 } catch (error) {
                     // Maybe the shape does not have the type property
@@ -62,7 +66,7 @@ class DiffHighlighter {
             const rows = rowIdList
                 .map(id => this.#elementRegistry.get(id))
                 .filter(item => item);
-            this.#modeling.setColor([...rows, ...strokedShapes], { stroke: diffType.rowColor });
+            this.#modeling.setColor([...rows, ...strokedShapes], { stroke });
         }
         strokedShapes.forEach(shape => this.addMarker(shape, DiffType.STROKED_SHAPE_MARKER));
     }

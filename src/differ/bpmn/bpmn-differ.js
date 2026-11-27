@@ -28,6 +28,7 @@ class BpmnDiffer {
 
     #rawParams;
     #params = null;
+    #colors = null;
     #platformClient = null;
     #versions = null;
     #branchIndicator = null;
@@ -116,10 +117,11 @@ class BpmnDiffer {
         this.#keepOutlinesRendered(bpmnJSEventBus, this.#bpmnJS.get('outline'));
 
         this.#viewport.setBpmnCanvas(bpmnJSCanvas);
-        this.#diffHighlighter = new DiffHighlighter(bpmnJSCanvas, this.#elementRegistry, bpmnJSModeling);
+        this.#diffHighlighter = new DiffHighlighter(bpmnJSCanvas, this.#elementRegistry, bpmnJSModeling, this.#colors);
         if (this.#changesTableView) {
             this.#changesTableView.init(
-                this.#elementRegistry, this.#diffHighlighter, bpmnJSCanvas, this.#selection, bpmnJSEventBus);
+                this.#elementRegistry, this.#diffHighlighter, bpmnJSCanvas, this.#selection, bpmnJSEventBus,
+                this.#colors);
         }
         this.#propertiesPanelHighlighter.init(this.#elementRegistry);
         this.#propertiesGroupExpander.init(this.#elementRegistry);
@@ -336,6 +338,8 @@ class BpmnDiffer {
 
     #init() {
         this.#params = new DifferParams(this.#rawParams);
+        this.#colors = DIFF_COLOR_SCHEMES[DEFAULT_DIFF_COLOR_SCHEME]; // Task 3: the params' scheme
+        applyDiffColorScheme(document.documentElement.style, this.#colors);
         this.#params.requirePlatformInfo();
 
         this.#versions = new DiagramVersions(this.#params, this.#platformClient);
@@ -376,7 +380,8 @@ class BpmnDiffer {
             // In edit mode the panel always shows the newer version: the diff is the
             // user's own edits against the baseline taken at import, so an entry that
             // exists only here was added, whichever side is being edited.
-            () => !this.#isEditMode() && this.#branchIndicator.isTargetBranchShown()
+            () => !this.#isEditMode() && this.#branchIndicator.isTargetBranchShown(),
+            this.#colors
         );
         // FEAT-0029: auto-expand the property groups relevant to the selected element.
         this.#propertiesGroupExpander = new PropertiesGroupExpander(() => this.#dialect);
@@ -510,7 +515,7 @@ class BpmnDiffer {
     // decides whether they do, since it governs the very map used here.
     async #downloadEditedFile() {
         const xml = await this.#editSession.currentXml();
-        const colored = EditXmlColorizer.apply(xml, this.#editSession.currentColorMap());
+        const colored = EditXmlColorizer.apply(xml, this.#editSession.currentColorMap(), this.#colors);
         // The edited side names the download: target keeps its own (possibly
         // renamed, BUG-0002) name, mirroring #downloadShownBranchFile.
         const editedFileName = this.#params.editSide === DifferParams.EDIT_SIDE_TARGET

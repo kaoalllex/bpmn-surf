@@ -16,7 +16,7 @@ test('BUG-0010: marks every subprocess enclosing a changed child', async ({ page
     });
 
     const element = (id) => page.locator(`svg .djs-element[data-element-id="${id}"]`);
-    // DiffType.CHANGE: shapeColor #8888ff (fill), rowColor #0000aa (stroke).
+    // DiffType.CHANGE: fill #8888ff, stroke #0000aa.
     for (const id of ['SubProcess_1', 'CollapsedSub_1']) {
         const visual = element(id).locator('.djs-visual > rect').first();
         await expect(visual).toHaveCSS('stroke', 'rgb(0, 0, 170)');

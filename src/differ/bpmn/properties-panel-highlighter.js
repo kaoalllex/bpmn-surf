@@ -3,13 +3,9 @@
 class PropertiesPanelHighlighter {
     static #CONDITION_DIV_ID = 'bpmnPropsCondition_12345bf3d4e842caa0d88194431197c0';
 
-    static #GROUP_COLOR = '#8888ff'; // 'changed' color, also used for the whole-group marker
-    static #CHANGE_COLOR = '#8888ff';
-    static #ADD_COLOR = '#88ff88';
-    static #REMOVE_COLOR = '#ff8888';
-
     #conditionFormatter;
     #isBaseSideShownFunc;
+    #colors;
     #elementRegistry = null;
     #nodeIdToDiffsMap = new Map();
     // Map: element id -> [current branch condition, other branch condition]
@@ -25,7 +21,8 @@ class PropertiesPanelHighlighter {
 
     // isBaseSideShownFunc: true when what the panel shows is the OLDER of the two
     // versions, so an entry that exists only here was removed rather than added.
-    constructor(conditionFormatter, isBaseSideShownFunc) {
+    constructor(conditionFormatter, isBaseSideShownFunc, colors) {
+        this.#colors = colors;
         this.#conditionFormatter = conditionFormatter;
         this.#isBaseSideShownFunc = isBaseSideShownFunc;
     }
@@ -73,7 +70,7 @@ class PropertiesPanelHighlighter {
                 return;
             }
             // Always highlight the group header (the user's entry point in the group list)
-            this.#paint(groupHeader, PropertiesPanelHighlighter.#GROUP_COLOR);
+            this.#paint(groupHeader, this.#colors.categories.changed.fill);
 
             // Additionally highlight the individual changed entries inside list groups
             const descriptors = mappingChanges && mappingChanges.get(diffPropGroup);
@@ -93,7 +90,7 @@ class PropertiesPanelHighlighter {
             console.warn(`properties panel header not found, cannot highlight the element type (element ${elementId})`);
             return;
         }
-        this.#paint(typeElem, PropertiesPanelHighlighter.#GROUP_COLOR);
+        this.#paint(typeElem, this.#colors.categories.changed.fill);
     }
 
     async #highlightListItems(groupContainer, descriptors, elementId, groupName, run) {
@@ -118,10 +115,10 @@ class PropertiesPanelHighlighter {
                 continue;
             }
             const color = descriptor.changed
-                ? PropertiesPanelHighlighter.#CHANGE_COLOR
+                ? this.#colors.categories.changed.fill
                 : (this.#isBaseSideShownFunc()
-                    ? PropertiesPanelHighlighter.#REMOVE_COLOR
-                    : PropertiesPanelHighlighter.#ADD_COLOR);
+                    ? this.#colors.categories.removed.fill
+                    : this.#colors.categories.added.fill);
             for (const itemHeader of itemHeaders) {
                 this.#paint(itemHeader, color);
             }
@@ -223,13 +220,9 @@ class PropertiesPanelHighlighter {
             }
         }
         if (!exists) {
-            let color = null;
-            if (this.#isBaseSideShownFunc()) {
-                color = '#ff8888'; // The 'remove' color for branch
-            } else {
-                color = '#88ff88'; // The 'add' color for mr
-            }
-            elem.style.backgroundColor = color;
+            elem.style.backgroundColor = this.#isBaseSideShownFunc()
+                ? this.#colors.categories.removed.fill
+                : this.#colors.categories.added.fill;
         }
         parentElem.appendChild(elem);
     }

@@ -1,6 +1,12 @@
 // Paints the diff model produced by DmnXmlComparator
 // on the rendered dmn-js decision table DOM
 class DmnDiffPainter {
+    #colors;
+
+    constructor(colors) {
+        this.#colors = colors;
+    }
+
     paint(diff, diffTypeForMissing) {
         this.#paintHeaderDiffs(diff.headerDiffSelectors);
         this.#paintInputDiffs(diffTypeForMissing, diff.missingInputIds, diff.changedInputIds);
@@ -17,7 +23,7 @@ class DmnDiffPainter {
         for (const headerDiff of headerDiffSelectors) {
             const cell = document.querySelector(headerDiff);
             if (cell) {
-                cell.style.backgroundColor = DiffType.CHANGE.shapeColor;
+                cell.style.backgroundColor = this.#colors.categories.changed.fill;
             }
         }
     }
@@ -28,7 +34,7 @@ class DmnDiffPainter {
             for (const missingInputId of missingInputIds) {
                 const cell = document.querySelector(`.input-cell[data-col-id="${missingInputId}"]`);
                 if (cell) {
-                    cell.style.backgroundColor = diffTypeForMissing.shapeColor;
+                    cell.style.backgroundColor = this.#colors.categories[diffTypeForMissing.name].fill;
                 }
             }
         }
@@ -38,7 +44,7 @@ class DmnDiffPainter {
             for (const changedInputId of changedInputIds) {
                 const cell = document.querySelector(`.input-cell[data-col-id="${changedInputId}"]`);
                 if (cell) {
-                    cell.style.backgroundColor = DiffType.CHANGE.shapeColor;
+                    cell.style.backgroundColor = this.#colors.categories.changed.fill;
                 }
             }
         }
@@ -52,7 +58,7 @@ class DmnDiffPainter {
             for (const missingOutputLabel of missingOutputLabels) {
                 const cell = outputLabelElems.find(e => e.textContent === missingOutputLabel);
                 if (cell && cell.parentElement) {
-                    cell.parentElement.style.backgroundColor = diffTypeForMissing.shapeColor;
+                    cell.parentElement.style.backgroundColor = this.#colors.categories[diffTypeForMissing.name].fill;
                 }
             }
         }
@@ -62,7 +68,7 @@ class DmnDiffPainter {
             for (const changedOutputLabel of changedOutputLabels) {
                 const cell = outputLabelElems.find(e => e.textContent === changedOutputLabel);
                 if (cell && cell.parentElement) {
-                    cell.parentElement.style.backgroundColor = DiffType.CHANGE.shapeColor;
+                    cell.parentElement.style.backgroundColor = this.#colors.categories.changed.fill;
                 }
             }
         }
@@ -75,7 +81,7 @@ class DmnDiffPainter {
             for (const missingRuleId of missingRuleIds) {
                 const ruleRow = this.#findRuleRowElem(missingRuleId);
                 if (ruleRow) {
-                    ruleRow.style.backgroundColor = diffTypeForMissing.shapeColor;
+                    ruleRow.style.backgroundColor = this.#colors.categories[diffTypeForMissing.name].fill;
                 }
             }
         }
@@ -88,7 +94,7 @@ class DmnDiffPainter {
                     for (const diff of diffs) {
                         const diffCell = this.#findDiffCell(ruleRow, diff);
                         if (diffCell) {
-                            diffCell.style.backgroundColor = DiffType.CHANGE.shapeColor;
+                            diffCell.style.backgroundColor = this.#colors.categories.changed.fill;
                         } else {
                             console.info(`cannot find diff cell '${diff}' of rule with id '${ruleId}'`);
                         }

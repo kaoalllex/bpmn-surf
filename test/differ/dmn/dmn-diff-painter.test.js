@@ -4,6 +4,8 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { createScope, fixture } = require('#scope');
 
+const { DIFF_COLOR_SCHEMES } = createScope();
+
 // DmnDiffPainter works on the realm's global document,
 // so each test gets a fresh scope with the dmn-js table markup.
 function createPaintedScope() {
@@ -33,7 +35,7 @@ const emptyDiff = {
 describe('DmnDiffPainter.paint', () => {
     it('paints nothing for an empty diff', () => {
         const { DmnDiffPainter, DiffType, document } = createPaintedScope();
-        new DmnDiffPainter().paint(emptyDiff, DiffType.ADD);
+        new DmnDiffPainter(DIFF_COLOR_SCHEMES.default).paint(emptyDiff, DiffType.ADD);
         for (const el of document.querySelectorAll('*')) {
             assert.equal(el.style.backgroundColor, '');
         }
@@ -41,51 +43,51 @@ describe('DmnDiffPainter.paint', () => {
 
     it('paints header diffs with the CHANGE color', () => {
         const { DmnDiffPainter, DiffType, document } = createPaintedScope();
-        new DmnDiffPainter().paint(
+        new DmnDiffPainter(DIFF_COLOR_SCHEMES.default).paint(
             { ...emptyDiff, headerDiffSelectors: ['div.decision-table-name', 'span.hit-policy-value'] },
             DiffType.ADD
         );
-        const changeColor = colorOf(document, DiffType.CHANGE.shapeColor);
+        const changeColor = colorOf(document, '#8888ff');
         assert.equal(document.querySelector('div.decision-table-name').style.backgroundColor, changeColor);
         assert.equal(document.querySelector('span.hit-policy-value').style.backgroundColor, changeColor);
     });
 
     it('paints missing input with the given diff type and changed input with CHANGE', () => {
         const { DmnDiffPainter, DiffType, document } = createPaintedScope();
-        new DmnDiffPainter().paint(
+        new DmnDiffPainter(DIFF_COLOR_SCHEMES.default).paint(
             { ...emptyDiff, missingInputIds: ['Input_1'] },
             DiffType.REMOVE
         );
         const inputCell = document.querySelector('.input-cell[data-col-id="Input_1"]');
-        assert.equal(inputCell.style.backgroundColor, colorOf(document, DiffType.REMOVE.shapeColor));
+        assert.equal(inputCell.style.backgroundColor, colorOf(document, '#ff8888'));
 
-        new DmnDiffPainter().paint({ ...emptyDiff, changedInputIds: ['Input_1'] }, DiffType.ADD);
-        assert.equal(inputCell.style.backgroundColor, colorOf(document, DiffType.CHANGE.shapeColor));
+        new DmnDiffPainter(DIFF_COLOR_SCHEMES.default).paint({ ...emptyDiff, changedInputIds: ['Input_1'] }, DiffType.ADD);
+        assert.equal(inputCell.style.backgroundColor, colorOf(document, '#8888ff'));
     });
 
     it('paints output cell parent by label text', () => {
         const { DmnDiffPainter, DiffType, document } = createPaintedScope();
-        new DmnDiffPainter().paint(
+        new DmnDiffPainter(DIFF_COLOR_SCHEMES.default).paint(
             { ...emptyDiff, changedOutputLabels: ['Discount'] },
             DiffType.ADD
         );
         const outputHeader = document.querySelector('.output-label').parentElement;
-        assert.equal(outputHeader.style.backgroundColor, colorOf(document, DiffType.CHANGE.shapeColor));
+        assert.equal(outputHeader.style.backgroundColor, colorOf(document, '#8888ff'));
     });
 
     it('paints the whole row of a missing rule', () => {
         const { DmnDiffPainter, DiffType, document } = createPaintedScope();
-        new DmnDiffPainter().paint(
+        new DmnDiffPainter(DIFF_COLOR_SCHEMES.default).paint(
             { ...emptyDiff, missingRuleIds: ['Rule_2'] },
             DiffType.ADD
         );
         const ruleRow = document.querySelector('.rule-index[data-row-id="Rule_2"]').parentElement;
-        assert.equal(ruleRow.style.backgroundColor, colorOf(document, DiffType.ADD.shapeColor));
+        assert.equal(ruleRow.style.backgroundColor, colorOf(document, '#88ff88'));
     });
 
     it('paints changed rule cells: entry by data-element-id, description as annotation cell', () => {
         const { DmnDiffPainter, DiffType, document } = createPaintedScope();
-        new DmnDiffPainter().paint(
+        new DmnDiffPainter(DIFF_COLOR_SCHEMES.default).paint(
             {
                 ...emptyDiff,
                 changedRuleIdToDiffsMap: new Map([
@@ -95,7 +97,7 @@ describe('DmnDiffPainter.paint', () => {
             },
             DiffType.ADD
         );
-        const changeColor = colorOf(document, DiffType.CHANGE.shapeColor);
+        const changeColor = colorOf(document, '#8888ff');
         assert.equal(
             document.querySelector('[data-element-id="UnaryTests_1"]').style.backgroundColor,
             changeColor
@@ -106,13 +108,13 @@ describe('DmnDiffPainter.paint', () => {
 
     it('paints an annotationEntry change on the annotation cell', () => {
         const { DmnDiffPainter, DiffType, document } = createPaintedScope();
-        new DmnDiffPainter().paint(
+        new DmnDiffPainter(DIFF_COLOR_SCHEMES.default).paint(
             { ...emptyDiff, changedRuleIdToDiffsMap: new Map([['Rule_1', ['annotationEntry']]]) },
             DiffType.ADD
         );
         const annotationOf = id => document.querySelector(`.rule-index[data-row-id="${id}"]`)
             .parentElement.querySelector('.cell.annotation');
-        assert.equal(annotationOf('Rule_1').style.backgroundColor, colorOf(document, DiffType.CHANGE.shapeColor));
+        assert.equal(annotationOf('Rule_1').style.backgroundColor, colorOf(document, '#8888ff'));
         assert.equal(annotationOf('Rule_2').style.backgroundColor, '');
     });
 
@@ -120,10 +122,10 @@ describe('DmnDiffPainter.paint', () => {
         const scope = createPaintedScope();
         const { DmnXmlComparator, DmnDiffPainter, DiffType, document } = scope;
         const diff = new DmnXmlComparator().compare(fixture('changed-rule.dmn'), fixture('base.dmn'));
-        new DmnDiffPainter().paint(diff, DiffType.ADD);
+        new DmnDiffPainter(DIFF_COLOR_SCHEMES.default).paint(diff, DiffType.ADD);
         assert.equal(
             document.querySelector('[data-element-id="UnaryTests_1"]').style.backgroundColor,
-            colorOf(document, DiffType.CHANGE.shapeColor)
+            colorOf(document, '#8888ff')
         );
     });
 });
