@@ -102,7 +102,7 @@ it into the painters (BPMN, DMN, edit mode, the handler badge, the edit download
 
 Schemes (fill / stroke):
 - Default: unchanged (`#88ff88`/`#00aa00`, `#8888ff`/`#0000aa`, `#ff8888`/`#aa0000`).
-- Blue / Orange: added `#a8d8ff`/`#0060b0`, changed `#a47cf8`/`#6010e0`, removed `#ffb366`/`#a04000`.
+- Blue / Orange: added `#a8d8ff`/`#0060b0`, changed `#a47cf8`/`#4000f0`, removed `#ffb366`/`#a04000`. The changed stroke was `#6010e0` first; it was too close to the added blue under deuteranopia for a thin line, so the CVD check now asks strokes for 50 and the changed stroke is `#4000f0`.
 - High contrast: added `#00c000`/`#006400`, changed `#7884fc`/`#00008b`, removed `#fc807c`/`#8b0000`.
 Unit tests check WCAG contrast (text on fills and strokes on white at least 4.5:1) and colour-blindness
 distinctness.
