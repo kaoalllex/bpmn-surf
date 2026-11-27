@@ -161,3 +161,55 @@ describe('DmnXmlComparator table-level changes', () => {
         assert.deepEqual(Array.from(compare(compact(swapped), base).headerDiffSelectors), HIT_POLICY_CELL);
     });
 });
+
+describe('DmnXmlComparator rule-level changes', () => {
+    const DESCRIPTION = '        <description>big order</description>\n';
+    const entryText = (id, text) => `<inputEntry id="${id}">\n          <text>${text}</text>`;
+
+    it('reports a description removed on one side', () => {
+        const removed = variant(DESCRIPTION, '');
+        assert.deepEqual(mapToObject(compare(removed, base).changedRuleIdToDiffsMap), { Rule_2: ['description'] });
+        assert.deepEqual(mapToObject(compare(base, removed).changedRuleIdToDiffsMap), { Rule_2: ['description'] });
+    });
+
+    it('treats an empty description as none', () => {
+        const empty = variant(DESCRIPTION, '        <description></description>\n');
+        const none = variant(DESCRIPTION, '');
+        assert.equal(compare(empty, none).changedRuleIdToDiffsMap.size, 0);
+        assert.equal(compare(none, empty).changedRuleIdToDiffsMap.size, 0);
+    });
+
+    it('reports an entry whose id was regenerated with new text', () => {
+        const regenerated = variant(entryText('UnaryTests_1', '&lt; 100'), entryText('UnaryTests_1x', '&lt; 200'));
+        assert.deepEqual(mapToObject(compare(regenerated, base).changedRuleIdToDiffsMap), { Rule_1: ['UnaryTests_1x'] });
+        assert.deepEqual(mapToObject(compare(base, regenerated).changedRuleIdToDiffsMap), { Rule_1: ['UnaryTests_1'] });
+    });
+
+    it('ignores a regenerated entry id with the same text', () => {
+        const regenerated = variant('<inputEntry id="UnaryTests_1">', '<inputEntry id="UnaryTests_1x">');
+        assert.equal(compare(regenerated, base).changedRuleIdToDiffsMap.size, 0);
+        assert.equal(compare(base, regenerated).changedRuleIdToDiffsMap.size, 0);
+    });
+
+    it('leaves the rules quiet when a column was added', () => {
+        const addedInputColumn = fixture('added-input-column.dmn');
+        const result = compare(addedInputColumn, base);
+        assert.deepEqual(Array.from(result.missingInputIds), ['Input_2']);
+        assert.equal(result.changedRuleIdToDiffsMap.size, 0);
+        assert.equal(compare(base, addedInputColumn).changedRuleIdToDiffsMap.size, 0);
+    });
+
+    it('reports a changed annotationEntry', () => {
+        const withNotes = (a1) => variant(
+            '<output id="Output_1" label="Discount" name="discount" typeRef="double" />',
+            '<output id="Output_1" label="Discount" name="discount" typeRef="double" /><annotation name="Notes" />'
+        ).replace('<text>0</text>\n        </outputEntry>',
+            `<text>0</text>\n        </outputEntry><annotationEntry><text>${a1}</text></annotationEntry>`);
+        const changed = { Rule_1: ['annotationEntry'] };
+        assert.deepEqual(mapToObject(compare(withNotes('x'), withNotes('y')).changedRuleIdToDiffsMap), changed);
+        const oneSided = withNotes('x').replace('<annotationEntry><text>x</text></annotationEntry>', '');
+        assert.deepEqual(mapToObject(compare(withNotes('x'), oneSided).changedRuleIdToDiffsMap), changed);
+        assert.deepEqual(mapToObject(compare(oneSided, withNotes('x')).changedRuleIdToDiffsMap), changed);
+        assert.equal(compare(withNotes('x'), withNotes('x')).changedRuleIdToDiffsMap.size, 0);
+    });
+});

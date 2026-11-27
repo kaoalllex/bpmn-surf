@@ -104,6 +104,18 @@ describe('DmnDiffPainter.paint', () => {
         assert.equal(rule2Row.querySelector('.cell.annotation').style.backgroundColor, changeColor);
     });
 
+    it('paints an annotationEntry change on the annotation cell', () => {
+        const { DmnDiffPainter, DiffType, document } = createPaintedScope();
+        new DmnDiffPainter().paint(
+            { ...emptyDiff, changedRuleIdToDiffsMap: new Map([['Rule_1', ['annotationEntry']]]) },
+            DiffType.ADD
+        );
+        const annotationOf = id => document.querySelector(`.rule-index[data-row-id="${id}"]`)
+            .parentElement.querySelector('.cell.annotation');
+        assert.equal(annotationOf('Rule_1').style.backgroundColor, colorOf(document, DiffType.CHANGE.shapeColor));
+        assert.equal(annotationOf('Rule_2').style.backgroundColor, '');
+    });
+
     it('paints diff produced by DmnXmlComparator on fixtures', () => {
         const scope = createPaintedScope();
         const { DmnXmlComparator, DmnDiffPainter, DiffType, document } = scope;

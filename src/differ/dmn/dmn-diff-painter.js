@@ -99,7 +99,7 @@ class DmnDiffPainter {
     }
 
     #findDiffCell(ruleRow, diff) {
-        if (diff === 'description') {
+        if (diff === 'description' || diff === 'annotationEntry') {
             return ruleRow.querySelector(`.cell.annotation`);
         } else { // inputEntry/outputEntry id
             return ruleRow.querySelector(`[data-element-id="${diff}"]`);
