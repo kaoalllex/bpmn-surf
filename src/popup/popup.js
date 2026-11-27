@@ -274,7 +274,6 @@ async function removeAnnotation(style, name) {
     annotations[style] = annotations[style].filter(n => n !== name);
     await saveHandlerAnnotations(annotations);
     await renderAnnotations();
-renderColorScheme();
 }
 
 async function addAnnotation(style, rawValue) {
@@ -291,7 +290,6 @@ async function addAnnotation(style, rawValue) {
     await saveHandlerAnnotations(annotations);
     setMessage(els.annError, '');
     await renderAnnotations();
-renderColorScheme();
     return true;
 }
 
@@ -374,7 +372,6 @@ els.importInput.addEventListener('change', async event => {
         }
         await renderSites();
         await renderAnnotations();
-renderColorScheme();
         await renderColorScheme();
 
         const { origins } = await chrome.permissions.getAll();
