@@ -30,8 +30,8 @@ class DmnXmlComparator {
     // Same id; else, when each side has a single decision table, that one (a renamed decision stays compared)
     #counterpartDecision(myDecisionNode, myDoc, otherDoc) {
         const sameId = otherDoc.getElementById(myDecisionNode.getAttribute('id'));
-        if (sameId?.tagName === 'decision' && sameId.getElementsByTagName('decisionTable').length > 0) {
-            return sameId;
+        if (sameId?.tagName === 'decision') {
+            return sameId.getElementsByTagName('decisionTable').length > 0 ? sameId : null;
         }
         const mine = this.#tableDecisions(myDoc);
         const others = this.#tableDecisions(otherDoc);
@@ -160,15 +160,16 @@ class DmnXmlComparator {
         return description ? description.textContent : '';
     }
 
-    // By id, else by position among the same-tag entries. Different counts mean a column
-    // was added or removed: the column reports it, the rows stay quiet.
+    // The entry of the same column in the other rule; null when the column is absent there
+    // (the column reports it, the rows stay quiet)
     #counterpartEntry(entry, otherRule) {
-        const sameTag = rule => Array.from(rule.children).filter(child => child.tagName === entry.tagName);
-        const mine = sameTag(entry.parentNode);
-        const others = sameTag(otherRule);
-        const id = entry.getAttribute('id');
-        return others.find(other => id && other.getAttribute('id') === id)
-            || (mine.length === others.length ? others[mine.indexOf(entry)] : null);
+        const columnTag = entry.tagName.replace('Entry', '');
+        const columnIds = rule => Array.from(rule.parentNode.children)
+            .filter(child => child.tagName === columnTag).map(column => column.getAttribute('id'));
+        const entries = rule => Array.from(rule.children).filter(child => child.tagName === entry.tagName);
+        const index = entries(entry.parentNode).indexOf(entry);
+        const otherIndex = columnIds(otherRule).indexOf(columnIds(entry.parentNode)[index]);
+        return otherIndex < 0 ? null : entries(otherRule)[otherIndex] ?? null;
     }
 
     // A regenerated id with the same content is no change

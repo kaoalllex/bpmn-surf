@@ -9,6 +9,7 @@ const {
     getFileNameWithoutExtensionFromPath,
     shortenCommitId,
     capitalizeFirstLetter,
+    isRelativeOrderChanged,
     getTitle,
     requireDefined,
     doWithAttempts
@@ -121,5 +122,21 @@ describe('openBlankTab', () => {
         scope.window.wrappedJSObject = { open: () => null };
         scope.window.XPCNativeWrapper = () => assert.fail('nothing to wrap');
         assert.equal(scope.openBlankTab(), null);
+    });
+});
+
+describe('isRelativeOrderChanged', () => {
+    it('is false for the same order and for two empty lists', () => {
+        assert.equal(isRelativeOrderChanged(['a', 'b', 'c'], ['a', 'b', 'c']), false);
+        assert.equal(isRelativeOrderChanged([], []), false);
+    });
+
+    it('is true for a swap', () => {
+        assert.equal(isRelativeOrderChanged(['a', 'b'], ['b', 'a']), true);
+    });
+
+    it('ignores ids only one side has', () => {
+        assert.equal(isRelativeOrderChanged(['a', 'x', 'b'], ['a', 'b', 'y']), false);
+        assert.equal(isRelativeOrderChanged(['a', 'x', 'b'], ['b', 'y', 'a']), true);
     });
 });

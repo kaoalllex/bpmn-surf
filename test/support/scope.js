@@ -160,7 +160,7 @@ const EXPORTED_NAMES = [
     // utils.js functions under test
     'parseXml',
     'getFileNameFromPath', 'getFileNameWithoutExtensionFromPath', 'shortenCommitId',
-    'capitalizeFirstLetter', 'getTitle', 'requireDefined', 'doWithAttempts',
+    'capitalizeFirstLetter', 'isRelativeOrderChanged', 'getTitle', 'requireDefined', 'doWithAttempts',
     'findPropertiesGroupHeader', 'plural', 'openBlankTab',
     // the console ring subsystem (console-log.js)
     'ConsoleLog'

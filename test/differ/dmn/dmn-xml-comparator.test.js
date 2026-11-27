@@ -129,6 +129,8 @@ describe('DmnXmlComparator table-level changes', () => {
     it('reports swapped rules under UNIQUE too', () => {
         const result = compare(hitPolicy(swapped, 'hitPolicy="UNIQUE"'), hitPolicy(base, 'hitPolicy="UNIQUE"'));
         assert.deepEqual(Array.from(result.headerDiffSelectors), HIT_POLICY_CELL);
+        const reverse = compare(hitPolicy(base, 'hitPolicy="UNIQUE"'), hitPolicy(swapped, 'hitPolicy="UNIQUE"'));
+        assert.deepEqual(Array.from(reverse.headerDiffSelectors), HIT_POLICY_CELL);
     });
 
     it('reports a changed aggregation', () => {
@@ -220,6 +222,36 @@ describe('DmnXmlComparator rule-level changes', () => {
     });
 });
 
+describe('DmnXmlComparator rule entries follow their column', () => {
+    const entry = (tag, id, text) => `<${tag} id="${id}"><text>${text}</text></${tag}>`;
+    const column = (id, label) => `<input id="${id}" label="${label}"><inputExpression id="E_${id}" typeRef="string"><text>${label}</text></inputExpression></input>`;
+    // columns: [[id, label]...]; entries: per rule, one entry text per column, ids derived from the column id
+    const table = (columns, rows) => `<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="D"><decision id="Dec" name="N"><decisionTable id="T" hitPolicy="FIRST">${columns.map(([id, label]) => column(id, label)).join('')}<output id="O" label="Out" name="o" typeRef="string" />${rows.map((cells, r) => `<rule id="R${r}">${cells.map(([id, text]) => entry('inputEntry', 'N_' + id + r, text)).join('')}${entry('outputEntry', 'Out' + r, '1')}</rule>`).join('')}</decisionTable></decision></definitions>`;
+    const rows = (...ids) => [0, 1].map(r => ids.map(id => [id, `${id}${r}`]));
+    const cols = (...ids) => ids.map(id => [id, id]);
+
+    it('stays quiet when a column is replaced by another', () => {
+        const a = table(cols('A'), rows('A'));
+        const b = table(cols('B'), rows('B'));
+        assert.equal(compare(a, b).changedRuleIdToDiffsMap.size, 0);
+        assert.equal(compare(b, a).changedRuleIdToDiffsMap.size, 0);
+    });
+
+    it('stays quiet when one column is removed and another added', () => {
+        const a = table(cols('A', 'B'), rows('A', 'B'));
+        const b = table(cols('B', 'C'), rows('B', 'C'));
+        assert.equal(compare(a, b).changedRuleIdToDiffsMap.size, 0);
+        assert.equal(compare(b, a).changedRuleIdToDiffsMap.size, 0);
+    });
+
+    it('stays quiet when columns are reordered with their entries', () => {
+        const a = table(cols('A', 'B'), rows('A', 'B'));
+        const b = table(cols('B', 'A'), rows('B', 'A'));
+        assert.equal(compare(a, b).changedRuleIdToDiffsMap.size, 0);
+        assert.equal(compare(b, a).changedRuleIdToDiffsMap.size, 0);
+    });
+});
+
 describe('DmnXmlComparator more than one decision', () => {
     const two = fixture('two-decisions.dmn');
     const twoChanged = fixture('two-decisions-changed.dmn');
@@ -265,5 +297,14 @@ describe('DmnXmlComparator more than one decision', () => {
         assert.deepEqual(Array.from(diff.missingInputIds), []);
         assert.deepEqual(Array.from(diff.changedOtherDecisionIds), []);
         assert.equal(diff.changedRuleIdToDiffsMap.size, 0);
+    });
+
+    it('does not pair a decision that became a literal expression with an unrelated table', () => {
+        const other = base.replace(/<decisionTable[\s\S]*<\/decisionTable>/, '<literalExpression id="Lit"><text>1</text></literalExpression>')
+            .replace('</definitions>', '<decision id="Decision_X" name="X"><decisionTable id="Table_X"><output id="Output_X" label="X" name="x" typeRef="string" /><rule id="Rule_X"><outputEntry id="X_out"><text>"y"</text></outputEntry></rule></decisionTable></decision></definitions>');
+        const diff = compare(base, other, 'Decision_1');
+        assert.deepEqual(Array.from(diff.missingRuleIds), ['Rule_1', 'Rule_2']);
+        assert.deepEqual(Array.from(diff.headerDiffSelectors), []);
+        assert.equal(compare(other, base).changedRuleIdToDiffsMap.size, 0);
     });
 });

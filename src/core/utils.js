@@ -170,8 +170,10 @@ function markupOf(node) {
 
 // True when the ids that both lists contain appear in a different order
 function isRelativeOrderChanged(idsA, idsB) {
-    const sharedA = idsA.filter(id => idsB.includes(id));
-    const sharedB = idsB.filter(id => idsA.includes(id));
+    const setA = new Set(idsA);
+    const setB = new Set(idsB);
+    const sharedA = idsA.filter(id => setB.has(id));
+    const sharedB = idsB.filter(id => setA.has(id));
     return sharedA.some((id, index) => id !== sharedB[index]);
 }
 
