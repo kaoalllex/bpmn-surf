@@ -53,6 +53,26 @@ describe('BpmnXmlComparator zeebe fixture sanity', () => {
     });
 });
 
+const twoPools = (xml, two) => xml.replace('<bpmn:process ',
+    '<bpmn:collaboration id="Collab_1"><bpmn:participant id="Pool_1" processRef="ZeebeBase" />'
+    + '<bpmn:participant id="Pool_2" processRef="Process_two" /></bpmn:collaboration>'
+    + `<bpmn:process id="Process_two" isExecutable="false">${two}</bpmn:process><bpmn:process `);
+const TWO = (name) => `<bpmn:task id="Two_1" name="${name}" />`;
+
+describe('BpmnXmlComparator every process of a collaboration (Zeebe)', () => {
+    it('reports a changed element in the second process', () => {
+        for (const [a, b] of [['Two renamed', 'Two'], ['Two', 'Two renamed']]) {
+            const result = compare(twoPools(base, TWO(a)), twoPools(base, TWO(b)));
+            assert.deepEqual(Array.from(result.changedShapeIds), ['Two_1']);
+            assert.deepEqual(Array.from(result.nodeIdToDiffsMap.get('Two_1')), ['General']);
+        }
+    });
+
+    it('finds no diffs for identical collaborations', () => {
+        assertNoDiffs(compare(twoPools(base, TWO('Two')), twoPools(base, TWO('Two'))));
+    });
+});
+
 const FLOW_2 = '<bpmn:sequenceFlow id="Flow_2" sourceRef="ServiceTask_1" targetRef="ServiceTask_2" />';
 const FLOW_A = '<bpmn:sequenceFlow id="Flow_gw_a" sourceRef="Gateway_1" targetRef="ServiceTask_2"><bpmn:conditionExpression>=valid</bpmn:conditionExpression></bpmn:sequenceFlow>';
 const FLOW_B = '<bpmn:sequenceFlow id="Flow_gw_b" sourceRef="Gateway_1" targetRef="ServiceTask_3"><bpmn:conditionExpression>=urgent</bpmn:conditionExpression></bpmn:sequenceFlow>';

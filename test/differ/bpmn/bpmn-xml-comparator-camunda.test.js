@@ -49,6 +49,12 @@ function assertNoDiffs(result) {
     assert.equal(result.nodeIdToDiffsMap.size, 0);
 }
 
+const twoPools = (xml, two) => xml.replace('<bpmn:process ',
+    '<bpmn:collaboration id="Collab_1"><bpmn:participant id="Pool_1" processRef="Process_camunda" />'
+    + '<bpmn:participant id="Pool_2" processRef="Process_two" /></bpmn:collaboration>'
+    + `<bpmn:process id="Process_two" isExecutable="false">${two}</bpmn:process><bpmn:process `);
+const TWO = (name) => `<bpmn:task id="Two_1" name="${name}" />`;
+
 describe('BpmnXmlComparator camunda fixture sanity', () => {
     it('finds no diffs for identical documents', () => {
         assertNoDiffs(compare(base, base));
@@ -1052,11 +1058,50 @@ describe('BpmnXmlComparator process-level changes', () => {
             .replace(PROCESS_OPEN, `<bpmn:process id="Process_camunda" isExecutable="${!executable}">`)
             .replace('<bpmn:process ', `<bpmn:process id="Process_other" name="Other" isExecutable="${executable}" /><bpmn:process `);
         const result = compare(withSecond(base, false), withSecond(base, true));
-        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { Process_camunda: ['General'] });
+        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { Process_camunda: ['General'], Process_other: ['General'] });
     });
 
     it('finds no diffs for an identical pool', () => {
         assertNoDiffs(compare(withPool(base), withPool(base)));
+    });
+});
+
+describe('BpmnXmlComparator every process of a collaboration', () => {
+    const ids = (list) => Array.from(list);
+
+    it('reports a changed element in the second process', () => {
+        for (const [a, b] of [['Two renamed', 'Two'], ['Two', 'Two renamed']]) {
+            const result = compare(twoPools(base, TWO(a)), twoPools(base, TWO(b)));
+            assert.deepEqual(ids(result.changedShapeIds), ['Two_1']);
+            assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { Two_1: ['General'] });
+        }
+    });
+
+    it('reports an element added to the second process', () => {
+        const withExtra = twoPools(base, TWO('Two') + '<bpmn:task id="Two_2" />');
+        const without = twoPools(base, TWO('Two'));
+        assert.deepEqual(ids(compare(withExtra, without).missingShapeIds), ['Two_2']);
+        const reverse = compare(without, withExtra);
+        assert.deepEqual(ids(reverse.missingShapeIds), []);
+        assert.deepEqual(ids(reverse.changedShapeIds), []);
+    });
+
+    it('marks a subprocess of the second process that lost a child', () => {
+        const result = compare(twoPools(base, '<bpmn:subProcess id="TwoSub_1" />'),
+            twoPools(base, '<bpmn:subProcess id="TwoSub_1"><bpmn:task id="TwoSubTask_1" /></bpmn:subProcess>'));
+        assert.deepEqual(ids(result.subProcessWithChangesIds), ['TwoSub_1']);
+    });
+
+    it("puts the second process's own changes on its pool", () => {
+        const changed = twoPools(base, TWO('Two')).replace('<bpmn:process id="Process_two" isExecutable="false">',
+            '<bpmn:process id="Process_two" isExecutable="false" camunda:historyTimeToLive="180">');
+        const result = compare(changed, twoPools(base, TWO('Two')));
+        assert.deepEqual(ids(result.changedShapeIds), ['Pool_2']);
+        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { Pool_2: ['History cleanup'] });
+    });
+
+    it('finds no diffs for identical collaborations', () => {
+        assertNoDiffs(compare(twoPools(base, TWO('Two')), twoPools(base, TWO('Two'))));
     });
 });
 

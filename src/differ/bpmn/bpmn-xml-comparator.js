@@ -308,8 +308,8 @@ class BpmnXmlComparator {
      *   processNode,
      *   missingShapeIds, missingRowIds,
      *   changedShapeIds, changedRowIds,
-     *   changedProcessIds (the main process when it has no pool and its own attributes
-     *     or extensions changed: no shape to paint, only the root panel to show it),
+     *   changedProcessIds (a pool-less process whose own attributes or extensions changed:
+     *     no shape to paint, only the root panel to show it),
      *   nodeIdToDiffsMap (id -> [property group names]),
      *   nodeIdToConditions (id -> [my condition, other condition]),
      *   nodeIdToMappingChanges (id -> Map(list group name -> [{label, changed}])),
@@ -331,15 +331,19 @@ class BpmnXmlComparator {
         this.#changedErrors =
             this.#findChangedReferencedElements(myDoc, otherDoc, BpmnXmlComparator.#ERROR_TAG_NAME);
 
-        // isExecutable only picks the main process out of a collaboration; it says
-        // nothing about what is worth comparing. A file whose only process is not
-        // executable (the properties panel can clear the flag) still has to be diffed,
-        // and a file with no process at all yields an empty diff instead of throwing.
+        // isExecutable only picks the main process (result.processNode) and the fallback
+        // pairing of the main process; it says nothing about what is worth comparing.
+        // A file whose only process is not executable (the properties panel can clear
+        // the flag) still has to be diffed, and a file with no process at all yields an
+        // empty diff instead of throwing.
         const myProcessNode = this.#findMainProcessNode(myDoc);
+        const myProcessNodes = Array.from(myDoc.getElementsByTagName(BpmnXmlComparator.#PROCESS_TAG_NAME));
+        const processPairs = new Map(myProcessNodes.map(process =>
+            [process, this.#pairedProcessNode(myDoc, otherDoc, process, process === myProcessNode)]));
         // Pools, message flows and the artifacts drawn outside any pool live in the
         // collaboration, outside the process
         const myNodesWithIdAttr = [
-            ...(myProcessNode ? myProcessNode.querySelectorAll('[id]') : []),
+            ...myProcessNodes.flatMap(process => Array.from(process.querySelectorAll('[id]'))),
             ...Array.from(myDoc.getElementsByTagName(BpmnXmlComparator.#COLLABORATION_TAG_NAME))
                 .flatMap(collaboration => Array.from(collaboration.querySelectorAll('[id]')))
         ];
@@ -409,8 +413,10 @@ class BpmnXmlComparator {
             }
         }
 
-        if (myProcessNode) {
-            this.#compareProcessLevel(myDoc, otherDoc, myProcessNode, result);
+        for (const [myProcess, otherProcess] of processPairs) {
+            if (otherProcess) {
+                this.#compareProcessLevel(myDoc, myProcess, otherProcess, result);
+            }
         }
 
         result.subProcessWithChangesIds = this.#findSubProcessesWithChanges(myDoc, otherDoc, result);
@@ -456,22 +462,14 @@ class BpmnXmlComparator {
     // compare() never reaches it. The panel shows a process's groups on the pool that
     // holds it, so its own changes go to that pool; a pool-less process is the canvas
     // root and has no shape to paint.
-    #compareProcessLevel(myDoc, otherDoc, myProcessNode, result) {
+    #compareProcessLevel(myDoc, myProcessNode, otherProcessNode, result) {
         const processId = myProcessNode.getAttribute('id');
-        // By id first: isExecutable may have moved to another process of the collaboration
-        const processById = otherDoc.getElementById(processId);
-        const otherProcessNode = processById?.tagName === BpmnXmlComparator.#PROCESS_TAG_NAME
-            ? processById : this.#findMainProcessNode(otherDoc);
-        if (!otherProcessNode) {
-            return;
-        }
         const diffs = this.#compareProcessNodes(myProcessNode, otherProcessNode);
         if (!diffs) {
             return;
         }
 
-        const pool = Array.from(myDoc.getElementsByTagName(BpmnXmlComparator.#PARTICIPANT_TAG_NAME))
-            .find(node => node.getAttribute('processRef') === processId);
+        const pool = this.#poolOf(myDoc, processId);
         const holderId = pool ? pool.getAttribute('id') : processId;
         this.#addDiffPropertyGroups(holderId, diffs, result);
         this.#collectListGroupChanges(holderId, myProcessNode, otherProcessNode, result);
@@ -496,6 +494,29 @@ class BpmnXmlComparator {
         return diffs;
     }
 
+    #poolOf(doc, processId) {
+        return Array.from(doc.getElementsByTagName(BpmnXmlComparator.#PARTICIPANT_TAG_NAME))
+            .find(node => node.getAttribute('processRef') === processId);
+    }
+
+    // By id first (isExecutable may have moved to another process); then through the
+    // pool of the same id (the process id was renamed); only the main process falls back
+    // to the other file's main process
+    #pairedProcessNode(myDoc, otherDoc, myProcessNode, isMain) {
+        const processById = otherDoc.getElementById(myProcessNode.getAttribute('id'));
+        if (processById?.tagName === BpmnXmlComparator.#PROCESS_TAG_NAME) {
+            return processById;
+        }
+        const myPool = this.#poolOf(myDoc, myProcessNode.getAttribute('id'));
+        const otherPool = myPool && otherDoc.getElementById(myPool.getAttribute('id'));
+        const processByPool = otherPool?.tagName === BpmnXmlComparator.#PARTICIPANT_TAG_NAME
+            && otherDoc.getElementById(otherPool.getAttribute('processRef'));
+        if (processByPool?.tagName === BpmnXmlComparator.#PROCESS_TAG_NAME) {
+            return processByPool;
+        }
+        return isMain ? this.#findMainProcessNode(otherDoc) ?? null : null;
+    }
+
     #findMainProcessNode(doc) {
         const processNodes = Array.from(doc.getElementsByTagName(BpmnXmlComparator.#PROCESS_TAG_NAME));
         return processNodes.find(elem => elem.getAttribute('isExecutable') === 'true') ?? processNodes[0];
@@ -514,8 +535,9 @@ class BpmnXmlComparator {
         for (const id of differingIds) {
             this.#addSubProcessAncestorIds(myDoc.getElementById(id), ids);
         }
-        const otherProcessNode = this.#findMainProcessNode(otherDoc);
-        for (const otherNode of otherProcessNode ? otherProcessNode.querySelectorAll('[id]') : []) {
+        const otherNodes = Array.from(otherDoc.getElementsByTagName(BpmnXmlComparator.#PROCESS_TAG_NAME))
+            .flatMap(process => Array.from(process.querySelectorAll('[id]')));
+        for (const otherNode of otherNodes) {
             if (!this.#isFormFieldProperty(otherNode) && !myDoc.getElementById(otherNode.getAttribute('id'))) {
                 this.#addSubProcessAncestorIds(otherNode, ids);
             }
