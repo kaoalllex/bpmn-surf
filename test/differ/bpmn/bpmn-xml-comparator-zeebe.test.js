@@ -53,6 +53,45 @@ describe('BpmnXmlComparator zeebe fixture sanity', () => {
     });
 });
 
+const FLOW_2 = '<bpmn:sequenceFlow id="Flow_2" sourceRef="ServiceTask_1" targetRef="ServiceTask_2" />';
+const FLOW_A = '<bpmn:sequenceFlow id="Flow_gw_a" sourceRef="Gateway_1" targetRef="ServiceTask_2"><bpmn:conditionExpression>=valid</bpmn:conditionExpression></bpmn:sequenceFlow>';
+const FLOW_B = '<bpmn:sequenceFlow id="Flow_gw_b" sourceRef="Gateway_1" targetRef="ServiceTask_3"><bpmn:conditionExpression>=urgent</bpmn:conditionExpression></bpmn:sequenceFlow>';
+// Flow_2 now ends at an exclusive gateway whose outgoing flows come in the given document order
+const withGateway = (flows, defaultFlow = 'Flow_gw_b') => variant(FLOW_2,
+    '<bpmn:sequenceFlow id="Flow_2" sourceRef="ServiceTask_1" targetRef="Gateway_1" />'
+    + `<bpmn:exclusiveGateway id="Gateway_1" default="${defaultFlow}"><bpmn:incoming>Flow_2</bpmn:incoming>`
+    + '<bpmn:outgoing>Flow_gw_a</bpmn:outgoing><bpmn:outgoing>Flow_gw_b</bpmn:outgoing></bpmn:exclusiveGateway>'
+    + flows);
+
+describe('BpmnXmlComparator flow endpoints and default flow (Zeebe)', () => {
+    it('reports a retargeted sequence flow', () => {
+        const retargeted = variant(FLOW_2, FLOW_2.replace('targetRef="ServiceTask_2"', 'targetRef="ServiceTask_3"'));
+        for (const [a, b] of [[retargeted, base], [base, retargeted]]) {
+            const result = compare(a, b);
+            assert.deepEqual(Array.from(result.changedRowIds), ['Flow_2']);
+            assert.deepEqual(Array.from(result.changedShapeIds), []);
+        }
+    });
+
+    it('reports a changed default flow', () => {
+        const changed = withGateway(FLOW_A + FLOW_B, 'Flow_gw_a');
+        const original = withGateway(FLOW_A + FLOW_B);
+        for (const [a, b] of [[changed, original], [original, changed]]) {
+            const result = compare(a, b);
+            assert.deepEqual(Array.from(result.changedShapeIds), ['Gateway_1']);
+            assert.equal(result.nodeIdToDiffsMap.size, 0);
+        }
+    });
+
+    it('treats a waypoint-only edit as no change', () => {
+        const withEdge = (xml, y) => xml.replace('</bpmn:definitions>',
+            `<bpmndi:BPMNDiagram id="Diagram_1" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:di="http://www.omg.org/spec/DD/20100524/DI"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="ZeebeBase"><bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="10" y="${y}" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>`);
+        const retargeted = variant(FLOW_2, FLOW_2.replace('targetRef="ServiceTask_2"', 'targetRef="ServiceTask_3"'));
+        assert.deepEqual(Array.from(compare(withEdge(retargeted, 1), withEdge(base, 2)).changedRowIds), ['Flow_2']);
+        assertNoDiffs(compare(withEdge(base, 1), withEdge(base, 2)));
+    });
+});
+
 describe('BpmnXmlComparator zeebe property groups', () => {
     const cases = [
         ['ServiceTask_1', 'type="validate-order" retries="3" />', 'type="validate-order" retries="5" />', 'Task definition'],

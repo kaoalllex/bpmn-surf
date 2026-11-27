@@ -785,11 +785,45 @@ describe('BpmnXmlComparator complex sequence flow condition', () => {
     });
 });
 
-describe('BpmnXmlComparator blind zones (documented current behavior)', () => {
-    it('ignores sequence flow retargeting (targetRef is deliberately skipped)', () => {
-        const changed = variant('targetRef="MultiTask_1"', 'targetRef="SendTask_1"');
-        assertNoDiffs(compare(changed, base));
-        assertNoDiffs(compare(base, changed));
+describe('BpmnXmlComparator flow endpoints and default flow', () => {
+    const retargeted = variant('targetRef="MultiTask_1"', 'targetRef="SendTask_1"');
+    const ids = (list) => Array.from(list).sort();
+
+    it('reports a retargeted sequence flow as one changed row', () => {
+        for (const [a, b] of [[retargeted, base], [base, retargeted]]) {
+            const result = compare(a, b);
+            assert.deepEqual(ids(result.changedRowIds), ['Flow_no']);
+            assert.deepEqual(ids(result.changedShapeIds), []);
+            assert.equal(result.nodeIdToDiffsMap.size, 0);
+        }
+    });
+
+    it('reports a changed flow source', () => {
+        const changed = variant('<bpmn:sequenceFlow id="Flow_from_multi" sourceRef="MultiTask_1"',
+            '<bpmn:sequenceFlow id="Flow_from_multi" sourceRef="CallActivity_1"');
+        assert.deepEqual(ids(compare(changed, base).changedRowIds), ['Flow_from_multi']);
+        assert.deepEqual(ids(compare(base, changed).changedRowIds), ['Flow_from_multi']);
+    });
+
+    it('keeps one row per flow when the end element was replaced', () => {
+        const replaced = variant('<bpmn:serviceTask id="MultiTask_1"', '<bpmn:serviceTask id="NewTask_1"')
+            .replace('targetRef="MultiTask_1"', 'targetRef="NewTask_1"')
+            .replace('sourceRef="MultiTask_1"', 'sourceRef="NewTask_1"');
+        const forward = compare(replaced, base);
+        assert.deepEqual(ids(forward.missingShapeIds), ['NewTask_1']);
+        assert.deepEqual(ids(forward.changedRowIds), ['Flow_from_multi', 'Flow_no']);
+        assert.deepEqual(ids(forward.changedShapeIds), []);
+        const backward = compare(base, replaced);
+        assert.deepEqual(ids(backward.missingShapeIds), ['MultiTask_1']);
+        assert.deepEqual(ids(backward.changedRowIds), ['Flow_from_multi', 'Flow_no']);
+        assert.deepEqual(ids(backward.changedShapeIds), []);
+    });
+
+    it('treats a waypoint-only edit as no change', () => {
+        const withEdge = (xml, y) => xml.replace('</bpmn:definitions>',
+            `<bpmndi:BPMNDiagram id="Diagram_1" xmlns:di="http://www.omg.org/spec/DD/20100524/DI"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_camunda"><bpmndi:BPMNEdge id="Flow_no_di" bpmnElement="Flow_no"><di:waypoint x="10" y="${y}" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>`);
+        assert.deepEqual(ids(compare(withEdge(retargeted, 1), withEdge(base, 2)).changedRowIds), ['Flow_no']);
+        assertNoDiffs(compare(withEdge(base, 1), withEdge(base, 2)));
     });
 
     it('ignores gateway incoming/outgoing rewiring (connectors are derived from flows)', () => {
@@ -797,9 +831,27 @@ describe('BpmnXmlComparator blind zones (documented current behavior)', () => {
         assertNoDiffs(compare(changed, base));
     });
 
-    it('ignores changed default flow of a gateway (the default attribute is skipped)', () => {
+    it('reports a changed default flow on the gateway', () => {
         const changed = variant('default="Flow_no"', 'default="Flow_yes"');
-        assertNoDiffs(compare(changed, base));
+        for (const [a, b] of [[changed, base], [base, changed]]) {
+            const result = compare(a, b);
+            assert.deepEqual(ids(result.changedShapeIds), ['Gateway_1']);
+            assert.deepEqual(ids(result.changedRowIds), []);
+            assert.equal(result.nodeIdToDiffsMap.size, 0);
+            assert.deepEqual(ids(result.typeChangedIds), []);
+        }
+    });
+
+    it('reports a default flow set on one side only', () => {
+        const changed = variant(' default="Flow_no"', '');
+        assert.deepEqual(ids(compare(changed, base).changedShapeIds), ['Gateway_1']);
+        assert.deepEqual(ids(compare(base, changed).changedShapeIds), ['Gateway_1']);
+    });
+
+    it('does not flag the gateway when only its default flow changed', () => {
+        const result = compare(variant('name="No"', 'name="Nope"'), base);
+        assert.deepEqual(ids(result.changedRowIds), ['Flow_no']);
+        assert.deepEqual(ids(result.changedShapeIds), []);
     });
 });
 
@@ -975,6 +1027,20 @@ describe('BpmnXmlComparator collaboration changes', () => {
         const result = compare(collab(base, CRM + flow('name="Order"')), collab(base, CRM + flow()));
         assert.deepEqual(Array.from(result.changedRowIds), ['MFlow_1']);
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { MFlow_1: ['General'] });
+    });
+
+    it('reports a retargeted message flow', () => {
+        const retargeted = collab(base, CRM + '<bpmn:messageFlow id="MFlow_1" sourceRef="Pool_CRM" targetRef="ServiceTask_1" />');
+        const original = collab(base, CRM + flow());
+        assert.deepEqual(Array.from(compare(retargeted, original).changedRowIds), ['MFlow_1']);
+        assert.deepEqual(Array.from(compare(original, retargeted).changedRowIds), ['MFlow_1']);
+    });
+
+    it('reports a retargeted association', () => {
+        const withAssoc = (source) => base.replace('  </bpmn:process>',
+            `<bpmn:textAnnotation id="Note_1"><bpmn:text>n</bpmn:text></bpmn:textAnnotation><bpmn:association id="Assoc_1" sourceRef="${source}" targetRef="Note_1" />\n  </bpmn:process>`);
+        assert.deepEqual(Array.from(compare(withAssoc('Gateway_1'), withAssoc('ServiceTask_1')).changedRowIds), ['Assoc_1']);
+        assert.deepEqual(Array.from(compare(withAssoc('ServiceTask_1'), withAssoc('Gateway_1')).changedRowIds), ['Assoc_1']);
     });
 
     it('reports an added message flow and an added black-box pool', () => {

@@ -281,6 +281,10 @@ class BpmnXmlComparator {
         ['bpmn:multiInstanceLoopCharacteristics/isSequential', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['bpmn:standardLoopCharacteristics', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['bpmn:boundaryEvent/attachedToRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
+        // No panel field for these, the element is still coloured and listed
+        ['sourceRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
+        ['targetRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
+        ['default', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['bpmn:outputSet', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['bpmn:inputSet', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
 
@@ -994,15 +998,8 @@ class BpmnXmlComparator {
         // checks that all attributes of nodeA exist in nodeB and have the same value
         for (const attrA of nodeAAttrs) {
             const attName = attrA.name;
-            // Skip:
-            // - connectors attributes
-            // - gateway's 'default' att
-            // - 'id' att (it can belong to the messageEventDefinition elem)
-            if (
-                attName === 'targetRef' || attName === 'sourceRef' ||
-                attName === 'default' ||
-                attName === 'id'
-            ) {
+            // Skip the 'id' att (it can belong to the messageEventDefinition elem)
+            if (attName === 'id') {
                 continue;
             }
 
