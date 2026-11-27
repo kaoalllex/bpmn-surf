@@ -35,6 +35,24 @@ const DIFF_COLOR_SCHEMES = (() => {
             },
             // The ☼ button's attention outline and its pulse glow: not a category.
             outline: { stroke: '#66ffff', glow: '#33ffff' }
+        },
+        'blue-orange': {
+            label: 'Blue / Orange',
+            categories: {
+                added: { fill: '#a8d8ff', stroke: '#0060b0', text: '#22242a', badgeBorder: '#0060b0', badgeHover: '#c4e4ff' },
+                changed: { fill: '#a47cf8', stroke: '#6010e0', text: '#22242a', badgeBorder: '#6010e0', badgeHover: '#b898fa' },
+                removed: { fill: '#ffb366', stroke: '#a04000', text: '#22242a', badgeBorder: '#a04000', badgeHover: '#ffc88f' }
+            },
+            outline: { stroke: '#008080', glow: '#00a0a0' }
+        },
+        'high-contrast': {
+            label: 'High contrast',
+            categories: {
+                added: { fill: '#00c000', stroke: '#006400', text: '#22242a', badgeBorder: '#006400', badgeHover: '#33cc33' },
+                changed: { fill: '#7884fc', stroke: '#00008b', text: '#22242a', badgeBorder: '#00008b', badgeHover: '#8c96ff' },
+                removed: { fill: '#fc807c', stroke: '#8b0000', text: '#22242a', badgeBorder: '#8b0000', badgeHover: '#ff9a96' }
+            },
+            outline: { stroke: '#008080', glow: '#00a0a0' }
         }
     });
 })();
@@ -50,4 +68,9 @@ function applyDiffColorScheme(style, scheme) {
     for (const [role, value] of Object.entries(scheme.outline)) {
         style.setProperty(`--diff-outline-${kebab(role)}`, value);
     }
+}
+
+// An id from storage, an import or the wire that is not a scheme reads as Default.
+function normalizeDiffColorScheme(id) {
+    return Object.hasOwn(DIFF_COLOR_SCHEMES, id) ? id : DEFAULT_DIFF_COLOR_SCHEME;
 }

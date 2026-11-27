@@ -4,7 +4,10 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { createScope } = require('#scope');
 
-const { DIFF_COLOR_SCHEMES, DEFAULT_DIFF_COLOR_SCHEME, applyDiffColorScheme } = createScope();
+const fs = require('node:fs');
+const path = require('node:path');
+
+const { DIFF_COLOR_SCHEMES, DEFAULT_DIFF_COLOR_SCHEME, applyDiffColorScheme, normalizeDiffColorScheme } = createScope();
 
 const recorder = () => {
     const calls = [];
@@ -53,4 +56,157 @@ describe('applyDiffColorScheme', () => {
         applyDiffColorScheme(style, scheme);
         assert.deepEqual(style.calls, [['--diff-minor-fill', '#eeeeee']]);
     });
+});
+
+const WHITE = '#ffffff';
+const UNCHANGED_STROKE = '#22242a';
+const SIMULATIONS = {
+    protanopia: [[0.11238, 0.88762, 0], [0.11238, 0.88762, 0], [0.00401, -0.00401, 1]],
+    deuteranopia: [[0.29275, 0.70725, 0], [0.29275, 0.70725, 0], [-0.02234, 0.02234, 1]]
+};
+
+const rgbOf = (hex) => {
+    const h = hex.length === 4 ? [...hex.slice(1)].map(c => c + c).join('') : hex.slice(1);
+    return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+};
+const toLinear = c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const luminance = (hex) => {
+    const [r, g, b] = rgbOf(hex).map(toLinear);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+};
+const lab = (hex, sim) => {
+    let lin = rgbOf(hex).map(toLinear);
+    if (sim) {
+        lin = SIMULATIONS[sim].map(row => Math.min(1, Math.max(0, row[0] * lin[0] + row[1] * lin[1] + row[2] * lin[2])));
+    }
+    const [r, g, b] = lin;
+    const xyz = [
+        (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047,
+        0.2126729 * r + 0.7151522 * g + 0.072175 * b,
+        (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883
+    ];
+    const f = t => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116);
+    const [fx, fy, fz] = xyz.map(f);
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+};
+const deltaE = (a, b, sim) => Math.hypot(...lab(a, sim).map((v, i) => v - lab(b, sim)[i]));
+
+const CSS = fs.readFileSync(path.join(__dirname, '../../src/differ/styles.css'), 'utf8');
+const CONDITION_TOKEN_COLOURS = [...CSS.matchAll(/\.cond-(\w+) \{ color: (#[0-9a-f]+); \}/g)].map(m => m[2]);
+
+const ids = Object.keys(DIFF_COLOR_SCHEMES);
+const alternatives = ids.filter(id => id !== DEFAULT_DIFF_COLOR_SCHEME);
+const categoryNames = Object.keys(DIFF_COLOR_SCHEMES.default.categories);
+const pairs = categoryNames.flatMap((a, i) => categoryNames.slice(i + 1).map(b => [a, b]));
+
+describe('every scheme', () => {
+    it('reads the condition token colours from the stylesheet', () => {
+        assert.deepEqual(CONDITION_TOKEN_COLOURS, ['#508', '#700', '#042', '#036']);
+    });
+
+    for (const id of ids) {
+        it(`${id}: has the shape of Default`, () => {
+            const scheme = DIFF_COLOR_SCHEMES[id];
+            const reference = DIFF_COLOR_SCHEMES.default;
+            assert.equal(typeof scheme.label, 'string');
+            assert.deepEqual(Object.keys(scheme.categories), Object.keys(reference.categories));
+            for (const category of categoryNames) {
+                assert.deepEqual(Object.keys(scheme.categories[category]), Object.keys(reference.categories[category]));
+            }
+            assert.deepEqual(Object.keys(scheme.outline), ['stroke', 'glow']);
+            const values = [...Object.values(scheme.outline), ...categoryNames.flatMap(c => Object.values(scheme.categories[c]))];
+            for (const value of values) {
+                assert.match(value, /^#[0-9a-f]{6}$/);
+            }
+        });
+    }
+});
+
+describe('alternative schemes are readable', () => {
+    for (const id of alternatives) {
+        const scheme = DIFF_COLOR_SCHEMES[id];
+        for (const category of categoryNames) {
+            const c = scheme.categories[category];
+            it(`${id}/${category}: text on the fill and on its hover is >= 4.5`, () => {
+                assert.ok(contrast(c.text, c.fill) >= 4.5, `fill ${contrast(c.text, c.fill)}`);
+                assert.ok(contrast(c.text, c.badgeHover) >= 4.5, `hover ${contrast(c.text, c.badgeHover)}`);
+            });
+            // bpmn-js draws a connection's label in its stroke, and the edit `-stroke` rules colour a pool's label, so the stroke is also text.
+            it(`${id}/${category}: boundaries against white`, () => {
+                assert.ok(contrast(c.stroke, WHITE) >= 4.5, `stroke ${contrast(c.stroke, WHITE)}`);
+                assert.ok(contrast(c.badgeBorder, WHITE) >= 3, `badge border ${contrast(c.badgeBorder, WHITE)}`);
+            });
+        }
+        it(`${id}: condition tokens on the added and removed fills are >= 4.5`, () => {
+            for (const category of ['added', 'removed']) {
+                for (const token of CONDITION_TOKEN_COLOURS) {
+                    const ratio = contrast(token, scheme.categories[category].fill);
+                    assert.ok(ratio >= 4.5, `${token} on ${category}: ${ratio}`);
+                }
+            }
+        });
+        it(`${id}: the outline stands out from white`, () => {
+            assert.ok(contrast(scheme.outline.stroke, WHITE) >= 3);
+        });
+        it(`${id}: the categories tell apart from each other and from unchanged`, () => {
+            for (const [a, b] of pairs) {
+                assert.ok(deltaE(scheme.categories[a].fill, scheme.categories[b].fill) >= 30, `${a}/${b} fill`);
+                assert.ok(deltaE(scheme.categories[a].stroke, scheme.categories[b].stroke) >= 30, `${a}/${b} stroke`);
+            }
+            for (const category of categoryNames) {
+                const c = scheme.categories[category];
+                assert.ok(deltaE(c.fill, WHITE) >= 20, `${category} fill vs white`);
+                assert.ok(deltaE(c.stroke, UNCHANGED_STROKE) >= 30, `${category} stroke vs unchanged`);
+            }
+        });
+    }
+});
+
+describe('colour-blindness', () => {
+    const minDeltaE = (scheme, sim) => Math.min(...pairs.flatMap(([a, b]) => [
+        deltaE(scheme.categories[a].fill, scheme.categories[b].fill, sim),
+        deltaE(scheme.categories[a].stroke, scheme.categories[b].stroke, sim)
+    ]));
+
+    it('Blue / Orange is not red vs green only', () => {
+        for (const sim of Object.keys(SIMULATIONS)) {
+            assert.ok(minDeltaE(DIFF_COLOR_SCHEMES['blue-orange'], sim) >= 30, sim);
+        }
+    });
+
+    it('the check rejects Default\'s red/green pair', () => {
+        const { added, removed } = DIFF_COLOR_SCHEMES.default.categories;
+        const worst = Math.min(...Object.keys(SIMULATIONS).map(sim => Math.min(
+            deltaE(added.fill, removed.fill, sim), deltaE(added.stroke, removed.stroke, sim))));
+        assert.ok(worst < 30, String(worst));
+    });
+});
+
+describe('High contrast is stronger than Default', () => {
+    const hc = DIFF_COLOR_SCHEMES['high-contrast'];
+    const def = DIFF_COLOR_SCHEMES.default;
+    for (const category of categoryNames) {
+        it(`${category}: fill and stroke contrast with white`, () => {
+            assert.ok(contrast(hc.categories[category].fill, WHITE) > contrast(def.categories[category].fill, WHITE));
+            assert.ok(contrast(hc.categories[category].stroke, WHITE) >= contrast(def.categories[category].stroke, WHITE));
+        });
+    }
+    it('the outline contrasts more', () => {
+        assert.ok(contrast(hc.outline.stroke, WHITE) > contrast(def.outline.stroke, WHITE));
+    });
+});
+
+describe('normalizeDiffColorScheme', () => {
+    it('keeps a known id', () => {
+        assert.equal(normalizeDiffColorScheme('blue-orange'), 'blue-orange');
+    });
+    for (const bad of [undefined, null, 'neon', 'toString', '__proto__']) {
+        it(`reads ${String(bad)} as Default`, () => {
+            assert.equal(normalizeDiffColorScheme(bad), 'default');
+        });
+    }
 });

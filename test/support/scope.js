@@ -100,7 +100,7 @@ const SCOPE_FILES = [
 // Add a name here (and its file above, if new) to make it available in tests.
 const EXPORTED_NAMES = [
     'DiffType',
-    'DIFF_COLOR_SCHEMES', 'DEFAULT_DIFF_COLOR_SCHEME', 'applyDiffColorScheme',
+    'DIFF_COLOR_SCHEMES', 'DEFAULT_DIFF_COLOR_SCHEME', 'applyDiffColorScheme', 'normalizeDiffColorScheme',
     'CAMUNDA_DIALECT', 'detectCamundaDialect', 'isFeelExpression',
     'ConditionFormatter',
     'FileType', 'FILE_TYPE_BPMN', 'FILE_TYPE_DMN',
