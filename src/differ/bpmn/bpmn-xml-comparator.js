@@ -341,7 +341,7 @@ class BpmnXmlComparator {
         const myProcessNode = this.#findMainProcessNode(myDoc);
         const myProcessNodes = Array.from(myDoc.getElementsByTagName(BpmnXmlComparator.#PROCESS_TAG_NAME));
         const processPairs = new Map(myProcessNodes.map(process =>
-            [process, this.#pairedProcessNode(myDoc, otherDoc, process, process === myProcessNode)]));
+            [process, this.#pairedProcessNode(myDoc, otherDoc, process, process === myProcessNode, myProcessNodes)]));
         // Pools, message flows and the artifacts drawn outside any pool live in the
         // collaboration, outside the process
         const myNodesWithIdAttr = [
@@ -448,9 +448,15 @@ class BpmnXmlComparator {
             || !BpmnXmlComparator.#SCOPE_TAG_NAMES.includes(otherParent?.tagName)) {
             return false;
         }
-        return myParent.tagName === BpmnXmlComparator.#PROCESS_TAG_NAME
-            ? otherParent !== processPairs.get(myParent)
-            : myParent.getAttribute('id') !== otherParent.getAttribute('id');
+        if (myParent.tagName === BpmnXmlComparator.#PROCESS_TAG_NAME) {
+            return otherParent !== processPairs.get(myParent);
+        }
+        const myParentId = myParent.getAttribute('id');
+        const otherParentId = otherParent.getAttribute('id');
+        // A renamed subprocess is added/removed as a whole; its children did not move
+        const isRenamed = !otherNode.ownerDocument.getElementById(myParentId)
+            && !myNode.ownerDocument.getElementById(otherParentId);
+        return myParentId !== otherParentId && !isRenamed;
     }
 
     #addDiffPropertyGroups(id, diffs, result) {
@@ -522,7 +528,18 @@ class BpmnXmlComparator {
     // By id first (isExecutable may have moved to another process); then through the
     // pool of the same id (the process id was renamed); only the main process falls back
     // to the other file's main process
-    #pairedProcessNode(myDoc, otherDoc, myProcessNode, isMain) {
+    #pairedProcessNode(myDoc, otherDoc, myProcessNode, isMain, myProcessNodes) {
+        const paired = this.#pairedByIdOrPool(myDoc, otherDoc, myProcessNode);
+        if (paired || !isMain) {
+            return paired;
+        }
+        // Not a process another of mine already pairs
+        const fallback = this.#findMainProcessNode(otherDoc);
+        return myProcessNodes.some(other => this.#pairedByIdOrPool(myDoc, otherDoc, other) === fallback)
+            ? null : fallback ?? null;
+    }
+
+    #pairedByIdOrPool(myDoc, otherDoc, myProcessNode) {
         const processById = otherDoc.getElementById(myProcessNode.getAttribute('id'));
         if (processById?.tagName === BpmnXmlComparator.#PROCESS_TAG_NAME) {
             return processById;
@@ -534,7 +551,7 @@ class BpmnXmlComparator {
         if (processByPool?.tagName === BpmnXmlComparator.#PROCESS_TAG_NAME) {
             return processByPool;
         }
-        return isMain ? this.#findMainProcessNode(otherDoc) ?? null : null;
+        return null;
     }
 
     #findMainProcessNode(doc) {

@@ -53,10 +53,10 @@ describe('BpmnXmlComparator zeebe fixture sanity', () => {
     });
 });
 
-const twoPools = (xml, two) => xml.replace('<bpmn:process ',
+const twoPools = (xml, two, secondId = 'Process_two') => xml.replace('<bpmn:process ',
     '<bpmn:collaboration id="Collab_1"><bpmn:participant id="Pool_1" processRef="ZeebeBase" />'
-    + '<bpmn:participant id="Pool_2" processRef="Process_two" /></bpmn:collaboration>'
-    + `<bpmn:process id="Process_two" isExecutable="false">${two}</bpmn:process><bpmn:process `);
+    + `<bpmn:participant id="Pool_2" processRef="${secondId}" /></bpmn:collaboration>`
+    + `<bpmn:process id="${secondId}" isExecutable="false">${two}</bpmn:process><bpmn:process `);
 const TWO = (name) => `<bpmn:task id="Two_1" name="${name}" />`;
 
 describe('BpmnXmlComparator every process of a collaboration (Zeebe)', () => {
@@ -65,6 +65,16 @@ describe('BpmnXmlComparator every process of a collaboration (Zeebe)', () => {
             const result = compare(twoPools(base, TWO(a)), twoPools(base, TWO(b)));
             assert.deepEqual(Array.from(result.changedShapeIds), ['Two_1']);
             assert.deepEqual(Array.from(result.nodeIdToDiffsMap.get('Two_1')), ['General']);
+        }
+    });
+
+    it('pairs a renamed second process through its pool', () => {
+        const renamed = twoPools(base, TWO('Two'), 'Process_two_renamed');
+        const original = twoPools(base, TWO('Two'));
+        for (const [x, y] of [[renamed, original], [original, renamed]]) {
+            const result = compare(x, y);
+            assert.deepEqual(Array.from(result.changedShapeIds), ['Pool_2']);
+            assert.deepEqual(Array.from(new Set(result.nodeIdToDiffsMap.get('Pool_2'))), ['General']);
         }
     });
 
