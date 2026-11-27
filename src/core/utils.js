@@ -168,6 +168,13 @@ function markupOf(node) {
     return node.outerHTML.replace(/>\s+</g, '><');
 }
 
+// True when the ids that both lists contain appear in a different order
+function isRelativeOrderChanged(idsA, idsB) {
+    const sharedA = idsA.filter(id => idsB.includes(id));
+    const sharedB = idsB.filter(id => idsA.includes(id));
+    return sharedA.some((id, index) => id !== sharedB[index]);
+}
+
 function capitalizeFirstLetter(string) {
     if (string.length === 0) {
         return string;

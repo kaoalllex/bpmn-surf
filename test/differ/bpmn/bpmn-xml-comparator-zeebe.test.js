@@ -92,6 +92,19 @@ describe('BpmnXmlComparator flow endpoints and default flow (Zeebe)', () => {
     });
 });
 
+describe('BpmnXmlComparator exclusive gateway outgoing order (Zeebe)', () => {
+    it('reports the gateway when its outgoing flows swap places', () => {
+        const swapped = withGateway(FLOW_B + FLOW_A);
+        const original = withGateway(FLOW_A + FLOW_B);
+        assert.deepEqual(Array.from(compare(swapped, original).changedShapeIds), ['Gateway_1']);
+        assert.deepEqual(Array.from(compare(original, swapped).changedShapeIds), ['Gateway_1']);
+    });
+
+    it('finds no change in an identical order', () => {
+        assertNoDiffs(compare(withGateway(FLOW_A + FLOW_B), withGateway(FLOW_A + FLOW_B)));
+    });
+});
+
 describe('BpmnXmlComparator zeebe property groups', () => {
     const cases = [
         ['ServiceTask_1', 'type="validate-order" retries="3" />', 'type="validate-order" retries="5" />', 'Task definition'],

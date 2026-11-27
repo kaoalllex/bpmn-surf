@@ -285,6 +285,7 @@ class BpmnXmlComparator {
         ['sourceRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['targetRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['default', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
+        ['outgoingOrder', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['bpmn:outputSet', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['bpmn:inputSet', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
 
@@ -378,7 +379,11 @@ class BpmnXmlComparator {
                     // blue with nothing in the panel saying what changed.
                     result.typeChangedIds.push(id);
                 }
-                const diffs = this.#compareNodes(null, myNode, otherNode);
+                let diffs = this.#compareNodes(null, myNode, otherNode);
+                if (myNode.tagName === 'bpmn:exclusiveGateway' && otherNode.tagName === 'bpmn:exclusiveGateway'
+                    && isRelativeOrderChanged(this.#outgoingFlowIds(myNode), this.#outgoingFlowIds(otherNode))) {
+                    diffs = this.#concatDiffs(diffs, ['bpmn:exclusiveGateway/outgoingOrder']);
+                }
                 if (diffs) {
                     // console.debug(`nodes with id '${id}' have diffs: `, diffs);
                     this.#addDiffPropertyGroups(id, diffs, result);
@@ -411,6 +416,15 @@ class BpmnXmlComparator {
         result.subProcessWithChangesIds = this.#findSubProcessesWithChanges(myDoc, otherDoc, result);
 
         return result;
+    }
+
+    // Both engines evaluate an exclusive gateway's conditions in the document order of
+    // its flows, not in <bpmn:outgoing> order
+    #outgoingFlowIds(gatewayNode) {
+        const gatewayId = gatewayNode.getAttribute('id');
+        return Array.from(gatewayNode.parentNode.children)
+            .filter(child => child.tagName === 'bpmn:sequenceFlow' && child.getAttribute('sourceRef') === gatewayId)
+            .map(flow => flow.getAttribute('id'));
     }
 
     #addDiffPropertyGroups(id, diffs, result) {

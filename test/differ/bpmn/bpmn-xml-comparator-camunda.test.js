@@ -855,6 +855,51 @@ describe('BpmnXmlComparator flow endpoints and default flow', () => {
     });
 });
 
+describe('BpmnXmlComparator exclusive gateway outgoing order', () => {
+    const FLOW_NO = '    <bpmn:sequenceFlow id="Flow_no" name="No" sourceRef="Gateway_1" targetRef="MultiTask_1" />\n';
+    const FLOW_YES_OPEN = '    <bpmn:sequenceFlow id="Flow_yes" ';
+    const noFirst = variant(FLOW_NO, '').replace(FLOW_YES_OPEN, FLOW_NO + FLOW_YES_OPEN);
+
+    it('reports the gateway when its outgoing flows swap places', () => {
+        for (const [a, b] of [[noFirst, base], [base, noFirst]]) {
+            const result = compare(a, b);
+            assert.deepEqual(Array.from(result.changedShapeIds), ['Gateway_1']);
+            assert.deepEqual(Array.from(result.changedRowIds), []);
+            assert.equal(result.nodeIdToDiffsMap.size, 0);
+        }
+    });
+
+    it('ignores swapped <bpmn:outgoing> children', () => {
+        assertNoDiffs(compare(variant('<bpmn:outgoing>Flow_yes</bpmn:outgoing>\n      <bpmn:outgoing>Flow_no</bpmn:outgoing>',
+            '<bpmn:outgoing>Flow_no</bpmn:outgoing>\n      <bpmn:outgoing>Flow_yes</bpmn:outgoing>'), base));
+    });
+
+    it('ignores a flow added between the surviving ones', () => {
+        const FLOW_MAYBE = '    <bpmn:sequenceFlow id="Flow_maybe" sourceRef="Gateway_1" targetRef="SendTask_1" />\n';
+        const withMaybe = variant(FLOW_NO, FLOW_MAYBE + FLOW_NO);
+        const forward = compare(withMaybe, base);
+        assert.deepEqual(Array.from(forward.missingRowIds), ['Flow_maybe']);
+        assert.deepEqual(Array.from(forward.changedShapeIds), []);
+        const backward = compare(base, withMaybe);
+                assert.deepEqual(Array.from(backward.changedShapeIds), []);
+    });
+
+    it('ignores the order under an inclusive gateway', () => {
+        const inclusive = (xml) => xml.replace(/bpmn:exclusiveGateway/g, 'bpmn:inclusiveGateway');
+        assert.deepEqual(Array.from(compare(noFirst, base).changedShapeIds), ['Gateway_1']);
+        assertNoDiffs(compare(inclusive(noFirst), inclusive(base)));
+    });
+
+    it('ignores a reorder of unrelated flows', () => {
+        const START = '    <bpmn:sequenceFlow id="Flow_start" sourceRef="StartEvent_1" targetRef="ServiceTask_1" />\n';
+        assertNoDiffs(compare(variant(START, '').replace('  </bpmn:process>', START + '  </bpmn:process>'), base));
+    });
+
+    it('finds the order change between a compact document and its indented twin', () => {
+        assert.deepEqual(Array.from(compare(compact(noFirst), base).changedShapeIds), ['Gateway_1']);
+    });
+});
+
 // Camunda 7 groups the sandbox's c7/model-changes MR exposed (the C7 panel titles
 // them so — differ-c7-prop-groups.spec.js): each change used to name no group.
 describe('BpmnXmlComparator property groups: listeners, forms, field injections, task priority', () => {
