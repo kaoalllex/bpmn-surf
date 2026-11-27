@@ -1038,6 +1038,7 @@ describe('BpmnXmlComparator process-level changes', () => {
         const result = compare(changed, base);
         assert.deepEqual(Array.from(result.changedProcessIds), ['Process_renamed']);
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { Process_renamed: ['General'] });
+        assert.deepEqual(Array.from(result.changedShapeIds), []);
     });
 
     it('puts the process changes on the pool that holds it', () => {
@@ -1153,5 +1154,34 @@ describe('BpmnXmlComparator collaboration changes', () => {
         assert.deepEqual(Array.from(result.changedShapeIds), []);
         assert.deepEqual(Array.from(result.changedProcessIds), []);
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { Pool_1: ['History cleanup'] });
+    });
+});
+
+describe('BpmnXmlComparator element moved to another parent', () => {
+    const LOOSE = '<bpmn:task id="Loose_1" name="Loose" />';
+    const SUB_END = '      <bpmn:sequenceFlow id="Flow_sub_end" sourceRef="SubTask_1" targetRef="SubEndEvent_1" />\n';
+    const atTop = variant('    <bpmn:sendTask id="SendTask_1"', `    ${LOOSE}\n    <bpmn:sendTask id="SendTask_1"`);
+    const inSub = variant(SUB_END, `${SUB_END}      ${LOOSE}\n`);
+
+    it('reports an element moved into a subprocess', () => {
+        const result = compare(inSub, atTop);
+        assert.deepEqual(Array.from(result.changedShapeIds), ['Loose_1']);
+        assert.equal(result.nodeIdToDiffsMap.has('Loose_1'), false);
+        assert.deepEqual(Array.from(result.subProcessWithChangesIds), ['SubProcess_1']);
+        assert.deepEqual(Array.from(compare(atTop, inSub).changedShapeIds), ['Loose_1']);
+    });
+
+    it("reports an element moved to the other pool's process", () => {
+        assert.deepEqual(Array.from(compare(twoPools(base, LOOSE), twoPools(atTop, '')).changedShapeIds), ['Loose_1']);
+        assert.deepEqual(Array.from(compare(twoPools(atTop, ''), twoPools(base, LOOSE)).changedShapeIds), ['Loose_1']);
+    });
+
+    it('does not report an element that only changed lanes', () => {
+        const PROCESS_OPEN = '<bpmn:process id="Process_camunda" isExecutable="true">';
+        const REF = '<bpmn:flowNodeRef>ServiceTask_1</bpmn:flowNodeRef>';
+        const withLanes = (refA, refB) => variant(PROCESS_OPEN, PROCESS_OPEN
+            + `<bpmn:laneSet id="LaneSet_1"><bpmn:lane id="Lane_A">${refA}</bpmn:lane><bpmn:lane id="Lane_B">${refB}</bpmn:lane></bpmn:laneSet>`);
+        const result = compare(withLanes('', REF), withLanes(REF, ''));
+        assert.ok(!Array.from(result.changedShapeIds).includes('ServiceTask_1'));
     });
 });

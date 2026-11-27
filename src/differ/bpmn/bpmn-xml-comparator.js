@@ -65,6 +65,7 @@ class BpmnXmlComparator {
         'zeebe:taskListeners'
     ];
 
+    static #SCOPE_TAG_NAMES = [BpmnXmlComparator.#PROCESS_TAG_NAME, BpmnXmlComparator.#SUBPROCESS_TAG_NAME];
     static #IGNORED_DIFF_PROPERTY_GROUP = '_ignored_';
     // No property group to highlight, but the panel's header text does change
     // (e.g. "Timer boundary event" -> "Timer boundary event (non interrupting)"),
@@ -286,6 +287,7 @@ class BpmnXmlComparator {
         ['targetRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['default', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['outgoingOrder', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
+        ['parent', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['bpmn:outputSet', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['bpmn:inputSet', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
 
@@ -388,6 +390,9 @@ class BpmnXmlComparator {
                     && isRelativeOrderChanged(this.#outgoingFlowIds(myNode), this.#outgoingFlowIds(otherNode))) {
                     diffs = this.#concatDiffs(diffs, ['bpmn:exclusiveGateway/outgoingOrder']);
                 }
+                if (this.#isMovedToAnotherScope(myNode, otherNode, processPairs)) {
+                    diffs = this.#concatDiffs(diffs, [myNode.tagName + '/parent']);
+                }
                 if (diffs) {
                     // console.debug(`nodes with id '${id}' have diffs: `, diffs);
                     this.#addDiffPropertyGroups(id, diffs, result);
@@ -431,6 +436,21 @@ class BpmnXmlComparator {
         return Array.from(gatewayNode.parentNode.children)
             .filter(child => child.tagName === 'bpmn:sequenceFlow' && child.getAttribute('sourceRef') === gatewayId)
             .map(flow => flow.getAttribute('id'));
+    }
+
+    // Lanes are not parents: only the process / subprocess an element sits in counts.
+    // A process parent is unchanged when it is the paired process, so a renamed process
+    // or a pool wrapped around it moves nothing.
+    #isMovedToAnotherScope(myNode, otherNode, processPairs) {
+        const myParent = myNode.parentNode;
+        const otherParent = otherNode.parentNode;
+        if (!BpmnXmlComparator.#SCOPE_TAG_NAMES.includes(myParent?.tagName)
+            || !BpmnXmlComparator.#SCOPE_TAG_NAMES.includes(otherParent?.tagName)) {
+            return false;
+        }
+        return myParent.tagName === BpmnXmlComparator.#PROCESS_TAG_NAME
+            ? otherParent !== processPairs.get(myParent)
+            : myParent.getAttribute('id') !== otherParent.getAttribute('id');
     }
 
     #addDiffPropertyGroups(id, diffs, result) {

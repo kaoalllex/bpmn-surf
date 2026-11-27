@@ -244,3 +244,20 @@ describe('BpmnXmlComparator process-level changes (Zeebe)', () => {
         assert.deepEqual(Array.from(compare(changed, base).nodeIdToDiffsMap.get('ZeebeBase')), ['Execution listeners']);
     });
 });
+
+describe('BpmnXmlComparator element moved to another parent (Zeebe)', () => {
+    const zAtTop = variant('<bpmn:endEvent id="End_1">', '<bpmn:subProcess id="Sub_1" /><bpmn:task id="Loose_1" /><bpmn:endEvent id="End_1">');
+    const zInSub = variant('<bpmn:endEvent id="End_1">', '<bpmn:subProcess id="Sub_1"><bpmn:task id="Loose_1" /></bpmn:subProcess><bpmn:endEvent id="End_1">');
+
+    it('reports an element moved into a subprocess, both directions', () => {
+        assert.deepEqual(Array.from(compare(zInSub, zAtTop).changedShapeIds), ['Loose_1']);
+        assert.deepEqual(Array.from(compare(zAtTop, zInSub).changedShapeIds), ['Loose_1']);
+    });
+
+    it('does not move the elements of a renamed process', () => {
+        const renamed = variant('<bpmn:process id="ZeebeBase" isExecutable="true">', '<bpmn:process id="ZeebeRenamed" isExecutable="true">');
+        const result = compare(renamed, base);
+        assert.deepEqual(Array.from(result.changedShapeIds), []);
+        assert.deepEqual(Array.from(result.changedProcessIds), ['ZeebeRenamed']);
+    });
+});
