@@ -154,7 +154,7 @@ describe('BpmnXmlComparator property group: Implementation', () => {
         const result = compare(changed, base);
         assert.deepEqual(Array.from(result.changedShapeIds), ['ServiceTask_1']);
         // Both the added and the removed attribute map to the same group (no dedup)
-        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { ServiceTask_1: ['Implementation', 'Implementation'] });
+        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { ServiceTask_1: ['Implementation'] });
     });
 });
 
@@ -192,7 +192,7 @@ describe('BpmnXmlComparator property group: Multi-instance', () => {
             '      </bpmn:multiInstanceLoopCharacteristics>');
         const result = compare(changed, base);
         assert.deepEqual(Array.from(result.changedShapeIds), ['MultiTask_1']);
-        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { MultiTask_1: ['Multi-instance', 'Multi-instance'] });
+        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { MultiTask_1: ['Multi-instance'] });
     });
 
     // The multi-instance body's own async flags sit in the Multi-instance group,
@@ -203,7 +203,7 @@ describe('BpmnXmlComparator property group: Multi-instance', () => {
             '<bpmn:multiInstanceLoopCharacteristics camunda:asyncAfter="true" camunda:exclusive="false" camunda:collection="items"');
         const result = compare(changed, base);
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), {
-            MultiTask_1: ['Multi-instance', 'Multi-instance', 'Multi-instance']
+            MultiTask_1: ['Multi-instance']
         });
     });
 
@@ -537,8 +537,8 @@ describe('BpmnXmlComparator property group: Timer', () => {
             const result = compare(changed, base);
             // One diff for the removed timeDuration, one for the added element
             assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), {
-                TimerEvent_1: ['Timer', 'Timer'],
-                TimerEventDefinition_1: ['Timer', 'Timer']
+                TimerEvent_1: ['Timer'],
+                TimerEventDefinition_1: ['Timer']
             });
         });
     }
@@ -556,7 +556,7 @@ describe('BpmnXmlComparator property group: Timer', () => {
             '        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P10D</bpmn:timeDuration>');
         const result = compare(changed, base);
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), {
-            TimerEvent_1: ['Documentation', 'Timer', 'Timer'],
+            TimerEvent_1: ['Documentation', 'Timer'],
             TimerEventDefinition_1: ['Timer']
         });
     });
@@ -707,8 +707,8 @@ describe('BpmnXmlComparator property groups: Error / Errors', () => {
             '<bpmn:errorEventDefinition id="ErrorEventDefinition_1" errorRef="Error_1" ' +
             'camunda:errorCodeVariable="code" camunda:errorMessageVariable="message" />');
         assert.deepEqual(mapToObject(compare(changed, base).nodeIdToDiffsMap), {
-            ErrorBoundaryEvent_1: ['Error', 'Error'],
-            ErrorEventDefinition_1: ['Error', 'Error']
+            ErrorBoundaryEvent_1: ['Error'],
+            ErrorEventDefinition_1: ['Error']
         });
     });
 
@@ -960,7 +960,7 @@ describe('BpmnXmlComparator property groups: listeners, forms, field injections,
         assert.deepEqual(groupsOf(task('camunda:formKey="embedded:a.html"'), task('camunda:formKey="embedded:b.html"')),
             { UserTask_9: ['Forms'] });
         assert.deepEqual(groupsOf(task('camunda:formRef="a" camunda:formRefBinding="latest"'), task('camunda:formRef="b" camunda:formRefBinding="deployment"')),
-            { UserTask_9: ['Forms', 'Forms'] });
+            { UserTask_9: ['Forms'] });
         assert.deepEqual(groupsOf(task('camunda:formRef="a" camunda:formRefBinding="version" camunda:formRefVersion="1"'),
             task('camunda:formRef="a" camunda:formRefBinding="version" camunda:formRefVersion="2"')),
         { UserTask_9: ['Forms'] });
@@ -974,7 +974,7 @@ describe('BpmnXmlComparator property groups: listeners, forms, field injections,
             { Delegate_9: ['Field injections'] });
         const attrField = (attrs) => delegateTask(`<camunda:field ${attrs} />`);
         assert.deepEqual(groupsOf(attrField('name="a" stringValue="x"'), attrField('name="b" stringValue="y"')),
-            { Delegate_9: ['Field injections', 'Field injections'] });
+            { Delegate_9: ['Field injections'] });
         assert.deepEqual(groupsOf(attrField('name="a" expression="${x}"'), attrField('name="a" expression="${y}"')),
             { Delegate_9: ['Field injections'] });
         assert.deepEqual(groupsOf(attrField('name="a" stringValue="x"'), delegateTask('')),
@@ -1107,7 +1107,7 @@ describe('BpmnXmlComparator every process of a collaboration', () => {
         for (const [a, b] of [[renamed, original], [original, renamed]]) {
             const result = compare(a, b);
             assert.deepEqual(ids(result.changedShapeIds), ['Pool_2']);
-            assert.deepEqual(Array.from(new Set(result.nodeIdToDiffsMap.get('Pool_2'))), ['General']);
+            assert.deepEqual([...result.nodeIdToDiffsMap.get('Pool_2')], ['General']);
         }
     });
 

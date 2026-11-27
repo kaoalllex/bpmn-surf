@@ -473,10 +473,10 @@ class BpmnXmlComparator {
                     continue;
                 }
                 const diffsInMap = result.nodeIdToDiffsMap.get(id);
-                if (diffsInMap) {
-                    result.nodeIdToDiffsMap.set(id, diffsInMap.concat(diffPropGroup));
-                } else {
+                if (!diffsInMap) {
                     result.nodeIdToDiffsMap.set(id, [diffPropGroup]);
+                } else if (!diffsInMap.includes(diffPropGroup)) {
+                    diffsInMap.push(diffPropGroup);
                 }
             } else {
                 console.warn(`nodes with id '${id}': property group not found for diff: ${diff}`);
