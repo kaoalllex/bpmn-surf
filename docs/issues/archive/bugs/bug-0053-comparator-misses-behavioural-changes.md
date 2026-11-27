@@ -2,7 +2,7 @@
 id: BUG-0053
 title: The diff misses changes that alter behaviour (flow endpoints, default flow, DMN rule order, aggregation, …)
 priority: high
-status: open
+status: done
 ---
 
 ## Statement
@@ -80,3 +80,14 @@ change of the table, but [FEAT-0040] will level it differently).
 
 <!-- Each AI session on the task — a separate entry by the template below.
      Add new entries on top (freshest first). -->
+
+### 2026-11-27 · claude-sonnet-5-5 · branch `fix/bug-0053-behavioural-changes`
+
+All listed cases are now detected, each pinned by a test that failed first (GitHub [#51](https://github.com/kaoalllex/bpmn-surf/issues/51); the PR should say `Closes #51`).
+- BPMN: flow endpoints and the `default` flow are compared (a replaced end leaves one row); a reordered exclusive gateway is changed; every process of a collaboration is walked (paired by id, then pool, then main by `isExecutable`); an element moved to another subprocess/process is changed (renamed scopes are not moves). Confirmed by failing tests: all of them. The `incoming`/`outgoing` blind spot stays by design.
+- DMN: rule order and `aggregation` on the hit-policy cell; one-sided descriptions, entries and `annotationEntry` (painted on the annotation cell); the displayed decision is paired with its counterpart by id, other decisions' changes are only logged by `DmnDiffer` (follow-up FEAT-0045).
+- Gateway order: concluded from engine knowledge as the document order of `bpmn:sequenceFlow` for outgoing-flow evaluation; Camunda 7 high confidence, Zeebe medium-high.
+- Deliberate expectation change: "pairs the process by id when isExecutable moved" now expects `Process_other` to be marked too.
+- Small defect fixed along the way (separate commit): a renamed pooled process listed the same panel group twice per element in `nodeIdToDiffsMap`; groups are now unique per element.
+- Known limits: the subprocess an element left is not stroked on the shown side; `bpmn:transaction` / `bpmn:adHocSubProcess` are not scopes for moves; changes in a non-displayed DMN decision are only logged (FEAT-0045).
+- Key files: `src/differ/bpmn/bpmn-xml-comparator.js`, `src/core/utils.js`, `src/differ/dmn/dmn-xml-comparator.js`, `src/differ/dmn/dmn-diff-painter.js`, `src/differ/dmn/dmn-differ.js`.
