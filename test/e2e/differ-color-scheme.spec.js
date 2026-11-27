@@ -7,7 +7,7 @@ const {
     C8_ORDER_MAIN_BASE_BPMN, C8_ORDER_MAIN_CHANGED_BPMN, HANDLER_BADGES_BPMN,
     CALL_ACTIVITY_IN_BASE_BPMN, CALL_ACTIVITY_IN_CHANGED_BPMN
 } = require('./support/boot-differ');
-const { EXPECTED_DEFAULT, expectedFrom, hexOf, rgb, luminanceOfCss } = require('./support/diff-colors');
+const { EXPECTED_DEFAULT, expectedFrom, expectedFor, hexOf, rgb, luminanceOfCss } = require('./support/diff-colors');
 
 // The computed diff colours of the Default scheme, pinned as literals so that the
 // refactor into one table (FEAT-0039) changes nothing visible. Each probe takes the
@@ -172,8 +172,14 @@ async function probeHandlerBadges(page, expected) {
     }
 }
 
-async function probePropGroupList(page, expected) {
-    await probePanelListEntries(page, expected);
+async function downloadedXml(page) {
+    const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByTitle('Download the edited .bpmn').click()
+    ]);
+    const chunks = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+    return Buffer.concat(chunks).toString('utf8');
 }
 
 async function probeEditMode(page, expected, editSide) {
@@ -188,6 +194,14 @@ async function probeEditMode(page, expected, editSide) {
     await expect(flow.locator('.djs-visual > path')).toHaveCSS('stroke', expected[`${c}Stroke`]);
     await expect(flow.locator('.djs-visual marker path')).toHaveCSS('fill', expected[`${c}Stroke`]);
 
+    // A shape the user did not recolour carries the diff fill in the download, in both namespaces.
+    if (editSide === 'source') {
+        const fill = hexOf(expected.addedFill);
+        const xml = await downloadedXml(page);
+        expect(xml).toMatch(new RegExp(`bpmnElement="Task_2"[^>]*color:background-color="${fill}"`));
+        expect(xml).toMatch(new RegExp(`bpmnElement="Task_2"[^>]*bioc:fill="${fill}"`));
+    }
+
     // An explicitly coloured element keeps its fill and gets the dashed outline.
     await task.click();
     await page.getByTitle('Colour the selection red').click();
@@ -195,16 +209,11 @@ async function probeEditMode(page, expected, editSide) {
     await expect(task.locator('.djs-outline')).toHaveCSS('stroke', expected[`${c}Stroke`]);
 
     if (editSide === 'source') {
-        const [download] = await Promise.all([
-            page.waitForEvent('download'),
-            page.getByTitle('Download the edited .bpmn').click()
-        ]);
-        const chunks = [];
-        for await (const chunk of await download.createReadStream()) chunks.push(chunk);
-        const xml = Buffer.concat(chunks).toString('utf8');
+        const xml = await downloadedXml(page);
         expect(xml).toContain('#ffcdd2');
         const stroke = hexOf(expected.addedStroke);
-        expect(xml).toMatch(new RegExp(`bpmnElement="Flow_3"[^>]*(color:border-color="${stroke}"|bioc:stroke="${stroke}")`));
+        expect(xml).toMatch(new RegExp(`bpmnElement="Flow_3"[^>]*color:border-color="${stroke}"`));
+        expect(xml).toMatch(new RegExp(`bpmnElement="Flow_3"[^>]*bioc:stroke="${stroke}"`));
     }
 }
 
@@ -235,13 +244,7 @@ async function probeEditDownloadHex(page, expected) {
         fixtures: { xmlByRef: { 'base-sha': C8_ORDER_MAIN_BASE_BPMN, 'mr-sha': C8_ORDER_MAIN_CHANGED_BPMN } }
     });
     await expect(visual(page, 'Participant_Order')).toHaveCSS('stroke-width', '4px', { timeout: 5000 });
-    const [download] = await Promise.all([
-        page.waitForEvent('download'),
-        page.getByTitle('Download the edited .bpmn').click()
-    ]);
-    const chunks = [];
-    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
-    const xml = Buffer.concat(chunks).toString('utf8');
+    const xml = await downloadedXml(page);
     expect(xml).toMatch(new RegExp(`id="Participant_Order_di"[^>]*color:border-color="${hexOf(expected.changedStroke)}"`));
 }
 
@@ -250,7 +253,7 @@ const probes = {
     'the diff highlight outline': probeOutline,
     'removed elements on the target side': probeRemovedOnTargetSide,
     'a changed shape and the properties panel': probeChangedShapeAndPanel,
-    'properties panel list entries': probePropGroupList,
+    'properties panel list entries': probePanelListEntries,
     'condition lines': probeConditionLines,
     'a subprocess with changes inside': probeSubprocessRing,
     'a Camunda 8 pool': probeC8Pool,
@@ -258,15 +261,7 @@ const probes = {
     'changed-handler badges': probeHandlerBadges
 };
 
-const DIFF_BLUE_ORANGE_ADDED_STROKE = '#0060b0';
 const SCHEMES = ['default', 'blue-orange', 'high-contrast'];
-
-async function expectedFor(page, scheme) {
-    if (scheme === 'default') return EXPECTED_DEFAULT;
-    await page.goto('/test/e2e/harness/differ-harness.html');
-    await page.addScriptTag({ url: '/src/core/diff-color-schemes.js' });
-    return expectedFrom(await page.evaluate(id => DIFF_COLOR_SCHEMES[id], scheme));
-}
 
 for (const scheme of SCHEMES) {
     test.describe(`${scheme} colour scheme`, () => {
@@ -320,6 +315,7 @@ test.describe('Blue / Orange: what the scheme leaves alone', () => {
 
     test('the swatches and an explicitly coloured element keep their own colours in edit mode', async ({ page }) => {
         wireDiagnostics(page);
+        const blueOrange = await expectedFor(page, 'blue-orange');
         const swatchColours = async (scheme) => {
             activeScheme = scheme;
             await bootBpmnDiffer(page, { params: defaultBpmnParams({ mode: 'edit', editSide: 'source' }) });
@@ -336,8 +332,6 @@ test.describe('Blue / Orange: what the scheme leaves alone', () => {
         await page.getByTitle('Colour the selection red').click();
         await expect(task).toHaveClass(/edit-diff-outline/);
         await expect(task.locator('.djs-visual > :first-child')).toHaveCSS('fill', rgb('#ffcdd2'));
-        await expect(task.locator('.djs-outline')).toHaveCSS('stroke', rgb(DIFF_BLUE_ORANGE_ADDED_STROKE));
+        await expect(task.locator('.djs-outline')).toHaveCSS('stroke', blueOrange.addedStroke);
     });
 });
-
-module.exports = { probes };

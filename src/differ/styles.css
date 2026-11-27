@@ -763,7 +763,7 @@ th {
 }
 
 /* A subprocess that contains a change but is not changed itself (BUG-0010): the
-   stroke and the label take the CHANGE row colour, the fill stays its own. */
+   stroke and the label take the CHANGE stroke colour, the fill stays its own. */
 .djs-shape.edit-diff-changed-stroke .djs-visual > :first-child {
     stroke: var(--diff-changed-stroke) !important;
 }

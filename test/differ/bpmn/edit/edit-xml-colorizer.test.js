@@ -26,13 +26,13 @@ const XML = `<?xml version="1.0" encoding="UTF-8"?>
 const entry = (diffType, outlineOnly = false) => ({ diffType, outlineOnly });
 
 describe('EditXmlColorizer', () => {
-    it('fills a shape with the diff type shape colour, in both namespaces', () => {
+    it('fills a shape with the diff type fill, in both namespaces', () => {
         const out = EditXmlColorizer.apply(XML, new Map([['Task_1', entry(DiffType.ADD)]]), COLORS);
         assert.match(out, /Task_1_di[^>]*color:background-color="#88ff88"/);
         assert.match(out, /Task_1_di[^>]*bioc:fill="#88ff88"/);
     });
 
-    it('strokes an edge with the diff type row colour, in both namespaces', () => {
+    it('strokes an edge with the diff type stroke colour, in both namespaces', () => {
         // A connection shows its diff in the stroke, not the fill.
         const out = EditXmlColorizer.apply(XML, new Map([['Flow_1', entry(DiffType.CHANGE)]]), COLORS);
         assert.match(out, /Flow_1_di[^>]*color:border-color="#0000aa"/);

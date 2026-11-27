@@ -30,6 +30,15 @@ function expectedFrom(scheme) {
     return expected;
 }
 
+// Loads the scheme table in the harness page and returns its expected computed colours.
+// Navigates, so call it before booting the differ; Default stays the pinned literals.
+async function expectedFor(page, scheme) {
+    if (scheme === 'default') return EXPECTED_DEFAULT;
+    await page.goto('/test/e2e/harness/differ-harness.html');
+    await page.addScriptTag({ url: '/src/core/diff-color-schemes.js' });
+    return expectedFrom(await page.evaluate(id => DIFF_COLOR_SCHEMES[id], scheme));
+}
+
 // 'rgb(136, 255, 136)' -> '#88ff88'
 function hexOf(rgbString) {
     return '#' + rgbString.match(/\d+/g).map(v => Number(v).toString(16).padStart(2, '0')).join('');
@@ -44,4 +53,4 @@ function luminanceOfCss(rgbString) {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-module.exports = { EXPECTED_DEFAULT, rgb, hexOf, expectedFrom, luminanceOfCss };
+module.exports = { EXPECTED_DEFAULT, rgb, hexOf, expectedFrom, expectedFor, luminanceOfCss };

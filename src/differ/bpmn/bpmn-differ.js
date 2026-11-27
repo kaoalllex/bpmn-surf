@@ -753,7 +753,7 @@ class BpmnDiffer {
 
         this.#diffHighlighter.paint(diffTypeForMissing, diff.missingShapeIds, diff.missingRowIds);
         this.#diffHighlighter.paint(DiffType.CHANGE, diff.changedShapeIds, diff.changedRowIds);
-        // Stroke only (the row colour): containing a change is not a change of the
+        // Stroke only (the stroke colour): containing a change is not a change of the
         // subprocess itself, so it keeps its own fill and stays out of the changes table.
         this.#diffHighlighter.paint(DiffType.CHANGE, [], diff.subProcessWithChangesIds);
 

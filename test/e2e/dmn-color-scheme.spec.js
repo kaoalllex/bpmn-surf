@@ -5,7 +5,7 @@ const {
     bootDmnDiffer: bootWithParams, wireDiagnostics, defaultDmnParams, BASE_DMN, ADDED_RULE_DMN, CHANGED_CELL_DMN,
     CHANGED_HEADER_DMN, CHANGED_INPUT_DMN, CHANGED_OUTPUT_LABEL_DMN
 } = require('./support/boot-differ');
-const { EXPECTED_DEFAULT, expectedFrom, luminanceOfCss } = require('./support/diff-colors');
+const { expectedFor, luminanceOfCss } = require('./support/diff-colors');
 
 // The computed diff colours of the DMN surfaces, pinned as literals (FEAT-0039).
 // Each probe takes the expected set, so the other schemes can run the same probes.
@@ -105,16 +105,8 @@ for (const scheme of ['default', 'blue-orange', 'high-contrast']) {
         for (const [name, probe] of Object.entries(probes)) {
             test(`pins the computed colours of ${name}`, async ({ page }) => {
                 wireDiagnostics(page);
-                let expected = EXPECTED_DEFAULT;
-                if (scheme !== 'default') {
-                    await page.goto('/test/e2e/harness/differ-harness.html');
-                    await page.addScriptTag({ url: '/src/core/diff-color-schemes.js' });
-                    expected = expectedFrom(await page.evaluate(id => DIFF_COLOR_SCHEMES[id], scheme));
-                }
-                await probe(page, expected);
+                await probe(page, await expectedFor(page, scheme));
             });
         }
     });
 }
-
-module.exports = { probes };
