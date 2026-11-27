@@ -181,3 +181,49 @@ describe('App — branch view', () => {
         assert.equal(opened[0].filePath, 'd/a.bpmn');
     });
 });
+
+describe('App — colour scheme', () => {
+    const branchSetup = () => {
+        const ctx = setup({
+            repoOverrides: {
+                isChangeViewActive: async () => false,
+                getBranchFileType: async () => ctx.scope.FILE_TYPE_BPMN,
+                extractBranchCommitIdAndFilePath: async () => ({ branchCommitId: 'main-sha', filePath: 'd/a.bpmn' })
+            }
+        });
+        return ctx;
+    };
+    const store = (scope, settings) => {
+        scope.window.chrome.storage.sync.get = async () => ({ settings });
+    };
+
+    it('sends the stored scheme with the MR button\'s diff', async () => {
+        const { scope, app, sourceCommits, syncs, opened } = setup();
+        store(scope, { colorScheme: 'high-contrast' });
+        app.init();
+        await settle();
+        sourceCommits[0].resolve('head');
+        await settle();
+        await syncs[0]('a.bpmn').onButtonClickFunc();
+        assert.equal(opened[0].colorScheme, 'high-contrast');
+    });
+
+    it('sends the default when nothing is stored', async () => {
+        const { app, sourceCommits, syncs, opened } = setup();
+        app.init();
+        await settle();
+        sourceCommits[0].resolve('head');
+        await settle();
+        await syncs[0]('a.bpmn').onButtonClickFunc();
+        assert.equal(opened[0].colorScheme, 'default');
+    });
+
+    it('reads the scheme for a branch button at click time, not when it was built', async () => {
+        const { scope, app, branchButtons, opened } = branchSetup();
+        app.init();
+        await settle();
+        store(scope, { colorScheme: 'blue-orange' });
+        await branchButtons[0].onButtonClickFunc();
+        assert.equal(opened[0].colorScheme, 'blue-orange');
+    });
+});

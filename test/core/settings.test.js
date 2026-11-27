@@ -102,3 +102,24 @@ describe('site kinds in the settings file', () => {
         assert.deepEqual(normalizeSiteKinds('gitlab'), {});
     });
 });
+
+describe('colour scheme in the settings file', () => {
+    const base = { hosts: [], handlerAnnotations: {}, version: '1.0.0' };
+    const file = (over) => JSON.stringify({ format: SETTINGS_EXPORT_FORMAT, hosts: [], ...over });
+
+    it('keeps the export format at 1 so older versions still accept new files', () => {
+        assert.equal(SETTINGS_EXPORT_FORMAT, 1);
+    });
+
+    it('exports the scheme, an unknown id as default', () => {
+        assert.equal(buildSettingsExport({ ...base, colorScheme: 'blue-orange' }).colorScheme, 'blue-orange');
+        assert.equal(buildSettingsExport({ ...base, colorScheme: 'neon' }).colorScheme, 'default');
+        assert.equal(buildSettingsExport(base).colorScheme, 'default');
+    });
+
+    it('parses the scheme; absent or not a scheme id reads as default', () => {
+        assert.equal(parseSettingsExport(file()).colorScheme, 'default');
+        assert.equal(parseSettingsExport(file({ colorScheme: 'high-contrast' })).colorScheme, 'high-contrast');
+        assert.equal(parseSettingsExport(file({ colorScheme: 'toString' })).colorScheme, 'default');
+    });
+});

@@ -447,6 +447,10 @@ class App {
             }
         }
 
+        // Read on click, not when the button was built: a branch button outlives a
+        // scheme picked in the popup since, and the next diff must use the new one.
+        finalParams = { ...finalParams, colorScheme: await loadColorScheme() };
+
         return openDiffer(
             finalParams,
             null,
