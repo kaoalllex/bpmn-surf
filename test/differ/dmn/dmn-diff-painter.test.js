@@ -129,3 +129,46 @@ describe('DmnDiffPainter.paint', () => {
         );
     });
 });
+
+describe('DmnDiffPainter levels and reveal', () => {
+    it('paints a minor cell in the minor fill', () => {
+        const { DmnDiffPainter, DiffType, document } = createPaintedScope();
+        new DmnDiffPainter(DIFF_COLOR_SCHEMES.default).paint(
+            { ...emptyDiff, changedInputIds: ['Input_1'] }, DiffType.ADD, () => 'minor');
+        assert.equal(document.querySelector('.input-cell[data-col-id="Input_1"]').style.backgroundColor,
+            colorOf(document, DIFF_COLOR_SCHEMES.default.categories.minor.fill));
+    });
+
+    it('leaves a hidden change unpainted', () => {
+        const { DmnDiffPainter, DiffType, document } = createPaintedScope();
+        new DmnDiffPainter(DIFF_COLOR_SCHEMES.default).paint(
+            { ...emptyDiff, changedInputIds: ['Input_1'], missingRuleIds: ['Rule_2'],
+                changedRuleIdToDiffsMap: new Map([['Rule_1', ['UnaryTests_1']]]) },
+            DiffType.REMOVE, () => null);
+        assert.equal(document.querySelector('.input-cell[data-col-id="Input_1"]').style.backgroundColor, '');
+        assert.equal(document.querySelector('[data-element-id="UnaryTests_1"]').style.backgroundColor, '');
+        // a missing rule keeps its direction colour whatever the level says
+        assert.equal(document.querySelector('.rule-index[data-row-id="Rule_2"]').parentElement.style.backgroundColor,
+            colorOf(document, DIFF_COLOR_SCHEMES.default.categories.removed.fill));
+    });
+
+    it('reveals the hit-policy cell for a table finding', () => {
+        const { DmnDiffPainter, DiffType, document } = createPaintedScope();
+        const painter = new DmnDiffPainter(DIFF_COLOR_SCHEMES.default);
+        painter.paint({ ...emptyDiff, changes: [{ elementId: 'Table_1', elementType: 'decisionTable' }] }, DiffType.ADD);
+        assert.equal(painter.reveal('Table_1'), true);
+        assert.ok(document.querySelector('.hit-policy').classList.contains('review-reveal'));
+        assert.equal(painter.reveal('Nothing'), false);
+    });
+
+    it('reveals a rule row and a column header', () => {
+        const { DmnDiffPainter, DiffType, document } = createPaintedScope();
+        const painter = new DmnDiffPainter(DIFF_COLOR_SCHEMES.default);
+        painter.paint({ ...emptyDiff, changes: [
+            { elementId: 'Rule_2', elementType: 'rule' }, { elementId: 'Input_1', elementType: 'input' }] }, DiffType.ADD);
+        assert.equal(painter.reveal('Rule_2'), true);
+        assert.ok(document.querySelector('.rule-index[data-row-id="Rule_2"]').parentElement.classList.contains('review-reveal'));
+        assert.equal(painter.reveal('Input_1'), true);
+        assert.equal(document.querySelectorAll('.review-reveal').length, 1);
+    });
+});

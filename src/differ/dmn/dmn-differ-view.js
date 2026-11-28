@@ -30,6 +30,7 @@ class DmnDifferView {
     #emptyState = null;
     #loadingOverlay = new DifferLoadingOverlay();
     #backNavigator = null;
+    #reviewNavigator = null;
     #feedbackButton = null;
 
     // callbacks: { onDownload, onSwitchBranch, onFeedback }
@@ -43,6 +44,11 @@ class DmnDifferView {
     // Back-navigation control (FEAT-0005). Set before build(); null = no control.
     setBackNavigator(backNavigator) {
         this.#backNavigator = backNavigator;
+    }
+
+    // The ⚠ counter with next-finding navigation (FEAT-0040). Set before build().
+    setReviewNavigator(reviewNavigator) {
+        this.#reviewNavigator = reviewNavigator;
     }
 
     build() {
@@ -248,6 +254,9 @@ class DmnDifferView {
             onClick: () => this.#viewport.showFull()
         }));
         toolbar.appendChild(viewGroup);
+        if (this.#reviewNavigator) {
+            toolbar.appendChild(this.#reviewNavigator.createElement());
+        }
 
         //--- back navigation (FEAT-0005), only when there is somewhere to go back
         this.#appendBackNavigator(toolbar);

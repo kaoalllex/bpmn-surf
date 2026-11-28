@@ -393,11 +393,28 @@ class ChangesTableView {
         return name ? `${name} (${ends})` : ends;
     }
 
+    // Shows an element the way a click on its row does, on whichever plane holds it:
+    // the canvas root switches to that plane first (the table follows it). Used by
+    // the ⚠ navigation.
+    revealElement(elemId) {
+        const element = this.#elementRegistry.get(elemId);
+        if (!element) {
+            return;
+        }
+        const plane = this.#canvas.findRoot(element);
+        if (plane && plane !== this.#canvas.getRootElement()) {
+            this.#canvas.setRootElement(plane);
+        }
+        const row = [...this.#table.querySelectorAll('tr[data-element-id]')]
+            .find(each => each.dataset.elementId === elemId) ?? null;
+        this.#onRowSelected(row, elemId);
+    }
+
     #onRowSelected(row, elemId) {
         this.resetSelection();
 
         this.#selectedRow = row;
-        this.#selectedRow.classList.add('selected');
+        this.#selectedRow?.classList.add('selected');
 
         this.#selectedElem = this.#elementRegistry.get(elemId);
         if (!this.#selectedElem) {

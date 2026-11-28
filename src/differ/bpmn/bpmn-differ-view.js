@@ -64,6 +64,7 @@ class BpmnDifferView {
     #emptyState = null;
     #loadingOverlay = new DifferLoadingOverlay();
     #backNavigator = null;
+    #reviewNavigator = null;
     #editGroup = null;
     #coloringButton = null;
     #undoButton = null;
@@ -82,6 +83,12 @@ class BpmnDifferView {
     // Back-navigation control (FEAT-0023). Set before build(); null = no control.
     setBackNavigator(backNavigator) {
         this.#backNavigator = backNavigator;
+    }
+
+    // The ⚠ counter with next-finding navigation (FEAT-0040). Set before build();
+    // view mode only (no flags inside the editor yet).
+    setReviewNavigator(reviewNavigator) {
+        this.#reviewNavigator = reviewNavigator;
     }
 
     get viewport() {
@@ -561,6 +568,9 @@ class BpmnDifferView {
             });
             viewGroup.appendChild(this.#editButton);
             toolbar.appendChild(viewGroup);
+            if (this.#reviewNavigator) {
+                toolbar.appendChild(this.#reviewNavigator.createElement());
+            }
         }
 
         //--- back navigation (FEAT-0023), only when there is somewhere to go back

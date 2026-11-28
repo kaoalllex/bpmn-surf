@@ -48,6 +48,8 @@ class BpmnDiffer {
     // the target, base = the reverse), computed once per tab; null when not both exist.
     #diffs = null;
     #review = null;
+    #reviewNavigator = null;
+    #findingBadges = null;
     #diffHighlighter = null;
     #changesTableView = null;
     #propertiesPanelHighlighter = null;
@@ -169,6 +171,8 @@ class BpmnDiffer {
             () => this.#getShownRef(),
             (url) => window.open(url, '_blank')
         );
+
+        this.#findingBadges = new FindingBadges(bpmnJSOverlays, this.#elementRegistry);
 
         this.#elementSearcher = new ElementSearcher();
         this.#searchPanel = new SearchPanel(
@@ -418,6 +422,8 @@ class BpmnDiffer {
             onOpenUrl: (url) => window.open(url, '_blank')
         });
         this.#view.setBackNavigator(this.#backNavigator);
+        this.#reviewNavigator = new ReviewNavigator((finding) => this.#revealFinding(finding));
+        this.#view.setReviewNavigator(this.#reviewNavigator);
     }
 
     // Every outline-based marker we paint (the ☼ diff highlight, search matches,
@@ -800,6 +806,22 @@ class BpmnDiffer {
         }
 
         this.#diffHighlighter.applyIfEnabled();
+
+        // Every import drops the overlays, and every import is followed by this paint.
+        this.#findingBadges.refresh(this.#review.findingsOnSide(this.#shownSide()));
+        this.#reviewNavigator.setFlagged(this.#review.flagged());
+    }
+
+    #shownSide() {
+        return this.#branchIndicator.isTargetBranchShown() ? 'base' : 'head';
+    }
+
+    // Brings a flagged finding on screen: its side first, then its plane and selection.
+    async #revealFinding(finding) {
+        if (finding.side !== 'both' && finding.side !== this.#shownSide()) {
+            await (finding.side === 'base' ? this.#showBranch() : this.#showMr());
+        }
+        this.#changesTableView.revealElement(finding.elementId);
     }
 
     async #onSelectedElementChanged(elemId) {

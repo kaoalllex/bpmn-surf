@@ -31,8 +31,9 @@ async function expectTextNoLighter(locator, expectedText) {
     expect(luminanceOfCss(color)).toBeLessThanOrEqual(luminanceOfCss(expectedText) + 1e-6);
 }
 
-const boot = (page, base, mr) =>
-    bootDmnDiffer(page, { params: defaultDmnParams(), fixtures: { xmlByRef: { 'base-sha': base, 'mr-sha': mr } } });
+// A rename is Minor by default (FEAT-0040); the probes whose subject is the Changed colour keep it at Normal.
+const boot = (page, base, mr, params = defaultDmnParams({ reviewProfile: { labels: { level: 'normal' } } })) =>
+    bootDmnDiffer(page, { params, fixtures: { xmlByRef: { 'base-sha': base, 'mr-sha': mr } } });
 
 async function probeAddedRule(page, expected) {
     await bootDmnDiffer(page);
@@ -111,5 +112,19 @@ for (const scheme of ['default', 'blue-orange', 'high-contrast']) {
                 await probe(page, await expectedFor(page, scheme));
             });
         }
+    });
+}
+
+// On the default profile a label change is Minor: the decision name, an input label and an output label.
+for (const scheme of ['default', 'blue-orange', 'high-contrast']) {
+    test(`paints a decision rename in the minor colour (${scheme} scheme, default profile)`, async ({ page }) => {
+        wireDiagnostics(page);
+        activeScheme = scheme;
+        const expected = await expectedFor(page, scheme);
+        await boot(page, BASE_DMN, replaceOnce(BASE_DMN, 'name="Discount"', 'name="Rebate"'), defaultDmnParams());
+        const name = page.locator('div.decision-table-name');
+        await expect(name).toHaveCSS('background-color', expected.minorFill);
+        await expectTextNoLighter(name, expected.minorText);
+        await expect(page.locator('span.hit-policy-value')).not.toHaveCSS('background-color', expected.minorFill);
     });
 }

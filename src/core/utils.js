@@ -303,6 +303,7 @@ async function loadScripts(doc, getResourceUrlByNameFunc) {
     await addScript('src/differ/bpmn/bpmn-xml-comparator.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/bpmn-xml-analyzer.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/diff-highlighter.js', doc, getResourceUrlByNameFunc);
+    await addScript('src/differ/bpmn/finding-badges.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/changes-table-view.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/element-searcher.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/search-panel.js', doc, getResourceUrlByNameFunc);
@@ -335,6 +336,7 @@ async function loadScripts(doc, getResourceUrlByNameFunc) {
     await addScript('src/differ/shared/differ-empty-state.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/shared/differ-tab-navigator.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/shared/feedback-report.js', doc, getResourceUrlByNameFunc);
+    await addScript('src/differ/shared/review-navigator.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/bpmn-differ-view.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/navigation/back-navigator.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/dmn/dmn-table-viewport.js', doc, getResourceUrlByNameFunc);

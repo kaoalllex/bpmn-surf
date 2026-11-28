@@ -47,10 +47,11 @@ test('paints a removed output column red after Switch', async ({ page }) => {
 
 // Same output id, changed label ("Discount" → "Rebate") → CHANGED → blue. The MR
 // side shows the new label "Rebate"; the comparator reports it as changedOutputLabel.
+// A label change is Minor by default (FEAT-0040); this test is about the Changed colour.
 test('paints a changed output column blue', async ({ page }) => {
     wireDiagnostics(page);
     await bootDmnDiffer(page, {
-        params: defaultDmnParams(),
+        params: defaultDmnParams({ reviewProfile: { labels: { level: 'normal' } } }),
         fixtures: { xmlByRef: { 'mr-sha': CHANGED_OUTPUT_LABEL_DMN, 'base-sha': BASE_DMN } }
     });
 

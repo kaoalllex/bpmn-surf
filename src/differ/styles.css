@@ -911,3 +911,72 @@ th {
     0%, 100% { box-shadow: none; }
     50% { box-shadow: 0 0 0 3px hsla(0, 70%, 45%, 0.45); }
 }
+
+/* FEAT-0040: ⚠ badges on flagged elements and the toolbar counter */
+.differ-btn-group[hidden] {
+    display: none;
+}
+.review-navigator-status {
+    max-width: 360px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+}
+.finding-badge {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+    border-radius: 50%;
+    text-align: center;
+    font-weight: bold;
+    cursor: default;
+}
+.finding-badge-warning {
+    background-color: var(--diff-flag-warning-fill);
+    color: var(--diff-flag-warning-text);
+    border: 1px solid var(--diff-flag-warning-stroke);
+}
+.finding-badge-critical {
+    background-color: var(--diff-flag-critical-fill);
+    color: var(--diff-flag-critical-text);
+    border: 1px solid var(--diff-flag-critical-stroke);
+}
+.finding-badge:focus-visible {
+    outline: 2px solid var(--diff-outline-stroke);
+    outline-offset: 2px;
+}
+.finding-tooltip {
+    display: none;
+    position: absolute;
+    top: 26px;
+    left: 0;
+    z-index: 10;
+    width: max-content;
+    max-width: 320px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    background-color: hsl(0, 0%, 100%);
+    color: hsl(0, 0%, 15%);
+    border: 1px solid hsl(0, 0%, 60%);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    font-size: 12px;
+    font-weight: normal;
+    line-height: 1.35;
+    text-align: left;
+    white-space: normal;
+}
+.finding-badge:not(.finding-badge-dismissed):hover .finding-tooltip,
+.finding-badge:not(.finding-badge-dismissed):focus-within .finding-tooltip {
+    display: block;
+}
+.review-reveal {
+    outline: 3px solid var(--diff-outline-stroke);
+    outline-offset: -3px;
+}
+.finding-badge-inline {
+    display: inline-block;
+    margin-left: 4px;
+    vertical-align: middle;
+}

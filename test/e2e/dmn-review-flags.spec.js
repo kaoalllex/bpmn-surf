@@ -1,0 +1,71 @@
+'use strict';
+
+const { test, expect } = require('@playwright/test');
+const {
+    bootDmnDiffer, wireDiagnostics, defaultDmnParams, BASE_DMN, ADDED_RULE_DMN, CHANGED_INPUT_DMN, CHANGED_OUTPUT_LABEL_DMN
+} = require('./support/boot-differ');
+
+// FEAT-0040: the DMN toolbar's ⚠ counter, the ⚠ markers on cells and the Minor colour of a label change.
+const MINOR = 'rgb(180, 180, 209)';
+const boot = (page, base, mr, reviewProfile = {}) =>
+    bootDmnDiffer(page, {
+        params: defaultDmnParams({ reviewProfile }),
+        fixtures: { xmlByRef: { 'base-sha': base, 'mr-sha': mr } }
+    });
+const counter = (page) => page.getByRole('button', { name: /^⚠ \d+$/ });
+const rowOf = (page, ruleId) => page.locator(`.rule-index[data-row-id="${ruleId}"]`).locator('xpath=..');
+
+test.beforeEach(({ page }) => wireDiagnostics(page));
+
+test('reveals the hit-policy cell for a table-wide finding', async ({ page }) => {
+    await boot(page, BASE_DMN, BASE_DMN.replace('hitPolicy="FIRST"', 'hitPolicy="UNIQUE"'));
+    await expect(counter(page)).toHaveText('⚠ 1');
+    await expect(page.locator('.hit-policy .finding-badge-critical')).toHaveCount(1);
+
+    await counter(page).click();
+    await expect(page.locator('.hit-policy')).toHaveClass(/review-reveal/);
+    await expect(page.locator('.review-navigator-status')).toContainText('Critical · May return different results');
+});
+
+test('switches to the side that has a flagged rule and reveals its row', async ({ page }) => {
+    await boot(page, ADDED_RULE_DMN, BASE_DMN, { 'other.change': { level: 'critical' } });
+    await expect(page.locator('span', { hasText: 'Changed · feature' })).toBeVisible();
+    await expect(counter(page)).toHaveText('⚠ 1');
+
+    await counter(page).click();
+    await expect(page.locator('span', { hasText: 'Original · master' })).toBeVisible();
+    await expect(rowOf(page, 'Rule_3')).toHaveClass(/review-reveal/);
+    await expect(rowOf(page, 'Rule_3').locator('.finding-badge-critical')).toHaveCount(1);
+    await expect(counter(page)).toHaveText('⚠ 1');
+});
+
+test('keeps one marker per flagged cell across Switch branch', async ({ page }) => {
+    await boot(page, BASE_DMN, BASE_DMN.replace('hitPolicy="FIRST"', 'hitPolicy="UNIQUE"'));
+    await expect(page.locator('.finding-badge')).toHaveCount(1);
+    for (const label of ['Original · master', 'Changed · feature']) {
+        await page.getByRole('button', { name: 'Switch branch' }).click();
+        await expect(page.locator('span', { hasText: label })).toBeVisible();
+        await expect(page.locator('.finding-badge')).toHaveCount(1);
+    }
+});
+
+test('paints a decision name change in the minor fill and shows no counter', async ({ page }) => {
+    await boot(page, BASE_DMN, BASE_DMN.replace('name="Discount"', 'name="Rebate"'));
+    await expect(page.locator('div.decision-table-name')).toHaveCSS('background-color', MINOR);
+    await expect(page.locator('.review-navigator')).toBeHidden();
+    await expect(page.locator('.finding-badge')).toHaveCount(0);
+});
+
+test('marks and reveals flagged column headers', async ({ page }) => {
+    const flagged = { 'other.change': { level: 'warning' }, 'labels.dmn-text': { level: 'warning' } };
+    await boot(page, BASE_DMN, CHANGED_INPUT_DMN, flagged);
+    await expect(counter(page)).toHaveText('⚠ 1');
+    await expect(page.locator('.input-cell[data-col-id="Input_1"] .finding-badge-warning').first()).toBeVisible();
+    await counter(page).click();
+    await expect(page.locator('.input-cell[data-col-id="Input_1"]').first()).toHaveClass(/review-reveal/);
+
+    await boot(page, BASE_DMN, CHANGED_OUTPUT_LABEL_DMN, flagged);
+    await expect(page.locator('.output-cell[data-col-id="Output_1"] .finding-badge-warning').first()).toBeVisible();
+    await counter(page).click();
+    await expect(page.locator('.output-cell[data-col-id="Output_1"]').first()).toHaveClass(/review-reveal/);
+});

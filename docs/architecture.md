@@ -39,9 +39,9 @@ src/
   differ/      styles.css
     shared/    differ-params.js, diagram-versions.js, branch-indicator.js, diff-type.js, camunda-dialect.js,
                differ-loading-overlay.js, differ-empty-state.js, differ-tab-navigator.js,
-               feedback-report.js
+               feedback-report.js, review-navigator.js
     bpmn/      bpmn-differ.js, bpmn-differ-view.js, bpmn-xml-comparator.js, diff-highlighter.js,
-               changes-table-view.js, properties-panel-highlighter.js, properties-group-expander.js,
+               changes-table-view.js, finding-badges.js, properties-panel-highlighter.js, properties-group-expander.js,
                condition-formatter.js, canvas-viewport.js, element-searcher.js, search-panel.js
       edit/    edit-session.js, edit-diff-painter.js, edit-color-control.js,
                edit-color-resolver.js, edit-xml-colorizer.js

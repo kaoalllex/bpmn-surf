@@ -1,0 +1,51 @@
+'use strict';
+
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const { createScope } = require('#scope');
+
+const { ReviewNavigator } = createScope();
+
+const finding = (elementId, level, reason) => ({ elementId, level, reason });
+
+function build(findings) {
+    const revealed = [];
+    const navigator = new ReviewNavigator(async (each) => { revealed.push(each.elementId); });
+    const element = navigator.createElement();
+    navigator.setFlagged(findings);
+    return { navigator, element, revealed };
+}
+
+describe('ReviewNavigator', () => {
+    it('steps through flagged findings and wraps', async () => {
+        const { navigator, revealed } = build([finding('A', 'critical', 'r1'), finding('B', 'warning', 'r2')]);
+        await navigator.next();
+        await navigator.next();
+        await navigator.next();
+        assert.deepEqual(revealed, ['A', 'B', 'A']);
+    });
+
+    it('announces the current finding', async () => {
+        const { navigator, element } = build([finding('A', 'critical', 'May return different results'), finding('B', 'warning', 'r2')]);
+        await navigator.next();
+        const status = element.querySelector('[aria-live="polite"]');
+        assert.equal(status.textContent, '1/2 · Critical · May return different results');
+        assert.equal(element.querySelector('button').textContent, '⚠ 2');
+    });
+
+    it('hides itself with nothing flagged', () => {
+        const { navigator, element } = build([]);
+        assert.equal(element.hidden, true);
+        navigator.setFlagged([finding('A', 'critical', 'r')]);
+        assert.equal(element.hidden, false);
+    });
+
+    it('keeps its place when the list is set again', async () => {
+        const findings = [finding('A', 'critical', 'r1'), finding('B', 'warning', 'r2')];
+        const { navigator, revealed } = build(findings);
+        await navigator.next();
+        navigator.setFlagged(findings);
+        await navigator.next();
+        assert.deepEqual(revealed, ['A', 'B']);
+    });
+});

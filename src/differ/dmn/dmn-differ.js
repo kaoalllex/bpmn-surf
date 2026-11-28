@@ -20,6 +20,10 @@ class DmnDiffer {
     #dmnJS = null;
     #xmlComparator = null;
     #diffPainter = null;
+    #reviewNavigator = null;
+    // FEAT-0040: the review of the decision on screen — both comparison directions
+    // and the findings, computed once per decision id (Switch branch reuses them).
+    #reviewed = null;
     #decisionCallerLocator = null;
     #backNavigator = null;
     #tabNavigator = null;
@@ -119,6 +123,8 @@ class DmnDiffer {
             onOpenUrl: (url) => window.open(url, '_blank')
         });
         this.#view.setBackNavigator(this.#backNavigator);
+        this.#reviewNavigator = new ReviewNavigator((finding) => this.#revealFinding(finding));
+        this.#view.setReviewNavigator(this.#reviewNavigator);
     }
 
     async #loadVersions() {
@@ -260,11 +266,52 @@ class DmnDiffer {
     #highlightDiffs(myXml, otherXml, diffTypeForMissing) {
         // console.debug('highlight diffs...');
         const view = this.#dmnJS.getActiveView();
-        const diff = this.#xmlComparator.compare(myXml, otherXml, view?.type === 'decisionTable' ? view.element.id : undefined);
+        const { diffs, review } = this.#reviewDecision(view?.type === 'decisionTable' ? view.element.id : undefined);
+        const diff = diffTypeForMissing === DiffType.ADD ? diffs.head : diffs.base;
         if (diff.changedOtherDecisionIds.length > 0) {
             console.info(`other decisions differ (not shown): ${diff.changedOtherDecisionIds.join(', ')}`);
         }
-        this.#diffPainter.paint(diff, diffTypeForMissing);
+        this.#diffPainter.paint(diff, diffTypeForMissing, id => review.levelOf(id));
+        this.#diffPainter.markFlags(review.findingsOnSide(this.#shownSide()));
+        this.#reviewNavigator.setFlagged(review.flagged());
+    }
+
+    // Compares both directions and reviews the changes; a failed review leaves every
+    // change at Normal and a visible 'failed' status, and the diff still renders.
+    #reviewDecision(decisionId) {
+        if (this.#reviewed?.decisionId === decisionId) {
+            return this.#reviewed;
+        }
+        const { mrXml, branchXml } = this.#versions;
+        const diffs = {
+            head: this.#xmlComparator.compare(mrXml, branchXml, decisionId),
+            base: this.#xmlComparator.compare(branchXml, mrXml, decisionId)
+        };
+        const review = new ReviewFindings(this.#params.reviewProfile);
+        try {
+            const { claims, layoutChanged, order } = new DmnXmlAnalyzer(this.#xmlComparator).run({
+                baseXml: branchXml, headXml: mrXml, decisionId, headDiff: diffs.head, baseDiff: diffs.base
+            });
+            review.add(DmnXmlAnalyzer.ID, claims, { layoutChanged, order });
+            review.setStatus(DmnXmlAnalyzer.ID, 'done');
+        } catch (error) {
+            console.warn('cannot review the changes', error);
+            review.setStatus(DmnXmlAnalyzer.ID, 'failed');
+        }
+        this.#reviewed = { decisionId, diffs, review };
+        return this.#reviewed;
+    }
+
+    #shownSide() {
+        return this.#branchIndicator.isTargetBranchShown() ? 'base' : 'head';
+    }
+
+    // Brings a flagged finding on screen: the side that has it, then its cell.
+    async #revealFinding(finding) {
+        if (finding.side !== 'both' && finding.side !== this.#shownSide()) {
+            await (finding.side === 'base' ? this.#showBranch() : this.#showMr());
+        }
+        this.#diffPainter.reveal(finding.elementId);
     }
 
     // Header file descriptor for a side (FEAT-0026): its path + display name plus

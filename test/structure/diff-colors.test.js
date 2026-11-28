@@ -32,4 +32,15 @@ describe('diff colours: one source', () => {
         });
         assert.deepEqual(offenders, []);
     });
+
+    it('the ⚠ badge colours come from the --diff-flag variables', () => {
+        const css = read('src/differ/styles.css');
+        for (const level of ['warning', 'critical']) {
+            const block = css.match(new RegExp(`\\.finding-badge-${level} \\{[^}]*\\}`))[0];
+            for (const role of ['fill', 'text', 'stroke']) {
+                assert.ok(block.includes(`var(--diff-flag-${level}-${role})`), `${level} ${role}`);
+            }
+            assert.doesNotMatch(block, /#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i);
+        }
+    });
 });
