@@ -31,6 +31,14 @@ describe('DmnXmlAnalyzer', () => {
         table.forEach(claim => assert.equal(claim.change.elementId, tableId));
     });
 
+    it('orders a table without an id like its decision', () => {
+        const noId = xml => xml.replace('<decisionTable id="DecisionTable_1"', '<decisionTable');
+        const { claims, order } = run({ baseXml: noId(base), headXml: noId(fixture('changed-header.dmn')) });
+        const table = claims.filter(claim => claim.change.elementId === 'Decision_1/decisionTable');
+        assert.ok(table.length > 0);
+        table.forEach(claim => assert.equal(claim.order, order.get('Decision_1')));
+    });
+
     it('uses the diffs it is given', () => {
         const comparator = new DmnXmlComparator();
         const headXml = fixture('changed-rule.dmn');

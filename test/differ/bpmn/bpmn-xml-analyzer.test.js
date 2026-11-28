@@ -70,13 +70,60 @@ describe('BpmnXmlAnalyzer', () => {
             const ids = new Set(result.claims.map(claim => claim.change.elementId));
             assert.ok(ids.has('ErrorBoundaryEvent_1') && ids.has('ExternalTask_1'));
             assert.ok(!ids.has('ErrorEventDefinition_1') && !ids.has('CamundaErrorEventDefinition_1') && !ids.has('Error_1'));
-            const keys = result.claims.map(claim => JSON.stringify(plain(claim.change)));
+            // the moved records of the two definitions and the shared event collapse into one claim each
+            const keys = result.claims.map(({ change: { elementType, ...rest } }) => JSON.stringify(plain(rest)));
             assert.equal(new Set(keys).size, keys.length);
+            const tags = { ErrorBoundaryEvent_1: 'bpmn:boundaryEvent', ExternalTask_1: 'bpmn:serviceTask' };
+            result.claims.forEach(claim => assert.equal(claim.change.elementType, tags[claim.change.elementId]));
+        });
+
+        it('moves a removed shapeless child onto its surviving owner', () => {
+            const head = camunda.replace(/<bpmn:errorEventDefinition id="ErrorEventDefinition_1"[^>]*\/>/, '');
+            assert.notEqual(head, camunda);
+            const claims = claimsOn(run({ baseXml: withDi(camunda), headXml: withDi(head) }), 'ErrorBoundaryEvent_1');
+            assert.ok(claims.length > 0);
+            claims.forEach(({ change }) => assert.deepEqual(plain([change.side, change.elementType]), ['both', 'bpmn:boundaryEvent']));
+            assert.ok(claims.some(({ change }) => change.op === 'removed' && change.ownerType === 'bpmn:errorEventDefinition'));
+        });
+
+        it('gives no claim to a definition nobody references', () => {
+            const withUnused = code => camunda.replace('<bpmn:error id="Error_1"',
+                `<bpmn:error id="Unused_1" name="U" errorCode="${code}" /><bpmn:error id="Error_1"`);
+            const result = run({ baseXml: withUnused('A'), headXml: withUnused('B') });
+            assert.deepEqual(plain(result.claims), []);
         });
 
         it('keeps every id when the document has no diagram section', () => {
             const result = run({ baseXml: camunda, headXml: changed(camunda) });
             assert.ok(claimsOn(result, 'ErrorEventDefinition_1').length > 0);
+        });
+    });
+
+    describe('processes', () => {
+        const NS = 'xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"';
+        const pooled = name => `<bpmn:definitions ${NS} id="Defs">
+            <bpmn:collaboration id="Collab_1"><bpmn:participant id="Pool_1" processRef="Proc_1" /></bpmn:collaboration>
+            <bpmn:process id="Proc_1"><bpmn:dataObject id="Data_1" name="${name}" /><bpmn:startEvent id="Start_1" /></bpmn:process>
+            <bpmndi:BPMNDiagram id="D"><bpmndi:BPMNPlane id="PL" bpmnElement="Collab_1">
+                <bpmndi:BPMNShape id="Pool_di" bpmnElement="Pool_1" /><bpmndi:BPMNShape id="Start_di" bpmnElement="Start_1" />
+            </bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>`;
+        const poolless = name => `<bpmn:definitions ${NS} id="Defs">
+            <bpmn:process id="Proc_1"><bpmn:dataObject id="Data_1" name="${name}" /><bpmn:startEvent id="Start_1" /></bpmn:process>
+            <bpmndi:BPMNDiagram id="D"><bpmndi:BPMNPlane id="PL" bpmnElement="Proc_1">
+                <bpmndi:BPMNShape id="Start_di" bpmnElement="Start_1" />
+            </bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>`;
+
+        it('moves a hidden child of a pooled process onto its pool', () => {
+            const { claims } = run({ baseXml: pooled('A'), headXml: pooled('B') });
+            assert.equal(claims.length, 1);
+            assert.deepEqual(plain([claims[0].change.elementId, claims[0].change.elementType, claims[0].change.ownerType]),
+                ['Pool_1', 'bpmn:participant', 'bpmn:dataObject']);
+        });
+
+        it('keeps a pool-less process as the owner of its hidden child', () => {
+            const { claims } = run({ baseXml: poolless('A'), headXml: poolless('B') });
+            assert.equal(claims.length, 1);
+            assert.deepEqual(plain([claims[0].change.elementId, claims[0].change.elementType]), ['Proc_1', 'bpmn:process']);
         });
     });
 
@@ -137,19 +184,28 @@ describe('BpmnXmlAnalyzer coverage over the fixture pairs', () => {
         const prefix = base.slice(0, -'-base.bpmn'.length);
         names.filter(f => f.startsWith(prefix + '-changed')).forEach(changed => pairs.push([base, changed]));
     }
-    pairs.push(['base.bpmn', 'changed-task-name.bpmn'], ['c8-payment-c7.bpmn', 'c8-payment-migrated.bpmn']);
+    pairs.push(['base.bpmn', 'added-task.bpmn'], ['base.bpmn', 'changed-task-name.bpmn'],
+        ['base.bpmn', 'changed-flow-condition.bpmn'], ['c8-payment-c7.bpmn', 'c8-payment-migrated.bpmn']);
+    pairs.push(...pairs.map(([a, b]) => [b, a]));
 
+    // What a side displays, independent of the analyzer: a DI bpmnElement, or any id when there is no DI
     const displayedIn = xml => {
         const doc = new window.DOMParser().parseFromString(xml, 'text/xml');
         const shown = new Set([...doc.querySelectorAll('BPMNShape, BPMNEdge')].map(n => n.getAttribute('bpmnElement')));
         const isShown = id => shown.size === 0 || shown.has(id) || doc.getElementById(id)?.tagName === 'bpmn:process';
-        // the id itself when displayed, else its nearest displayed ancestor
+        // the id itself when displayed, else the nearest displayed ancestor; an undisplayed process is its pool
         isShown.ownerOf = id => {
             for (let node = doc.getElementById(id); node?.nodeType === 1; node = node.parentNode) {
-                if (node.getAttribute('id') && isShown(node.getAttribute('id'))) return node.getAttribute('id');
+                const nodeId = node.getAttribute('id');
+                if (nodeId && (shown.size === 0 || shown.has(nodeId))) return nodeId;
+                if (node.tagName === 'bpmn:process') {
+                    const pool = [...doc.getElementsByTagName('bpmn:participant')].find(p => p.getAttribute('processRef') === nodeId);
+                    return pool?.getAttribute('id') ?? nodeId;
+                }
             }
             return id;
         };
+        isShown.tagOf = id => doc.getElementById(id)?.tagName;
         return isShown;
     };
 
@@ -163,33 +219,32 @@ describe('BpmnXmlAnalyzer coverage over the fixture pairs', () => {
             const owners = new Set(claims.map(claim => claim.change.elementId));
             const shownBase = displayedIn(baseXml);
             const shownHead = displayedIn(headXml);
-            claims.forEach(claim => assert.ok(
-                (claim.change.side === 'base' ? shownBase : shownHead)(claim.change.elementId),
-                `not displayed: ${claim.change.elementId}`));
+            const shownOn = side => (side === 'base' ? shownBase : shownHead);
+            claims.forEach(claim => {
+                const shown = shownOn(claim.change.side);
+                assert.ok(shown.ownerOf(claim.change.elementId) === claim.change.elementId, `not displayed: ${claim.change.elementId}`);
+                assert.equal(claim.change.elementType, shown.tagOf(claim.change.elementId), `type of ${claim.change.elementId}`);
+            });
 
             const removed = new Set([...baseDiff.missingShapeIds, ...baseDiff.missingRowIds]);
             const expected = [
-                ...headDiff.changes.map(change => ({ change, side: 'head' })),
-                ...baseDiff.changes.filter(c => removed.has(c.elementId)).map(change => ({ change, side: 'base' }))
+                ...headDiff.changes.map(change => ({ change, shown: shownHead, flipped: false })),
+                ...baseDiff.changes.filter(c => removed.has(c.elementId)).map(change => ({ change, shown: shownBase, flipped: true }))
             ];
-            const keyOf = (id, c, before, after, op) => JSON.stringify([id, c.ownerType, c.field, op, before, after, c.ref?.id]);
-            const claimKeys = new Set(claims.map(({ change: c }) => keyOf(c.elementId, c, c.before, c.after, c.op)));
             const flip = op => ({ added: 'removed', removed: 'added' })[op] ?? op;
-            for (const { change: c, side } of expected) {
-                const [before, after, op] = side === 'base' ? [c.mine, c.other, flip(c.op)] : [c.other, c.mine, c.op];
-                const found = [...claimKeys].some(key => {
-                    const [, ownerType, field, claimOp, claimBefore, claimAfter, ref] = JSON.parse(key);
-                    return ownerType === c.ownerType && field === c.field && claimOp === op
-                        && claimBefore === before && claimAfter === after && ref === (c.ref?.id ?? null);
-                });
-                assert.ok(found, `record has no claim: ${JSON.stringify(c)}`);
+            for (const { change: c, shown, flipped } of expected) {
+                const owner = shown.ownerOf(c.elementId);
+                const [before, after, op] = flipped ? [c.mine, c.other, flip(c.op)] : [c.other, c.mine, c.op];
+                const found = claims.some(({ change }) => change.elementId === owner && change.ownerType === c.ownerType
+                    && change.field === c.field && change.op === op && change.before === before && change.after === after
+                    && change.ref?.id === c.ref?.id);
+                assert.ok(found, `record has no claim on ${owner}: ${JSON.stringify(c)}`);
             }
 
-            const sideOf = (id, shown) => shown.ownerOf(id);
             const listed = [
                 ...[...headDiff.changedShapeIds, ...headDiff.changedRowIds, ...headDiff.changedProcessIds,
-                    ...headDiff.missingShapeIds, ...headDiff.missingRowIds].map(id => sideOf(id, shownHead)),
-                ...[...baseDiff.missingShapeIds, ...baseDiff.missingRowIds].map(id => sideOf(id, shownBase))
+                    ...headDiff.missingShapeIds, ...headDiff.missingRowIds].map(id => shownHead.ownerOf(id)),
+                ...[...baseDiff.missingShapeIds, ...baseDiff.missingRowIds].map(id => shownBase.ownerOf(id))
             ];
             listed.forEach(id => assert.ok(owners.has(id), `id with no claim: ${id}`));
         });

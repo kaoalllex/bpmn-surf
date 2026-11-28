@@ -25,7 +25,7 @@ class DmnXmlAnalyzer {
             const side = removedIds.has(change.elementId) ? 'base' : addedIds.has(change.elementId) ? 'head' : 'both';
             const reviewChange = BpmnXmlAnalyzer.toReviewChange(change, flipped, side, dialects);
             return { change: reviewChange, ruleIds: matchingReviewRuleIds(reviewChange, DmnXmlAnalyzer.ID),
-                order: order.get(change.elementId) ?? Number.MAX_SAFE_INTEGER };
+                order: order.get(change.elementId) ?? order.get(change.elementId.split('/')[0]) ?? Number.MAX_SAFE_INTEGER };
         });
         return { claims, layoutChanged: false, order };
     }

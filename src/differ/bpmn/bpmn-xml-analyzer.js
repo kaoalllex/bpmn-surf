@@ -33,7 +33,9 @@ class BpmnXmlAnalyzer {
         for (const { change, flipped, doc, displayed } of records) {
             const elementId = BpmnXmlAnalyzer.displayedOwner(doc, displayed, change.elementId);
             const side = removedIds.has(elementId) ? 'base' : addedIds.has(elementId) ? 'head' : 'both';
-            const reviewChange = BpmnXmlAnalyzer.toReviewChange({ ...change, elementId }, flipped, side, dialects);
+            const elementType = elementId === change.elementId ? change.elementType
+                : doc.getElementById(elementId)?.tagName ?? change.elementType;
+            const reviewChange = BpmnXmlAnalyzer.toReviewChange({ ...change, elementId, elementType }, flipped, side, dialects);
             const key = JSON.stringify([elementId, reviewChange.ownerType, reviewChange.field, reviewChange.op,
                 reviewChange.before, reviewChange.after, reviewChange.ref?.id]);
             if (seen.has(key)) {
