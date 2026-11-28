@@ -53,6 +53,10 @@ class DifferParams {
         // opened before the field existed and in the e2e harness (-> Default).
         this.colorScheme = normalizeDiffColorScheme(params.colorScheme);
 
+        // FEAT-0040: the user's review overrides (id -> { enabled?, level? }); absent
+        // or unreadable reads as no overrides. Not part of the tab identity.
+        this.reviewProfile = normalizeReviewProfile(params.reviewProfile);
+
         // FEAT-0024: the differ page has no chrome.*, so the version the feedback
         // report quotes travels in the params. Undefined in a tab opened before
         // the field existed, and in the e2e harness.
@@ -151,6 +155,7 @@ class DifferParams {
             zeebeBpmnModdle: this.zeebeBpmnModdle,
             handlerAnnotations: this.handlerAnnotations,
             colorScheme: this.colorScheme,
+            reviewProfile: this.reviewProfile,
             extensionVersion: this.extensionVersion,
             ...extra
         };
@@ -185,6 +190,7 @@ class DifferParams {
             zeebeBpmnModdle: this.zeebeBpmnModdle,
             handlerAnnotations: this.handlerAnnotations,
             colorScheme: this.colorScheme,
+            reviewProfile: this.reviewProfile,
             mode: DifferParams.MODE_EDIT,
             editSide: editSide
         };

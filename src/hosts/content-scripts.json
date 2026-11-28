@@ -3,6 +3,7 @@
         "src/core/config.js",
         "src/core/handler-annotations.js",
         "src/core/diff-color-schemes.js",
+        "src/core/review-rules.js",
         "src/core/github-changes-payload.js",
         "src/hosts/host-patterns.js",
         "src/core/settings.js",

@@ -273,4 +273,17 @@ describe('DifferParams.colorScheme (FEAT-0039)', () => {
             DifferParams.identityKeyFor({ ...validParams, colorScheme: 'blue-orange' }, 'src/a.bpmn'),
             DifferParams.identityKeyFor({ ...validParams, colorScheme: 'default' }, 'src/a.bpmn'));
     });
+    it('normalizes reviewProfile and copies it into nested and edit params', () => {
+        assert.deepEqual(JSON.parse(JSON.stringify(new DifferParams(validParams).reviewProfile)), {});
+        const hostile = new DifferParams({ ...validParams, reviewProfile: [1, 2] });
+        assert.deepEqual(JSON.parse(JSON.stringify(hostile.reviewProfile)), {});
+
+        const profile = { labels: { level: 'hidden' }, bad: { level: 'loud' } };
+        const p = new DifferParams({ ...validParams, reviewProfile: profile });
+        const expected = { labels: { level: 'hidden' } };
+        assert.deepEqual(JSON.parse(JSON.stringify(p.reviewProfile)), expected);
+        assert.deepEqual(JSON.parse(JSON.stringify(p.toNestedDifferParams('a.bpmn', 'a.bpmn').reviewProfile)), expected);
+        assert.deepEqual(JSON.parse(JSON.stringify(p.toEditDifferParams('target').reviewProfile)), expected);
+        assert.equal(p.identityKey(), new DifferParams(validParams).identityKey());
+    });
 });

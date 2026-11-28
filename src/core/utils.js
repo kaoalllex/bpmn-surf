@@ -291,11 +291,13 @@ async function loadScripts(doc, getResourceUrlByNameFunc) {
     await addScript('src/core/config.js', doc, getResourceUrlByNameFunc);
     await addScript('src/core/handler-annotations.js', doc, getResourceUrlByNameFunc);
     await addScript('src/core/diff-color-schemes.js', doc, getResourceUrlByNameFunc);
+    await addScript('src/core/review-rules.js', doc, getResourceUrlByNameFunc);
     await addScript('src/core/github-changes-payload.js', doc, getResourceUrlByNameFunc);
     await addScript('src/core/utils.js', doc, getResourceUrlByNameFunc);
     await addScript('src/core/console-log.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/shared/diff-type.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/shared/camunda-dialect.js', doc, getResourceUrlByNameFunc);
+    await addScript('src/differ/shared/review-findings.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/condition-formatter.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/canvas-viewport.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/bpmn-xml-comparator.js', doc, getResourceUrlByNameFunc);

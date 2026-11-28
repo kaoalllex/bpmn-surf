@@ -1,0 +1,133 @@
+// The review rule catalogue and the review profile (FEAT-0040): which changes the
+// differ flags, at which level, and why. Loaded in every scope — the differ page
+// resolves findings with it, the options page lists the rules — so it stays free of
+// chrome.* and DOM.
+//
+// A rule row: { id, group, analyzer, title, defaultLevel, reason, match }. `match` is a
+// matcher object or an array of them (any). Matcher keys, all optional, all must hold:
+//   elementType[]  (for op 'typeChanged' also tested against `before`)
+//   ownerType[], field[] (may contain null), op[]
+//   dialect        'c7' | 'c8', must be in change.dialects
+//   literal        true: neither value is an expression
+//   context        { key: allowed[] } (the change's fact may be a scalar or an array)
+//   unless         a matcher that must NOT hold
+// Every matcher that names a `field` also names an `ownerType` or `elementType`.
+const REVIEW_LEVELS = Object.freeze(['hidden', 'minor', 'normal', 'warning', 'critical']);
+
+const OTHER_CHANGE_RULE_ID = 'other.change';
+
+const REVIEW_ANALYZER_TITLES = Object.freeze({ xml: 'Change review' });
+
+const BPMN_TASK_TYPES = Object.freeze(['bpmn:task', 'bpmn:userTask', 'bpmn:serviceTask', 'bpmn:scriptTask',
+    'bpmn:sendTask', 'bpmn:receiveTask', 'bpmn:manualTask', 'bpmn:businessRuleTask']);
+const BPMN_ACTIVITY_TYPES = Object.freeze([...BPMN_TASK_TYPES, 'bpmn:subProcess', 'bpmn:callActivity',
+    'bpmn:transaction', 'bpmn:adHocSubProcess']);
+const BPMN_EVENT_TYPES = Object.freeze(['bpmn:startEvent', 'bpmn:endEvent', 'bpmn:intermediateCatchEvent',
+    'bpmn:intermediateThrowEvent', 'bpmn:boundaryEvent']);
+const BPMN_GATEWAY_TYPES = Object.freeze(['bpmn:exclusiveGateway', 'bpmn:inclusiveGateway',
+    'bpmn:parallelGateway', 'bpmn:eventBasedGateway', 'bpmn:complexGateway']);
+const BPMN_DEFAULT_FLOW_OWNERS = Object.freeze(['bpmn:exclusiveGateway', 'bpmn:inclusiveGateway',
+    'bpmn:complexGateway', ...BPMN_ACTIVITY_TYPES]);
+const BPMN_MESSAGE_SITE_TYPES = Object.freeze([...BPMN_EVENT_TYPES, 'bpmn:receiveTask']);
+
+// Order matters: it is the display order of the groups.
+const REVIEW_RULE_GROUPS = (() => {
+    const freeze = value => {
+        if (value && typeof value === 'object') {
+            Object.values(value).forEach(freeze);
+            Object.freeze(value);
+        }
+        return value;
+    };
+    return freeze([
+        { id: 'other', title: 'Other' }
+    ]);
+})();
+
+// Order matters: among equal levels the earlier row wins.
+const REVIEW_RULES = (() => {
+    const freeze = value => {
+        if (value && typeof value === 'object') {
+            Object.values(value).forEach(freeze);
+            Object.freeze(value);
+        }
+        return value;
+    };
+    return freeze([
+        { id: OTHER_CHANGE_RULE_ID, group: 'other', analyzer: 'xml', title: 'Other change',
+            defaultLevel: 'normal', reason: 'Other change' }
+    ]);
+})();
+
+function reviewLevelRank(level) {
+    return REVIEW_LEVELS.indexOf(level);
+}
+
+// An expression is evaluated by the engine, so a change to it is never a plain text edit.
+function isReviewExpression(value) {
+    return typeof value === 'string' && (value.includes('${') || value.includes('#{') || value.startsWith('='));
+}
+
+const REVIEW_PROFILE_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)?$/;
+const REVIEW_PROFILE_MAX_ID_LENGTH = 64;
+const REVIEW_PROFILE_MAX_ENTRIES = 500;
+
+// A profile from storage, an import or the wire reads as overrides only: what it
+// cannot read is dropped, never thrown on.
+function normalizeReviewProfile(raw) {
+    const profile = {};
+    try {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+            return profile;
+        }
+        let count = 0;
+        for (const [id, entry] of Object.entries(raw)) {
+            if (count >= REVIEW_PROFILE_MAX_ENTRIES) {
+                break;
+            }
+            if (id.length > REVIEW_PROFILE_MAX_ID_LENGTH || !REVIEW_PROFILE_ID.test(id) || !entry || typeof entry !== 'object' || Array.isArray(entry)) {
+                continue;
+            }
+            const override = {};
+            if (typeof entry.enabled === 'boolean') {
+                override.enabled = entry.enabled;
+            }
+            if (typeof entry.level === 'string' && REVIEW_LEVELS.includes(entry.level)) {
+                override.level = entry.level;
+            }
+            if (Object.keys(override).length > 0) {
+                profile[id] = override;
+                count++;
+            }
+        }
+    } catch (error) {
+        return {};
+    }
+    return profile;
+}
+
+function matchesReviewRule(match, change) {
+    if (Array.isArray(match)) {
+        return match.some(each => matchesReviewRule(each, change));
+    }
+    const allows = (list, value) => list === undefined || list.includes(value);
+    const typeMatches = allows(match.elementType, change.elementType)
+        || (change.op === 'typeChanged' && allows(match.elementType, change.before));
+    return typeMatches
+        && allows(match.ownerType, change.ownerType)
+        && allows(match.field, change.field)
+        && allows(match.op, change.op)
+        && (!match.dialect || change.dialects.includes(match.dialect))
+        && (!match.literal || ![change.before, change.after].some(isReviewExpression))
+        && Object.entries(match.context ?? {}).every(([key, allowed]) =>
+            [].concat(change.context?.[key]).some(value => allowed.includes(value)))
+        && !(match.unless && matchesReviewRule(match.unless, change));
+}
+
+// Ids of the rules of one analyzer that match the change, in catalogue order. The
+// fallback row has no matcher and is never listed.
+function matchingReviewRuleIds(change, analyzerId, rules = REVIEW_RULES) {
+    return rules
+        .filter(rule => rule.analyzer === analyzerId && rule.match && matchesReviewRule(rule.match, change))
+        .map(rule => rule.id);
+}
