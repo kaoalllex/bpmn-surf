@@ -139,6 +139,7 @@ class BpmnXmlComparator {
         ['bpmn:multiInstanceLoopCharacteristics/camunda:asyncAfter', 'Multi-instance'],
         ['bpmn:multiInstanceLoopCharacteristics/camunda:exclusive', 'Multi-instance'],
 
+        ['camunda:class', 'Implementation'],
         ['camunda:delegateExpression', 'Implementation'],
         ['camunda:expression', 'Implementation'],
         ['camunda:type', 'Implementation'],

@@ -81,6 +81,15 @@ describe('BpmnXmlComparator indentation of extension elements', () => {
     });
 });
 
+describe('BpmnXmlComparator property group: Implementation', () => {
+    it('maps a changed camunda:class to Implementation', () => {
+        const withClass = name => variant('camunda:delegateExpression="${serviceOneDelegate}"', `camunda:class="${name}"`);
+        const result = compare(withClass('com.acme.One'), withClass('com.acme.Two'));
+        assert.deepEqual(Array.from(result.changedShapeIds), ['ServiceTask_1']);
+        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { ServiceTask_1: ['Implementation'] });
+    });
+});
+
 describe('BpmnXmlComparator property group: Asynchronous continuations', () => {
     it('detects removed camunda:asyncBefore on a service task', () => {
         const changed = variant(
