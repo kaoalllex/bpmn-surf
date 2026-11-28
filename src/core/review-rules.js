@@ -43,6 +43,7 @@ const REVIEW_RULE_GROUPS = freezeDeep([
     { id: 'labels', title: 'Labels & documentation' },
     { id: 'routing', title: 'Routing' },
     { id: 'integrations', title: 'Integrations' },
+    { id: 'events', title: 'Events' },
     { id: 'other', title: 'Other' }
 ]);
 
@@ -98,6 +99,25 @@ const REVIEW_RULES = freezeDeep([
         match: [{ ownerType: ['bpmn:businessRuleTask'], field: ['camunda:decisionRef', 'camunda:decisionRefBinding',
             'camunda:decisionRefVersion', 'camunda:decisionRefVersionTag', 'camunda:decisionRefTenantId'] },
         { ownerType: ['zeebe:calledDecision'], field: ['decisionId', 'bindingType', 'versionTag'] }] },
+    { id: 'events.message', group: 'events', analyzer: 'xml', title: 'Message correlation', defaultLevel: 'critical',
+        reason: 'Message correlation: may stop matching the messages it used to, because the message name or correlation key changed',
+        match: [{ ownerType: ['bpmn:message'], field: ['name'] }, { ownerType: ['zeebe:subscription'], field: ['correlationKey'] },
+            { ownerType: ['bpmn:messageEventDefinition', 'bpmn:receiveTask'], field: ['messageRef'] }]
+            .map(matcher => ({ ...matcher, elementType: BPMN_MESSAGE_SITE_TYPES })) },
+    { id: 'events.signal', group: 'events', analyzer: 'xml', title: 'Signal broadcast', defaultLevel: 'critical',
+        reason: 'Signal broadcast: throws and catches may stop meeting, because the signal changed',
+        match: [{ ownerType: ['bpmn:signal'], field: ['name'] }, { ownerType: ['bpmn:signalEventDefinition'], field: ['signalRef'] }]
+            .map(matcher => ({ ...matcher, elementType: BPMN_EVENT_TYPES })) },
+    { id: 'events.error', group: 'events', analyzer: 'xml', title: 'Error matching', defaultLevel: 'critical',
+        reason: 'Error matching: may throw or catch a different error, because the error code or the referenced error changed',
+        match: [{ ownerType: ['bpmn:error'], field: ['errorCode'] },
+            { ownerType: ['bpmn:errorEventDefinition', 'camunda:errorEventDefinition'], field: ['errorRef'] }]
+            .map(matcher => ({ ...matcher, elementType: [...BPMN_EVENT_TYPES, ...BPMN_TASK_TYPES] })) },
+    { id: 'events.escalation', group: 'events', analyzer: 'xml', title: 'Escalation matching', defaultLevel: 'critical',
+        reason: 'Escalation matching: may throw or catch a different escalation, because the escalation code or the referenced escalation changed',
+        match: [{ ownerType: ['bpmn:escalation'], field: ['escalationCode'] },
+            { ownerType: ['bpmn:escalationEventDefinition'], field: ['escalationRef'] }]
+            .map(matcher => ({ ...matcher, elementType: BPMN_EVENT_TYPES })) },
     { id: OTHER_CHANGE_RULE_ID, group: 'other', analyzer: 'xml', title: 'Other change',
         defaultLevel: 'normal', reason: 'Other change' }
 ]);

@@ -80,11 +80,6 @@ describe('labels.name', () => {
         assert.ok(found.length > 0);
         assert.ok(found.every(f => f.ruleId === 'other.change' && f.level === 'normal'));
     });
-
-    it('a message name is a normal change here', () => {
-        expectFinding(camunda, replaceOnce(camunda, 'name="STATUS_CHANGED"', 'name="STATUS_UPDATED"'), 'MessageStartEvent_1',
-            normal(['STATUS_CHANGED', 'STATUS_UPDATED']));
-    });
 });
 
 describe('labels.documentation', () => {
@@ -172,16 +167,6 @@ describe('labels.definition-name', () => {
     it('an escalation name is minor on the referencing element', () => {
         expectFinding(camunda, replaceOnce(camunda, 'Escalation_1" name="START_CHECKS"', 'Escalation_1" name="BEGIN_CHECKS"'),
             'EscalationThrowEvent_1', minor('labels.definition-name', REASON.definitionName, ['START_CHECKS', 'BEGIN_CHECKS']));
-    });
-
-    it('an error code is a normal change here', () => {
-        expectFinding(camunda, replaceOnce(camunda, 'errorCode="PAYMENT_FAILED"', 'errorCode="PAYMENT_DECLINED"'),
-            'ErrorBoundaryEvent_1', normal(['PAYMENT_FAILED', 'PAYMENT_DECLINED']));
-    });
-
-    it('an escalation code is a normal change here', () => {
-        expectFinding(camunda, replaceOnce(camunda, 'escalationCode="START_CHECKS"', 'escalationCode="BEGIN_CHECKS"'),
-            'EscalationThrowEvent_1', normal(['START_CHECKS', 'BEGIN_CHECKS']));
     });
 });
 
