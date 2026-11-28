@@ -41,6 +41,8 @@ const REVIEW_RULE_GROUPS = (() => {
     };
     return freeze([
         { id: 'labels', title: 'Labels & documentation' },
+        { id: 'routing', title: 'Routing' },
+        { id: 'integrations', title: 'Integrations' },
         { id: 'other', title: 'Other' }
     ]);
 })();
@@ -75,6 +77,36 @@ const REVIEW_RULES = (() => {
             defaultLevel: 'minor', reason: 'Label or description: shown to people, not evaluated by the engine',
             match: [{ ownerType: ['decision'], field: ['name'] }, { ownerType: ['input', 'output'], field: ['label'] },
                 { ownerType: ['description', 'annotationEntry'] }] },
+        { id: 'routing.condition', group: 'routing', analyzer: 'xml', title: 'Flow conditions', defaultLevel: 'critical',
+            reason: 'May change which path instances take: the condition of this flow changed',
+            match: { elementType: ['bpmn:sequenceFlow'], ownerType: ['bpmn:conditionExpression'],
+                context: { conditionEvaluated: [true] } } },
+        { id: 'routing.gateway-type', group: 'routing', analyzer: 'xml', title: 'Gateway types', defaultLevel: 'critical',
+            reason: 'May change how instances split or merge here: the gateway type changed',
+            match: { op: ['typeChanged'], elementType: BPMN_GATEWAY_TYPES } },
+        { id: 'routing.default-flow', group: 'routing', analyzer: 'xml', title: 'Default flows', defaultLevel: 'critical',
+            reason: 'May change the path instances take when no condition matches: the default flow changed',
+            match: { ownerType: BPMN_DEFAULT_FLOW_OWNERS, field: ['default'] } },
+        { id: 'routing.endpoint', group: 'routing', analyzer: 'xml', title: 'Flow endpoints', defaultLevel: 'critical',
+            reason: 'May send instances somewhere else: the flow now starts or ends at another element',
+            match: { elementType: ['bpmn:sequenceFlow'], field: ['sourceRef', 'targetRef'] } },
+        { id: 'integrations.implementation', group: 'integrations', analyzer: 'xml', title: 'Implementation and job type',
+            defaultLevel: 'critical', reason: 'May run different code: the implementation or job type changed',
+            match: [{ ownerType: ['bpmn:serviceTask', 'bpmn:sendTask', 'bpmn:businessRuleTask', 'bpmn:messageEventDefinition'],
+                field: ['camunda:class', 'camunda:delegateExpression', 'camunda:expression', 'camunda:type', 'camunda:topic'] },
+            { ownerType: ['zeebe:taskDefinition'], field: ['type'] }] },
+        { id: 'integrations.called-element', group: 'integrations', analyzer: 'xml', title: 'Called process',
+            defaultLevel: 'critical',
+            reason: 'May start a different process or version: the called element or its version selection changed',
+            match: [{ ownerType: ['bpmn:callActivity'], field: ['calledElement', 'camunda:calledElementBinding',
+                'camunda:calledElementVersion', 'camunda:calledElementVersionTag', 'camunda:calledElementTenantId'] },
+            { ownerType: ['zeebe:calledElement'], field: ['processId', 'bindingType', 'versionTag'] }] },
+        { id: 'integrations.called-decision', group: 'integrations', analyzer: 'xml', title: 'Called decision',
+            defaultLevel: 'critical',
+            reason: 'May evaluate a different decision or version: the called decision or its version selection changed',
+            match: [{ ownerType: ['bpmn:businessRuleTask'], field: ['camunda:decisionRef', 'camunda:decisionRefBinding',
+                'camunda:decisionRefVersion', 'camunda:decisionRefVersionTag', 'camunda:decisionRefTenantId'] },
+            { ownerType: ['zeebe:calledDecision'], field: ['decisionId', 'bindingType', 'versionTag'] }] },
         { id: OTHER_CHANGE_RULE_ID, group: 'other', analyzer: 'xml', title: 'Other change',
             defaultLevel: 'normal', reason: 'Other change' }
     ]);

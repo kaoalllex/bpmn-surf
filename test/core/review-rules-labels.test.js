@@ -7,9 +7,8 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createScope, fixture } = require('#scope');
-
-const { BpmnXmlComparator, BpmnXmlAnalyzer, DmnXmlComparator, DmnXmlAnalyzer, ReviewFindings } = createScope();
+const { fixture } = require('#scope');
+const { replaceOnce, findingsOf, expectFinding } = require('../support/review-findings');
 
 const E2E = path.join(__dirname, '../e2e/fixtures');
 const e2e = name => fs.readFileSync(path.join(E2E, name), 'utf8');
@@ -28,40 +27,6 @@ const REASON = {
     dmnText: 'Label or description: shown to people, not evaluated by the engine',
     other: 'Other change'
 };
-
-function replaceOnce(xml, from, to) {
-    assert.equal(xml.split(from).length, 2, `anchor must occur once: ${from}`);
-    return xml.replace(from, to);
-}
-
-function findingsOf(baseXml, headXml) {
-    const isDmn = baseXml.includes('/DMN/');
-    const result = isDmn
-        ? new DmnXmlAnalyzer(new DmnXmlComparator()).run({ baseXml, headXml, decisionId: 'Decision_1' })
-        : new BpmnXmlAnalyzer(new BpmnXmlComparator()).run({ baseXml, headXml });
-    const findings = new ReviewFindings();
-    findings.add('xml', result.claims, result);
-    return findings;
-}
-
-// Asserts the one finding of `id` (rule, level, reason, before -> after) in both Switch directions
-function expectFinding(baseXml, headXml, id, expected) {
-    const forward = findingsOf(baseXml, headXml);
-    const backward = findingsOf(headXml, baseXml);
-    for (const [findings, swap] of [[forward, false], [backward, true]]) {
-        const found = findings.findingsFor(id);
-        assert.equal(found.length, 1, `${id}: ${JSON.stringify(found.map(f => [f.ruleId, f.level]))}`);
-        const [finding] = found;
-        assert.equal(finding.ruleId, expected.ruleId);
-        assert.equal(finding.level, expected.level);
-        assert.equal(finding.reason, expected.reason);
-        if (expected.values) {
-            const [before, after] = swap ? [expected.values[1], expected.values[0]] : expected.values;
-            assert.equal(finding.changes.length, 1);
-            assert.equal(ReviewFindings.formatValues(finding.changes[0]), ReviewFindings.formatValues({ before, after }));
-        }
-    }
-}
 
 const drawn = (xml, di) => replaceOnce(xml, '</bpmndi:BPMNPlane>', `${di}</bpmndi:BPMNPlane>`);
 const minor = (ruleId, reason, values) => ({ ruleId, level: 'minor', reason, values });
