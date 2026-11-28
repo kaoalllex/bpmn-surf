@@ -133,6 +133,18 @@ describe('DmnXmlComparator table-level changes', () => {
         assert.deepEqual(Array.from(reverse.headerDiffSelectors), HIT_POLICY_CELL);
     });
 
+    it('an omitted hit policy equals UNIQUE', () => {
+        const unique = hitPolicy(base, 'hitPolicy="UNIQUE"');
+        const omitted = hitPolicy(base, '');
+        for (const [a, b] of [[unique, omitted], [omitted, unique]]) {
+            const result = compare(a, b);
+            assert.deepEqual(Array.from(result.headerDiffSelectors), []);
+            assert.equal(result.changes.filter(c => c.field === 'hitPolicy').length, 0);
+        }
+        const reordered = compare(hitPolicy(swapped, ''), unique).changes.find(c => c.field === 'ruleOrder');
+        assert.deepEqual(JSON.parse(JSON.stringify(reordered.context.hitPolicy)), ['UNIQUE', 'UNIQUE']);
+    });
+
     it('reports a changed aggregation', () => {
         const max = hitPolicy(base, 'hitPolicy="COLLECT" aggregation="MAX"');
         const sum = hitPolicy(base, 'hitPolicy="COLLECT" aggregation="SUM"');

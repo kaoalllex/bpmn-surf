@@ -70,7 +70,7 @@ class DmnXmlComparator {
         }
         const ruleIds = table => Array.from(table.getElementsByTagName('rule'), rule => rule.getAttribute('id'));
         const tableId = this.#tableId(myDecisionNode, myDecisionTableNode);
-        const hitPolicy = [myDecisionTableNode.getAttribute('hitPolicy'), otherDecisionTableNode.getAttribute('hitPolicy')];
+        const hitPolicy = [myDecisionTableNode, otherDecisionTableNode].map(table => table.getAttribute('hitPolicy') ?? 'UNIQUE');
         const tableFields = [['hitPolicy', hitPolicy],
             ['aggregation', [myDecisionTableNode.getAttribute('aggregation'), otherDecisionTableNode.getAttribute('aggregation')]]];
         // dmn-js shows the hit policy and the aggregation in that one cell, and a rule reorder is a change of the table
