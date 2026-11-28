@@ -114,6 +114,17 @@ identity. The popup has a "Diff colours" view (a native select).
 Decisions: the branch-name colour stays fixed in every scheme; the edit download uses the selected
 scheme (the user's call); the export format stays 1.
 
+Known limits and an open decision:
+- The amber search outline is weak next to Blue / Orange's orange "removed" fill (about 1.07:1). It is not a
+  diff colour, so it is unchanged.
+- High contrast keeps today's red/green hues and is not held to the colour-blindness check; Blue / Orange is
+  the colour-blind-safe scheme.
+- Open, for the human: High contrast strokes sit close to the near-black unchanged lines (luminance contrast
+  against `#22242a`: added 2.09, removed 1.55, changed 1.01; Default 4.99 / 2.00 / 1.17). Options: retune the
+  strokes to a relative luminance of about 0.12-0.18 (keeps at least 4.5:1 on white and gives about
+  2.5-3.4:1 against `#22242a`, but "changed" is then no longer stronger than Default), or tell the lines
+  apart by thickness instead of colour. Not retuned.
+
 Extra fix 2bc6536: handler annotations are now read when a diff is opened, not when its button was built
 (the same staleness the scheme would have had on branch buttons).
 

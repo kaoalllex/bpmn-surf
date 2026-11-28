@@ -126,6 +126,18 @@ describe('every scheme', () => {
     }
 });
 
+// Nothing paints `text` yet (the libraries draw their own near-black); pinning it keeps a
+// future dark fill with white text from passing the contrast check unnoticed.
+describe('the text role', () => {
+    for (const id of ids) {
+        it(`${id}: is the libraries' near-black in every category`, () => {
+            for (const category of categoryNames) {
+                assert.equal(DIFF_COLOR_SCHEMES[id].categories[category].text, '#22242a');
+            }
+        });
+    }
+});
+
 describe('alternative schemes are readable', () => {
     for (const id of alternatives) {
         const scheme = DIFF_COLOR_SCHEMES[id];
@@ -212,7 +224,7 @@ describe('normalizeDiffColorScheme', () => {
     it('keeps a known id', () => {
         assert.equal(normalizeDiffColorScheme('blue-orange'), 'blue-orange');
     });
-    for (const bad of [undefined, null, 'neon', 'toString', '__proto__']) {
+    for (const bad of [undefined, null, 'neon', 'toString', '__proto__', ['blue-orange']]) {
         it(`reads ${String(bad)} as Default`, () => {
             assert.equal(normalizeDiffColorScheme(bad), 'default');
         });

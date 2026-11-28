@@ -6,7 +6,7 @@ Chrome Extension (Manifest V3) for visually comparing BPMN 2.0 and DMN diagrams 
 
 - Detects BPMN/DMN files on GitLab and GitHub pages (MR/PR and file view in a repository)
 - Loads two versions of a diagram (MR/PR branch vs. target branch) from the platform: the GitLab API, or GitHub's page and same-origin raw URLs
-- Renders them with semantic differences highlighted highlighted in the chosen colour scheme
+- Renders them with semantic differences highlighted in the chosen colour scheme
 - Supports comparison against a local file, zoom/pan, "Fit view", a properties panel, and downloading a version
 
 ## Directory structure

@@ -88,6 +88,11 @@ async function probeChangedShapeAndPanel(page, expected) {
     await expect(header).toHaveCSS('background-color', expected.changedFill);
     await expectTextNoLighter(header.locator('.bio-properties-panel-group-header-title'), expected.changedText);
     await expectTextNoLighter(page.locator('.bio-properties-panel-header-type'), expected.changedText);
+
+    // The target side of Switch branch shows the same change in the same colour.
+    await page.getByRole('button', { name: 'Switch branch' }).click();
+    await expect(groupHeader(page, 'General')).toHaveCSS('background-color', expected.changedFill);
+    await expect(visual(page, 'Task_1')).toHaveCSS('fill', expected.changedFill);
 }
 
 async function probePanelListEntries(page, expected) {
@@ -131,6 +136,10 @@ async function probeC8Pool(page, expected) {
     await bootBpmnDiffer(page, {
         fixtures: { xmlByRef: { 'base-sha': C8_ORDER_MAIN_BASE_BPMN, 'mr-sha': C8_ORDER_MAIN_CHANGED_BPMN } }
     });
+    await expect(visual(page, 'Participant_Order')).toHaveCSS('stroke', expected.changedStroke);
+    await expect(visual(page, 'Participant_Order')).toHaveCSS('stroke-width', '4px');
+
+    await page.getByRole('button', { name: 'Switch branch' }).click();
     await expect(visual(page, 'Participant_Order')).toHaveCSS('stroke', expected.changedStroke);
     await expect(visual(page, 'Participant_Order')).toHaveCSS('stroke-width', '4px');
 }

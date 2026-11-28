@@ -44,6 +44,9 @@ async function probeChangedCell(page, expected) {
     const cell = page.locator('[data-element-id="LiteralExpression_2"]');
     await expect(cell).toHaveCSS('background-color', expected.changedFill);
     await expectTextNoLighter(cell, expected.changedText);
+
+    await page.getByRole('button', { name: 'Switch branch' }).click();
+    await expect(page.locator('[data-element-id="LiteralExpression_2"]')).toHaveCSS('background-color', expected.changedFill);
 }
 
 async function probeAnnotationCell(page, expected) {

@@ -72,5 +72,5 @@ function applyDiffColorScheme(style, scheme) {
 
 // An id from storage, an import or the wire that is not a scheme reads as Default.
 function normalizeDiffColorScheme(id) {
-    return Object.hasOwn(DIFF_COLOR_SCHEMES, id) ? id : DEFAULT_DIFF_COLOR_SCHEME;
+    return typeof id === 'string' && Object.hasOwn(DIFF_COLOR_SCHEMES, id) ? id : DEFAULT_DIFF_COLOR_SCHEME;
 }
