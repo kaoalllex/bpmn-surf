@@ -16,6 +16,7 @@ const addedAssociation = fixture('added-association.bpmn');
 const E2E = path.join(__dirname, '../../e2e/fixtures');
 const diBase = fs.readFileSync(path.join(E2E, 'base.bpmn'), 'utf8');
 const diRenamed = fs.readFileSync(path.join(E2E, 'changed-task-name.bpmn'), 'utf8');
+const artifacts = fs.readFileSync(path.join(E2E, 'review-artifacts.bpmn'), 'utf8');
 
 const compare = (my, other) => new BpmnXmlComparator().compare(my, other);
 const changesOf = (result, id) => result.changes.filter(c => c.elementId === id);
@@ -213,5 +214,12 @@ describe('BpmnXmlComparator typed changes', () => {
                 assert.deepEqual([...withRecords].filter(id => !listed.has(id)).length, 0);
             }
         }
+    });
+
+    it('detects a changed group label', () => {
+        const result = compare(replaceOnce(artifacts, 'value="Payment"', 'value="Payments"'), artifacts);
+        assert.ok(result.changedShapeIds.includes('Group_1'));
+        const record = only(result, 'Group_1');
+        assertHas(record, { ownerType: 'bpmn:categoryValue', field: 'value', ref: { type: 'bpmn:categoryValue', id: 'CategoryValue_1' } });
     });
 });

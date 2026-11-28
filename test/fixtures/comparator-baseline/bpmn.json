@@ -945,6 +945,19 @@
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
+ "review-artifacts.bpmn <- review-artifacts.bpmn": {
+  "processNode": "Process_artifacts",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
  "search-multi.bpmn <- search-multi.bpmn": {
   "processNode": "Process_1",
   "missingShapeIds": [],

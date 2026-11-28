@@ -286,6 +286,7 @@ class BpmnXmlComparator {
         ['sourceRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['targetRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['default', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
+        ['categoryValueRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['outgoingOrder', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['parent', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['bpmn:outputSet', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
@@ -302,7 +303,8 @@ class BpmnXmlComparator {
 
     // attribute -> the tag of the definition it points at
     static #REFERENCED_DEFINITIONS = new Map([
-        ['messageRef', 'bpmn:message'], ['escalationRef', 'bpmn:escalation'], ['errorRef', 'bpmn:error']
+        ['messageRef', 'bpmn:message'], ['escalationRef', 'bpmn:escalation'], ['errorRef', 'bpmn:error'],
+        ['categoryValueRef', 'bpmn:categoryValue']
     ]);
     static #REFERENCE_ATTRIBUTES = new Set(['sourceRef', 'targetRef', 'default', 'attachedToRef',
         'messageRef', 'escalationRef', 'errorRef', 'signalRef', 'categoryValueRef', 'processRef']);
