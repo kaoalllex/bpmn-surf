@@ -14,14 +14,15 @@ const TABLE_FILE = 'src/core/diff-color-schemes.js';
 describe('diff colours: one source', () => {
     it('no other file under src/ repeats a Default diff colour', () => {
         const { DIFF_COLOR_SCHEMES } = createScope();
-        const { categories, outline } = DIFF_COLOR_SCHEMES.default;
+        const { categories, flags, outline } = DIFF_COLOR_SCHEMES.default;
         const needles = [
             ...Object.values(categories).flatMap(({ fill, stroke, badgeBorder, badgeHover }) =>
                 [fill, stroke, badgeBorder, badgeHover]),
+            ...Object.values(flags).flatMap(({ fill, stroke }) => [fill, stroke]),
             ...Object.values(outline),
             'hsl(180, 100%, 70%)', 'hsl(180, 100%, 60%)'
         ].map(value => value.toLowerCase());
-        assert.equal(new Set(needles).size, 14 + 2);
+        assert.equal(new Set(needles).size, 14 + 2 + 3 + 4);
 
         const files = [...listSrcJsFiles(), ...listFiles('src', '.css'), ...listFiles('src', '.html')]
             .filter(file => file !== TABLE_FILE);

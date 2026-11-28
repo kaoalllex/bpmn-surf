@@ -10,6 +10,9 @@ class DiffType {
     static REMOVE = {
         name: 'removed'
     }
+    static MINOR = {
+        name: 'minor'
+    }
     // BPMN pools and lanes take the stroke colour as a thick border (the marker, see
     // styles.css) instead of the fill, which would bury the changes inside them.
     static STROKED_SHAPE_TYPES = ['bpmn:Participant', 'bpmn:Lane'];

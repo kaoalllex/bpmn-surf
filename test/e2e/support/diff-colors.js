@@ -8,9 +8,11 @@ const EXPECTED_DEFAULT = {
     removedFill: 'rgb(255, 136, 136)', removedStroke: 'rgb(170, 0, 0)',
     addedBadgeBorder: 'rgb(68, 204, 68)', changedBadgeBorder: 'rgb(68, 68, 204)', removedBadgeBorder: 'rgb(204, 68, 68)',
     addedBadgeHover: 'rgb(102, 221, 102)', changedBadgeHover: 'rgb(102, 102, 238)', removedBadgeHover: 'rgb(238, 102, 102)',
+    minorFill: 'rgb(204, 204, 238)', minorStroke: 'rgb(102, 102, 136)',
+    minorBadgeBorder: 'rgb(102, 102, 136)', minorBadgeHover: 'rgb(220, 220, 244)',
     outlineStroke: 'rgb(102, 255, 255)', outlineGlow: 'rgb(51, 255, 255)',
     // bpmn-js label colour hsl(225, 10%, 15%)
-    addedText: 'rgb(34, 36, 42)', changedText: 'rgb(34, 36, 42)', removedText: 'rgb(34, 36, 42)'
+    addedText: 'rgb(34, 36, 42)', changedText: 'rgb(34, 36, 42)', removedText: 'rgb(34, 36, 42)', minorText: 'rgb(34, 36, 42)'
 };
 
 // '#88ff88' -> 'rgb(136, 255, 136)'
