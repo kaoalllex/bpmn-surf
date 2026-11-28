@@ -99,7 +99,8 @@ describe('BpmnXmlAnalyzer', () => {
         const head = e2e('changed-task-name.bpmn');
         const result = run({ baseXml: base, headXml: head });
         assert.ok(result.claims.length > 0);
-        result.claims.forEach(claim => assert.deepEqual(plain(claim.ruleIds), []));
+        result.claims.forEach(claim => assert.deepEqual(plain(claim.ruleIds), plain(matchingReviewRuleIds(claim.change, 'xml'))));
+        assert.deepEqual(plain(result.claims.find(claim => claim.change.field === 'name').ruleIds), ['labels.name']);
 
         const rules = [{ id: 't.a', analyzer: 'xml', match: { field: ['name'] } },
             { id: 't.b', analyzer: 'xml', match: { field: ['name'], ownerType: ['bpmn:process'] } }];

@@ -26,7 +26,7 @@
     <bpmn:textAnnotation id="TextAnnotation_1">
       <bpmn:text>Pays the order</bpmn:text>
     </bpmn:textAnnotation>
-    <bpmn:association id="Association_Note" sourceRef="Task_Pay" targetRef="TextAnnotation_1" />
+    <bpmn:association id="Association_Note" sourceRef="TextAnnotation_1" targetRef="Task_Pay" />
     <bpmn:group id="Group_1" categoryValueRef="CategoryValue_1" />
   </bpmn:process>
   <bpmn:category id="Category_1">

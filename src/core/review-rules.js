@@ -40,6 +40,7 @@ const REVIEW_RULE_GROUPS = (() => {
         return value;
     };
     return freeze([
+        { id: 'labels', title: 'Labels & documentation' },
         { id: 'other', title: 'Other' }
     ]);
 })();
@@ -54,6 +55,26 @@ const REVIEW_RULES = (() => {
         return value;
     };
     return freeze([
+        { id: 'labels.name', group: 'labels', analyzer: 'xml', title: 'Names', defaultLevel: 'minor',
+            reason: 'Label text: shown to people, not evaluated by the engine',
+            match: { ownerType: [...BPMN_ACTIVITY_TYPES, ...BPMN_EVENT_TYPES, ...BPMN_GATEWAY_TYPES,
+                'bpmn:sequenceFlow', 'bpmn:participant', 'bpmn:lane'], field: ['name'], literal: true } },
+        { id: 'labels.documentation', group: 'labels', analyzer: 'xml', title: 'Documentation', defaultLevel: 'minor',
+            reason: 'Documentation: shown to people, not evaluated by the engine',
+            match: { ownerType: ['bpmn:documentation'], unless: { elementType: ['bpmn:userTask'], dialect: 'c7' } } },
+        { id: 'labels.artifact', group: 'labels', analyzer: 'xml', title: 'Text annotations and groups',
+            defaultLevel: 'minor', reason: 'Text annotation or group: drawn for people, not executed',
+            match: { elementType: ['bpmn:textAnnotation', 'bpmn:group'] } },
+        { id: 'labels.annotation-link', group: 'labels', analyzer: 'xml', title: 'Text annotation links',
+            defaultLevel: 'minor', reason: 'Links a text annotation: drawn for people, not executed',
+            match: { elementType: ['bpmn:association'], context: { annotationLink: [true] } } },
+        { id: 'labels.definition-name', group: 'labels', analyzer: 'xml', title: 'Error and escalation names',
+            defaultLevel: 'minor', reason: 'Display name only: the engine matches the code, not the name',
+            match: { ownerType: ['bpmn:error', 'bpmn:escalation'], field: ['name'] } },
+        { id: 'labels.dmn-text', group: 'labels', analyzer: 'xml', title: 'DMN labels and descriptions',
+            defaultLevel: 'minor', reason: 'Label or description: shown to people, not evaluated by the engine',
+            match: [{ ownerType: ['decision'], field: ['name'] }, { ownerType: ['input', 'output'], field: ['label'] },
+                { ownerType: ['description', 'annotationEntry'] }] },
         { id: OTHER_CHANGE_RULE_ID, group: 'other', analyzer: 'xml', title: 'Other change',
             defaultLevel: 'normal', reason: 'Other change' }
     ]);
