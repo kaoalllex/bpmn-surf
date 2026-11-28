@@ -7,7 +7,7 @@ const {
 } = require('./support/boot-differ');
 
 // FEAT-0040: the level of a change decides how the canvas and the properties panel paint it.
-const MINOR = 'rgb(204, 204, 238)';
+const MINOR = 'rgb(180, 180, 209)';
 const CHANGED = 'rgb(136, 136, 255)';
 const CHANGED_STROKE = 'rgb(0, 0, 170)';
 const ADDED = 'rgb(136, 255, 136)';

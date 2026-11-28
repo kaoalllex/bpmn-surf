@@ -305,7 +305,7 @@ for (const scheme of SCHEMES) {
             wireDiagnostics(page);
             const expected = await expectedFor(page, scheme);
             if (scheme === 'default') {
-                expect(expected.minorFill).toBe('rgb(204, 204, 238)');
+                expect(expected.minorFill).toBe('rgb(180, 180, 209)');
             }
             await bootBpmnDiffer(page, {
                 fixtures: { xmlByRef: { 'base-sha': BASE_BPMN, 'mr-sha': CHANGED_TASK_NAME_BPMN } }

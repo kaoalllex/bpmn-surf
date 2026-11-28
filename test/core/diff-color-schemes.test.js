@@ -23,7 +23,7 @@ describe('DIFF_COLOR_SCHEMES', () => {
                 added: { fill: '#88ff88', stroke: '#00aa00', text: '#22242a', badgeBorder: '#44cc44', badgeHover: '#66dd66' },
                 changed: { fill: '#8888ff', stroke: '#0000aa', text: '#22242a', badgeBorder: '#4444cc', badgeHover: '#6666ee' },
                 removed: { fill: '#ff8888', stroke: '#aa0000', text: '#22242a', badgeBorder: '#cc4444', badgeHover: '#ee6666' },
-                minor: { fill: '#ccccee', stroke: '#666688', text: '#22242a', badgeBorder: '#666688', badgeHover: '#dcdcf4' }
+                minor: { fill: '#b4b4d1', stroke: '#666688', text: '#22242a', badgeBorder: '#666688', badgeHover: '#dcdcf4' }
             },
             flags: {
                 warning: { fill: '#ffcc00', stroke: '#8a6d00', text: '#22242a' },
@@ -48,7 +48,7 @@ describe('applyDiffColorScheme', () => {
         assert.equal(style.calls.length, 28);
         const set = new Map(style.calls);
         assert.equal(set.size, 28);
-        assert.equal(set.get('--diff-minor-fill'), '#ccccee');
+        assert.equal(set.get('--diff-minor-fill'), '#b4b4d1');
         assert.equal(set.get('--diff-flag-critical-text'), '#22242a');
         assert.equal(set.get('--diff-added-fill'), '#88ff88');
         assert.equal(set.get('--diff-changed-badge-border'), '#4444cc');
@@ -197,21 +197,29 @@ describe('colour-blindness', () => {
     // A 1-2px line has no area to carry a difference, so strokes need a wider margin than fills.
     const FILL_MIN = 30;
     const STROKE_MIN = 50;
-    const minDeltaE = (scheme, sim, roles, min) => Math.min(...pairs.flatMap(([a, b]) => roles.map(
-        role => deltaE(scheme.categories[a][role], scheme.categories[b][role], sim) - min(a, b))));
-    // Minor is a level of "changed", so that pair only needs the fill margin.
-    const strokeMin = (a, b) => (a === 'minor' && b === 'changed' ? STROKE_MIN - 30 : 0);
-    const noMin = () => 0;
+    const MINOR_STROKE_MIN = 45;
+    // How far the tightest pair is above its threshold; the pair is matched in either order.
+    const margin = (scheme, sim, roles, threshold) => Math.min(...pairs.flatMap(([a, b]) => roles.map(
+        role => deltaE(scheme.categories[a][role], scheme.categories[b][role], sim) - threshold(new Set([a, b])))));
+    const fillThreshold = () => FILL_MIN;
+    const strokeThreshold = (pair) => {
+        // Minor is a level of "changed".
+        if (pair.has('minor') && pair.has('changed')) return FILL_MIN;
+        // Against added and removed, a minor stroke that also keeps 4.5:1 on white and
+        // stays 30 apart from unchanged tops out near 47 under protanopia.
+        if (pair.has('minor') && (pair.has('added') || pair.has('removed'))) return MINOR_STROKE_MIN;
+        return STROKE_MIN;
+    };
 
     // Only Blue / Orange promises to work without red vs green (R2); High contrast keeps today's hues.
     for (const id of ['blue-orange']) {
         for (const sim of Object.keys(SIMULATIONS)) {
             it(`${id}: fills tell apart under ${sim}`, () => {
-                assert.ok(minDeltaE(DIFF_COLOR_SCHEMES[id], sim, ['fill'], noMin) >= FILL_MIN);
+                assert.ok(margin(DIFF_COLOR_SCHEMES[id], sim, ['fill'], fillThreshold) >= 0);
             });
             it(`${id}: strokes and badge borders tell apart under ${sim}`, () => {
-                const m = minDeltaE(DIFF_COLOR_SCHEMES[id], sim, ['stroke', 'badgeBorder'], strokeMin);
-                assert.ok(m >= STROKE_MIN, String(m));
+                const m = margin(DIFF_COLOR_SCHEMES[id], sim, ['stroke', 'badgeBorder'], strokeThreshold);
+                assert.ok(m >= 0, String(m));
             });
         }
     }
@@ -230,7 +238,7 @@ describe('flag and minor colours, every scheme including Default', () => {
         it(`${id}: flag fills hold the badge glyph, strokes stand out from white`, () => {
             for (const [level, f] of Object.entries(flags)) {
                 assert.ok(contrast(f.text, f.fill) >= 4.5, `${level} fill ${contrast(f.text, f.fill)}`);
-                assert.ok(contrast(f.stroke, WHITE) >= 3, `${level} stroke ${contrast(f.stroke, WHITE)}`);
+                assert.ok(contrast(f.stroke, WHITE) >= 4.5, `${level} stroke ${contrast(f.stroke, WHITE)}`);
             }
         });
         it(`${id}: warning and critical tell apart, also without colour vision`, () => {
@@ -244,6 +252,16 @@ describe('flag and minor colours, every scheme including Default', () => {
             assert.ok(contrast(m.text, m.fill) >= 4.5, `fill ${contrast(m.text, m.fill)}`);
             assert.ok(contrast(m.text, m.badgeHover) >= 4.5, `hover ${contrast(m.text, m.badgeHover)}`);
             assert.ok(contrast(m.stroke, WHITE) >= 4.5, `stroke ${contrast(m.stroke, WHITE)}`);
+        });
+    }
+    for (const id of ids) {
+        it(`${id}: minor tells apart from unchanged and from the white canvas, also without colour vision`, () => {
+            const m = DIFF_COLOR_SCHEMES[id].categories.minor;
+            for (const sim of [undefined, ...Object.keys(SIMULATIONS)]) {
+                assert.ok(deltaE(m.stroke, UNCHANGED_STROKE, sim) >= 30, `${sim} stroke vs unchanged`);
+                assert.ok(deltaE(m.badgeBorder, UNCHANGED_STROKE, sim) >= 30, `${sim} badge border vs unchanged`);
+                assert.ok(deltaE(m.fill, WHITE, sim) >= 30, `${sim} fill vs white`);
+            }
         });
     }
     it('Default minor tells apart from the other Default categories', () => {

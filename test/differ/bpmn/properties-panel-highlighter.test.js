@@ -448,7 +448,7 @@ describe('PropertiesPanelHighlighter.highlightDiffPropGroups when the panel re-r
 });
 
 describe('PropertiesPanelHighlighter.highlightDiffPropGroups by level (FEAT-0040)', () => {
-    const MINOR_COLOR = '#ccccee';
+    const MINOR_COLOR = '#b4b4d1';
 
     async function paint(groupLevels, groups = ['General']) {
         const scope = createPanelScope();

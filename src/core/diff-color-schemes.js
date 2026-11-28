@@ -33,7 +33,7 @@ const DIFF_COLOR_SCHEMES = (() => {
                 added: { fill: '#88ff88', stroke: '#00aa00', text: '#22242a', badgeBorder: '#44cc44', badgeHover: '#66dd66' },
                 changed: { fill: '#8888ff', stroke: '#0000aa', text: '#22242a', badgeBorder: '#4444cc', badgeHover: '#6666ee' },
                 removed: { fill: '#ff8888', stroke: '#aa0000', text: '#22242a', badgeBorder: '#cc4444', badgeHover: '#ee6666' },
-                minor: { fill: '#ccccee', stroke: '#666688', text: '#22242a', badgeBorder: '#666688', badgeHover: '#dcdcf4' }
+                minor: { fill: '#b4b4d1', stroke: '#666688', text: '#22242a', badgeBorder: '#666688', badgeHover: '#dcdcf4' }
             },
             flags: {
                 warning: { fill: '#ffcc00', stroke: '#8a6d00', text: '#22242a' },
@@ -48,7 +48,7 @@ const DIFF_COLOR_SCHEMES = (() => {
                 added: { fill: '#a8d8ff', stroke: '#0060b0', text: '#22242a', badgeBorder: '#0060b0', badgeHover: '#c4e4ff' },
                 changed: { fill: '#a47cf8', stroke: '#4000f0', text: '#22242a', badgeBorder: '#4000f0', badgeHover: '#b898fa' },
                 removed: { fill: '#ffb366', stroke: '#a04000', text: '#22242a', badgeBorder: '#a04000', badgeHover: '#ffc88f' },
-                minor: { fill: '#c8c8b8', stroke: '#581830', text: '#22242a', badgeBorder: '#581830', badgeHover: '#d8d8cc' }
+                minor: { fill: '#acac9e', stroke: '#8c6874', text: '#22242a', badgeBorder: '#8c6874', badgeHover: '#d8d8cc' }
             },
             flags: {
                 warning: { fill: '#ffcc00', stroke: '#8a6d00', text: '#22242a' },
@@ -62,7 +62,7 @@ const DIFF_COLOR_SCHEMES = (() => {
                 added: { fill: '#00c000', stroke: '#006400', text: '#22242a', badgeBorder: '#006400', badgeHover: '#33cc33' },
                 changed: { fill: '#7884fc', stroke: '#00008b', text: '#22242a', badgeBorder: '#00008b', badgeHover: '#8c96ff' },
                 removed: { fill: '#fc807c', stroke: '#8b0000', text: '#22242a', badgeBorder: '#8b0000', badgeHover: '#ff9a96' },
-                minor: { fill: '#bbbbcc', stroke: '#585880', text: '#22242a', badgeBorder: '#585880', badgeHover: '#ccccdd' }
+                minor: { fill: '#acacbc', stroke: '#585880', text: '#22242a', badgeBorder: '#585880', badgeHover: '#ccccdd' }
             },
             flags: {
                 warning: { fill: '#ffcc00', stroke: '#8a6d00', text: '#22242a' },

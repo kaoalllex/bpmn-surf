@@ -36,7 +36,7 @@ test('the coloured download carries the minor fill of a renamed shape', async ({
     wireDiagnostics(page);
     await bootBpmnDiffer(page, { params: editParams(), fixtures });
     await expect(element(page, 'Task_1')).toHaveClass(/edit-diff-minor/);
-    expect(diOf(await downloadedXml(page), 'Task_1')).toContain('color:background-color="#ccccee"');
+    expect(diOf(await downloadedXml(page), 'Task_1')).toContain('color:background-color="#b4b4d1"');
 });
 
 test('a hidden change is not coloured in the download', async ({ page }) => {
