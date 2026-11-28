@@ -165,7 +165,9 @@ class BpmnXmlComparator {
         ['camunda:out/sourceExpression', 'Out mappings'],
 
         ['camunda:inputParameter', 'Inputs'],
+        ['camunda:inputParameter/name', 'Inputs'],
         ['camunda:outputParameter', 'Outputs'],
+        ['camunda:outputParameter/name', 'Outputs'],
 
         ['bpmn:escalationEventDefinition', 'Escalation'],
         ['bpmn:escalationEventDefinition/camunda:escalationCodeVariable', 'Escalation'],

@@ -1239,3 +1239,10 @@ describe('BpmnXmlComparator element moved to another parent', () => {
         assert.ok(!Array.from(result.changedShapeIds).includes('ServiceTask_1'));
     });
 });
+
+describe('BpmnXmlComparator property groups: a renamed parameter', () => {
+    it('maps a renamed input parameter to Inputs', () => {
+        const result = compare(variant('name="messageTemplate"', 'name="tpl"'), base);
+        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { SendTask_1: ['Inputs'] });
+    });
+});
