@@ -308,3 +308,102 @@ describe('DmnXmlComparator more than one decision', () => {
         assert.equal(compare(other, base).changedRuleIdToDiffsMap.size, 0);
     });
 });
+
+describe('DmnXmlComparator typed changes', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+
+    const changesOf = (result, id) => result.changes.filter(c => c.elementId === id);
+    const plain = value => JSON.parse(JSON.stringify(value));
+    // the record has every listed property with exactly that value
+    function assertHas(change, expected) {
+        assert.ok(change, 'a change was expected');
+        assert.deepEqual(plain(Object.fromEntries(Object.keys(expected).map(k => [k, change[k]]))), expected);
+    }
+    const sole = (result, id, predicate = () => true) => {
+        const found = changesOf(result, id).filter(predicate);
+        assert.equal(found.length, 1, JSON.stringify(found));
+        return found[0];
+    };
+
+    it('records a hit policy change', () => {
+        const result = compare(variant('hitPolicy="FIRST"', 'hitPolicy="COLLECT"'), base);
+        assertHas(sole(result, 'DecisionTable_1'), {
+            elementType: 'decisionTable', ownerType: 'decisionTable', field: 'hitPolicy', op: 'changed',
+            mine: 'COLLECT', other: 'FIRST', context: { hitPolicy: ['COLLECT', 'FIRST'] }
+        });
+        const aggregated = compare(variant('hitPolicy="FIRST"', 'hitPolicy="FIRST" aggregation="SUM"'), base);
+        assertHas(sole(aggregated, 'DecisionTable_1'), { field: 'aggregation', op: 'added', mine: 'SUM', other: null });
+    });
+
+    it('records a rule reorder as one table change', () => {
+        const rules = base.match(/ *<rule id="Rule_1">[\s\S]*?<\/rule>\n/)[0];
+        const rule2 = base.match(/ *<rule id="Rule_2">[\s\S]*?<\/rule>\n/)[0];
+        const swapped = base.replace(rules + rule2, rule2 + rules);
+        assert.notEqual(swapped, base);
+        const result = compare(swapped, base);
+        assertHas(sole(result, 'DecisionTable_1'),
+            { field: 'ruleOrder', op: 'reordered', mine: 'Rule_2, Rule_1', other: 'Rule_1, Rule_2' });
+        assert.equal(result.changes.length, 1);
+    });
+
+    it('records the decision name', () => {
+        assertHas(sole(compare(changedHeader, base), 'Decision_1'),
+            { elementType: 'decision', ownerType: 'decision', field: 'name', op: 'changed', mine: 'Rebate', other: 'Discount' });
+    });
+
+    it('records column fields', () => {
+        const label = compare(variant('label="Amount"', 'label="Total"'), base);
+        assertHas(sole(label, 'Input_1'), { elementType: 'input', ownerType: 'input', field: 'label', mine: 'Total' });
+
+        assertHas(sole(compare(changedInput, base), 'Input_1'),
+            { ownerType: 'inputExpression', field: 'text', mine: 'total', other: 'amount' });
+
+        const named = compare(variant('name="discount" typeRef', 'name="rebate" typeRef'), base);
+        assertHas(sole(named, 'Output_1'), { ownerType: 'output', field: 'name' });
+        assert.deepEqual(Array.from(named.changedOutputIds), ['Output_1']);
+        assert.deepEqual(Array.from(named.changedOutputIds).length, named.changedOutputLabels.length);
+    });
+
+    it('records rule cells', () => {
+        const noDescription = compare(variant('<description>small order</description>', ''), base);
+        assertHas(sole(noDescription, 'Rule_1'),
+            { ownerType: 'description', field: 'text', op: 'removed', mine: null, other: 'small order' });
+
+        const entry = compare(changedRule, base);
+        assertHas(sole(entry, 'Rule_1'), { ownerType: 'inputEntry', field: 'text', key: 'UnaryTests_1' });
+
+        const annotated = compare(variant('</outputEntry>\n      </rule>\n      <rule id="Rule_2">',
+            '</outputEntry><annotationEntry><text>note</text></annotationEntry>\n      </rule>\n      <rule id="Rule_2">'), base);
+        assertHas(sole(annotated, 'Rule_1'), { ownerType: 'annotationEntry', field: 'text', op: 'added', mine: 'note' });
+    });
+
+    it('records added rules and columns', () => {
+        assertHas(sole(compare(addedRule, base), 'Rule_3', c => c.field === null), { op: 'added', ownerType: 'rule' });
+        const result = compare(fixture('added-input-column.dmn'), base);
+        assertHas(sole(result, 'Input_2'), { elementType: 'input', op: 'added', field: null });
+    });
+
+    it('lists every id the result lists', () => {
+        const dir = path.join(__dirname, '../../fixtures');
+        const docs = fs.readdirSync(dir).filter(f => f.endsWith('.dmn')).map(f => fs.readFileSync(path.join(dir, f), 'utf8'));
+        docs.push(fs.readFileSync(path.join(__dirname, '../../e2e/fixtures/c8-payment-risk.dmn'), 'utf8'));
+        for (const mine of docs) {
+            for (const other of docs) {
+                const result = compare(mine, other);
+                const has = id => result.changes.some(c => c.elementId === id);
+                const ids = [...result.missingInputIds, ...result.changedInputIds, ...result.changedOutputIds,
+                    ...result.missingOutputIds, ...result.missingRuleIds, ...result.changedRuleIdToDiffsMap.keys()];
+                assert.deepEqual(ids.filter(id => !has(id)).length, 0);
+                assert.equal(result.changedOutputIds.length, result.changedOutputLabels.length);
+                assert.equal(result.missingOutputIds.length, result.missingOutputLabels.length);
+                if (result.headerDiffSelectors.length > 0) {
+                    assert.ok(result.changes.some(c => ['decision', 'decisionTable'].includes(c.elementType)));
+                }
+                const listed = new Set(ids);
+                result.changes.filter(c => !['decision', 'decisionTable'].includes(c.elementType))
+                    .forEach(c => assert.ok(listed.has(c.elementId), c.elementId));
+            }
+        }
+    });
+});

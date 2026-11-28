@@ -1,0 +1,214 @@
+{
+ "c8-payment-risk.dmn <- c8-payment-risk.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "base.dmn <- added-rule.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "added-rule.dmn <- base.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [
+   "Rule_3"
+  ],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "base.dmn <- dmn-cell-changed.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "dmn-cell-changed.dmn <- base.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "base.dmn <- changed-header.dmn": {
+  "headerDiffSelectors": [
+   "div.decision-table-name",
+   "span.hit-policy-value"
+  ],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "changed-header.dmn <- base.dmn": {
+  "headerDiffSelectors": [
+   "div.decision-table-name",
+   "span.hit-policy-value"
+  ],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "base.dmn <- changed-input.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [
+   "Input_1"
+  ],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "changed-input.dmn <- base.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [
+   "Input_1"
+  ],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "base.dmn <- changed-output-label.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [
+   "Discount"
+  ],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "changed-output-label.dmn <- base.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [
+   "Rebate"
+  ],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "base.dmn <- added-input-column.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "added-input-column.dmn <- base.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [
+   "Input_2"
+  ],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "base.dmn <- added-output-column.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "added-output-column.dmn <- base.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [
+   "Status"
+  ],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "base.dmn <- changed-rule.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "changed-rule.dmn <- base.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ },
+ "two-decisions.dmn <- two-decisions-changed.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": [
+   "Decision_B"
+  ]
+ },
+ "two-decisions-changed.dmn <- two-decisions.dmn": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": {},
+  "changedOtherDecisionIds": []
+ }
+}

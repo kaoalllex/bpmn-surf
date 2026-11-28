@@ -11,14 +11,16 @@ class DmnXmlComparator {
         const otherDecisionNode = this.#counterpartDecision(myDecisionNode, myDoc, otherDoc);
         const otherDecisionTableNode = otherDecisionNode?.getElementsByTagName('decisionTable')[0] ?? null;
 
+        const changes = [];
         return {
             ...(otherDecisionNode
-                ? this.#compareHeader(myDecisionNode, myDecisionTableNode, otherDecisionNode, otherDecisionTableNode)
+                ? this.#compareHeader(myDecisionNode, myDecisionTableNode, otherDecisionNode, otherDecisionTableNode, changes)
                 : { headerDiffSelectors: [] }),
-            ...this.#compareInputs(myDecisionTableNode, otherDecisionTableNode),
-            ...this.#compareOutputs(myDecisionTableNode, otherDecisionTableNode),
-            ...this.#compareRules(myDecisionTableNode, otherDecisionTableNode),
-            changedOtherDecisionIds: this.#changedOtherDecisionIds(myDoc, otherDoc, myDecisionNode, otherDecisionNode)
+            ...this.#compareInputs(myDecisionTableNode, otherDecisionTableNode, changes),
+            ...this.#compareOutputs(myDecisionTableNode, otherDecisionTableNode, changes),
+            ...this.#compareRules(myDecisionTableNode, otherDecisionTableNode, changes),
+            changedOtherDecisionIds: this.#changedOtherDecisionIds(myDoc, otherDoc, myDecisionNode, otherDecisionNode),
+            changes
         };
     }
 
@@ -49,22 +51,106 @@ class DmnXmlComparator {
             .filter(id => !mine.has(id) || !others.has(id) || markupOf(mine.get(id)) !== markupOf(others.get(id)));
     }
 
-    #compareHeader(myDecisionNode, myDecisionTableNode, otherDecisionNode, otherDecisionTableNode) {
+    #compareHeader(myDecisionNode, myDecisionTableNode, otherDecisionNode, otherDecisionTableNode, changes) {
         const headerDiffSelectors = []; // will contains html-elem class name
+        const record = (elementId, node, field, mine, other, op, context) => changes.push({
+            elementId, elementType: node.localName, ownerType: node.localName, field, key: null, group: null,
+            op: op ?? (mine === null ? 'removed' : other === null ? 'added' : 'changed'), mine, other,
+            ...(context && { context })
+        });
         if (myDecisionNode.getAttribute('name') !== otherDecisionNode.getAttribute('name')) {
             headerDiffSelectors.push("div.decision-table-name");
+            record(myDecisionNode.getAttribute('id'), myDecisionNode, 'name',
+                myDecisionNode.getAttribute('name'), otherDecisionNode.getAttribute('name'));
         }
         const ruleIds = table => Array.from(table.getElementsByTagName('rule'), rule => rule.getAttribute('id'));
+        const tableId = this.#tableId(myDecisionNode, myDecisionTableNode);
+        const hitPolicy = [myDecisionTableNode.getAttribute('hitPolicy'), otherDecisionTableNode.getAttribute('hitPolicy')];
+        const tableFields = [['hitPolicy', hitPolicy],
+            ['aggregation', [myDecisionTableNode.getAttribute('aggregation'), otherDecisionTableNode.getAttribute('aggregation')]]];
         // dmn-js shows the hit policy and the aggregation in that one cell, and a rule reorder is a change of the table
-        if (myDecisionTableNode.getAttribute('hitPolicy') !== otherDecisionTableNode.getAttribute('hitPolicy')
-            || myDecisionTableNode.getAttribute('aggregation') !== otherDecisionTableNode.getAttribute('aggregation')
-            || isRelativeOrderChanged(ruleIds(myDecisionTableNode), ruleIds(otherDecisionTableNode))) {
+        let tableChanged = false;
+        for (const [field, [mine, other]] of tableFields) {
+            if (mine !== other) {
+                tableChanged = true;
+                record(tableId, myDecisionTableNode, field, mine, other, undefined, { hitPolicy });
+            }
+        }
+        const myRuleIds = ruleIds(myDecisionTableNode);
+        const otherRuleIds = ruleIds(otherDecisionTableNode);
+        if (isRelativeOrderChanged(myRuleIds, otherRuleIds)) {
+            tableChanged = true;
+            record(tableId, myDecisionTableNode, 'ruleOrder', myRuleIds.join(', '), otherRuleIds.join(', '),
+                'reordered', { hitPolicy });
+        }
+        if (tableChanged) {
             headerDiffSelectors.push("span.hit-policy-value");
         }
         return { headerDiffSelectors };
     }
 
-    #compareInputs(myDecisionTableNode, otherTable) {
+    // A table without an id is addressed through its decision
+    #tableId(decisionNode, tableNode) {
+        return tableNode.getAttribute('id') || `${decisionNode.getAttribute('id')}/decisionTable`;
+    }
+
+    // Typed changes between two nodes of one column or entry: attributes except the id, the direct
+    // text, then the child elements by tag. A node only one side has is recorded whole.
+    #nodeChanges(elementId, elementType, myNode, otherNode, key = null) {
+        const node = myNode ?? otherNode;
+        const changes = [];
+        const push = (field, mine, other, evidence) => changes.push({
+            elementId, elementType, ownerType: node.localName, field, key, group: null,
+            op: mine === null && other === null ? (myNode ? 'added' : 'removed')
+                : mine === null ? 'removed' : other === null ? 'added' : 'changed',
+            mine, other, ...(evidence && { evidence })
+        });
+        const attributeNames = new Set([myNode, otherNode].flatMap(n => Array.from(n?.attributes ?? [], a => a.name)));
+        attributeNames.delete('id');
+        for (const name of attributeNames) {
+            const mine = myNode?.getAttribute(name) ?? null;
+            const other = otherNode?.getAttribute(name) ?? null;
+            if (mine !== other) {
+                push(name, mine, other);
+            }
+        }
+        // dmn:text elements are the value of the node holding them
+        const textOf = n => {
+            const holder = Array.from(n?.children ?? []).find(c => c.localName === 'text') ?? n;
+            const text = Array.from(holder?.childNodes ?? []).filter(c => c.nodeType === Node.TEXT_NODE)
+                .map(c => c.nodeValue).join('');
+            return text.trim() === '' ? null : text;
+        };
+        if (textOf(myNode) !== textOf(otherNode)) {
+            push('text', textOf(myNode), textOf(otherNode));
+        }
+        const childrenOf = (n, tag) => Array.from(n?.children ?? []).filter(c => c.localName === tag);
+        const tags = new Set([myNode, otherNode].flatMap(n => Array.from(n?.children ?? [], c => c.localName)));
+        tags.delete('text');
+        for (const tag of tags) {
+            const mine = childrenOf(myNode, tag);
+            const other = childrenOf(otherNode, tag);
+            for (let i = 0; i < Math.max(mine.length, other.length); i++) {
+                changes.push(...this.#nodeChanges(elementId, elementType, mine[i] ?? null, other[i] ?? null, key));
+            }
+        }
+        if (changes.length === 0 && (!myNode || !otherNode)) {
+            push(null, null, null, markupOf(node));
+        }
+        return changes;
+    }
+
+    // Same decisions as the checks around it; an id-only or whitespace-only difference still names itself
+    #recordNodeChanges(changes, elementId, elementType, myNode, otherNode, key = null) {
+        const found = this.#nodeChanges(elementId, elementType, myNode, otherNode, key);
+        if (found.length === 0) {
+            found.push({ elementId, elementType, ownerType: (myNode ?? otherNode).localName, field: null, key,
+                group: null, op: 'changed', mine: null, other: null, evidence: 'formatting' });
+        }
+        changes.push(...found);
+    }
+
+    #compareInputs(myDecisionTableNode, otherTable, changes) {
         const missingInputIds = [];
         const changedInputIds = [];
         const myInputNodes = myDecisionTableNode.getElementsByTagName('input');
@@ -74,19 +160,24 @@ class DmnXmlComparator {
 
             if (!otherInputNode) {
                 missingInputIds.push(id);
+                changes.push({ elementId: id, elementType: 'input', ownerType: 'input', field: null, key: null, group: null,
+                    op: 'added', mine: null, other: null });
             }
             else {
                 if (markupOf(myInputNode) !== markupOf(otherInputNode)) {
                     changedInputIds.push(id);
+                    this.#recordNodeChanges(changes, id, 'input', myInputNode, otherInputNode);
                 }
             }
         }
         return { missingInputIds, changedInputIds };
     }
 
-    #compareOutputs(myDecisionTableNode, otherTable) {
+    #compareOutputs(myDecisionTableNode, otherTable, changes) {
         const missingOutputLabels = [];
         const changedOutputLabels = [];
+        const missingOutputIds = [];
+        const changedOutputIds = [];
         const myOutputNodes = myDecisionTableNode.getElementsByTagName('output');
         for (const myOutputNode of myOutputNodes) {
             const id = myOutputNode.getAttribute('id');
@@ -95,17 +186,22 @@ class DmnXmlComparator {
 
             if (!otherOutputNode) {
                 missingOutputLabels.push(label);
+                missingOutputIds.push(id);
+                changes.push({ elementId: id, elementType: 'output', ownerType: 'output', field: null, key: null, group: null,
+                    op: 'added', mine: null, other: null });
             }
             else {
                 if (markupOf(myOutputNode) !== markupOf(otherOutputNode)) {
                     changedOutputLabels.push(label);
+                    changedOutputIds.push(id);
+                    this.#recordNodeChanges(changes, id, 'output', myOutputNode, otherOutputNode);
                 }
             }
         }
-        return { missingOutputLabels, changedOutputLabels };
+        return { missingOutputLabels, changedOutputLabels, missingOutputIds, changedOutputIds };
     }
 
-    #compareRules(myDecisionTableNode, otherTable) {
+    #compareRules(myDecisionTableNode, otherTable, changes) {
         const missingRuleIds = [];
         const changedRuleIdToDiffsMap = new Map();
         const myRuleNodes = myDecisionTableNode.getElementsByTagName('rule');
@@ -116,9 +212,11 @@ class DmnXmlComparator {
 
             if (!otherRuleNode) {
                 missingRuleIds.push(id);
+                changes.push({ elementId: id, elementType: 'rule', ownerType: 'rule', field: null, key: null,
+                    group: null, op: 'added', mine: null, other: null });
             }
             else {
-                const diffs = this.#compareRuleNodes(myRuleNode, otherRuleNode);
+                const diffs = this.#compareRuleNodes(myRuleNode, otherRuleNode, changes);
                 if (diffs) {
                     // console.debug(`rule nodes with id '${id}' have diffs: `, diffs);
                     changedRuleIdToDiffsMap.set(id, diffs);
@@ -128,11 +226,15 @@ class DmnXmlComparator {
         return { missingRuleIds, changedRuleIdToDiffsMap };
     }
 
-    #compareRuleNodes(ruleNodeA, ruleNodeB) {
+    #compareRuleNodes(ruleNodeA, ruleNodeB, changes) {
         const diffs = [];
+        const ruleId = ruleNodeA.getAttribute('id');
+        const childOf = (rule, tag) => Array.from(rule.children).find(child => child.tagName === tag) ?? null;
 
         if (this.#descriptionOf(ruleNodeA) !== this.#descriptionOf(ruleNodeB)) {
             diffs.push('description');
+            const [mine, other] = [ruleNodeA, ruleNodeB].map(rule => childOf(rule, 'description'));
+            this.#recordNodeChanges(changes, ruleId, 'rule', mine, other, 'description');
         }
         for (const entryA of ruleNodeA.children) {
             if (entryA.tagName !== 'inputEntry' && entryA.tagName !== 'outputEntry') {
@@ -141,6 +243,7 @@ class DmnXmlComparator {
             const entryB = this.#counterpartEntry(entryA, ruleNodeB);
             if (entryB && this.#entryMarkup(entryA) !== this.#entryMarkup(entryB)) {
                 diffs.push(entryA.getAttribute('id'));
+                this.#recordNodeChanges(changes, ruleId, 'rule', entryA, entryB, entryA.getAttribute('id'));
             }
         }
         const annotations = rule => Array.from(rule.children)
@@ -149,6 +252,11 @@ class DmnXmlComparator {
             .join('');
         if (annotations(ruleNodeA) !== annotations(ruleNodeB)) {
             diffs.push('annotationEntry');
+            const [mine, other] = [ruleNodeA, ruleNodeB].map(rule =>
+                Array.from(rule.children).filter(child => child.tagName === 'annotationEntry'));
+            for (let i = 0; i < Math.max(mine.length, other.length); i++) {
+                this.#recordNodeChanges(changes, ruleId, 'rule', mine[i] ?? null, other[i] ?? null, 'annotationEntry');
+            }
         }
 
         return diffs.length > 0 ? diffs : null;
