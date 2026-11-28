@@ -610,6 +610,28 @@
     font-weight: bold;
     vertical-align: middle;
 }
+.changes-table-level {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 3px;
+    font-weight: bold;
+}
+.changes-table-level-minor {
+    background-color: var(--diff-minor-fill);
+    color: var(--diff-minor-text);
+}
+.changes-table-level-warning {
+    background-color: var(--diff-flag-warning-fill);
+    color: var(--diff-flag-warning-text);
+}
+.changes-table-level-critical {
+    background-color: var(--diff-flag-critical-fill);
+    color: var(--diff-flag-critical-text);
+}
+.changes-table-reason {
+    margin-top: 2px;
+    font-size: 0.9em;
+}
 .changes-table-type {
     margin-left: 6px;
     font-size: 20px;

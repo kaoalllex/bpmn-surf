@@ -402,7 +402,8 @@ class BpmnDiffer {
             onUndo: () => this.#bpmnJS.get('commandStack').undo(),
             onRedo: () => this.#bpmnJS.get('commandStack').redo(),
             onToggleEditColoring: () => this.#editSession.setColoringEnabled(
-                !this.#editSession.coloringEnabled)
+                !this.#editSession.coloringEnabled),
+            onToggleHideMinor: () => this.#reshowCurrentSide()
         });
         // Back navigation (FEAT-0023): default back to where we came from, plus a
         // picker of any diagram that calls this one (reverse blob-search, lazy).
@@ -545,6 +546,18 @@ class BpmnDiffer {
                 // File is absent in the target version (new file in this MR)
                 this.#showAbsentSide(true);
             }
+        }
+    }
+
+    // Repaints the side on screen (the import clears the old colouring); a side with
+    // no diagram has nothing to repaint.
+    #reshowCurrentSide() {
+        if (this.#branchIndicator.isTargetBranchShown()) {
+            if (this.#versions.branchXml) {
+                this.#showBranch();
+            }
+        } else if (this.#versions.mrXml) {
+            this.#showMr();
         }
     }
 
@@ -777,12 +790,13 @@ class BpmnDiffer {
             this.#editSession.setMrDiff(diff, diffTypeForMissing, this.#review);
             return;
         }
-        this.#diffHighlighter.paintDiff(diff, diffTypeForMissing, this.#review);
+        const hideMinor = this.#view.hideMinor;
+        this.#diffHighlighter.paintDiff(diff, diffTypeForMissing, this.#review, { hideMinor });
 
         // FEAT-0031: edit mode renders no changes table (see BpmnDifferView#build),
         // but the canvas colouring above must still run — it is colour layer 3.
         if (this.#changesTableView) {
-            this.#changesTableView.fill(diff, diffTypeForMissing);
+            this.#changesTableView.fill(diff, diffTypeForMissing, this.#review, { hideMinor });
         }
 
         this.#diffHighlighter.applyIfEnabled();

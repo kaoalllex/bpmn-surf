@@ -75,3 +75,15 @@ describe('ChangesTableView.insideText', () => {
         assert.equal(ChangesTableView.insideText(3), '3 changes inside');
     });
 });
+
+describe('ChangesTableView.levelCounts', () => {
+    it('counts rows per level at their highest level', () => {
+        // an element with minor and normal changes is one entry, already at normal
+        const entries = [{ level: 'normal' }, { level: 'minor' }, { level: 'critical' }, { level: 'minor' }];
+        assert.deepEqual({ ...ChangesTableView.levelCounts(entries) }, { critical: 1, warning: 0, normal: 1, minor: 2 });
+    });
+
+    it('is all zero for no rows', () => {
+        assert.deepEqual({ ...ChangesTableView.levelCounts([]) }, { critical: 0, warning: 0, normal: 0, minor: 0 });
+    });
+});

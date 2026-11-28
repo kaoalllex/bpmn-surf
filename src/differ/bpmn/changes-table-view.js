@@ -27,10 +27,22 @@ class ChangesTableView {
         ['Compensate', 'compensation']
     ]);
 
+    static #LEVEL_LABELS = new Map([
+        ['critical', '⚠ Critical'],
+        ['warning', '⚠ Warning'],
+        ['normal', 'Normal'],
+        ['minor', 'Minor']
+    ]);
+
     #changedTextElement;
     #addedRemovedLabelElement;
     #addedRemovedTextElement;
     #table;
+    #levelCountsElement;
+    #hideMinorCountElement;
+    #flaggedFirstInput;
+    #review = null;
+    #hideMinor = false;
     #elementRegistry = null;
     #colors = null;
     #highlighter = null;
@@ -42,11 +54,25 @@ class ChangesTableView {
     #selectedRow = null;
     #selectedElem = null;
 
-    constructor(changedTextElement, addedRemovedLabelElement, addedRemovedTextElement, table) {
+    // footer: { levelCountsElement, hideMinorCountElement (text nodes), flaggedFirstInput (checkbox) }
+    constructor(changedTextElement, addedRemovedLabelElement, addedRemovedTextElement, table, footer) {
         this.#changedTextElement = changedTextElement;
         this.#addedRemovedLabelElement = addedRemovedLabelElement;
         this.#addedRemovedTextElement = addedRemovedTextElement;
         this.#table = table;
+        this.#levelCountsElement = footer.levelCountsElement;
+        this.#hideMinorCountElement = footer.hideMinorCountElement;
+        this.#flaggedFirstInput = footer.flaggedFirstInput;
+        this.#flaggedFirstInput.addEventListener('change', () => this.#render());
+    }
+
+    // Rows per level, an element counted once at its highest level (entry.level)
+    static levelCounts(entries) {
+        const counts = { critical: 0, warning: 0, normal: 0, minor: 0 };
+        for (const { level } of entries) {
+            counts[level]++;
+        }
+        return counts;
     }
 
     init(elementRegistry, highlighter, canvas, selection, eventBus, colors) {
@@ -60,7 +86,7 @@ class ChangesTableView {
         eventBus.on('root.set', () => this.#render());
     }
 
-    fill(diff, diffTypeForMissing) {
+    fill(diff, diffTypeForMissing, review, { hideMinor = false } = {}) {
         const changedElems = this.#getElemsForTable(
             [...diff.changedShapeIds, ...diff.changedRowIds, ...diff.changedProcessIds], DiffType.CHANGE);
         const missingElems = this.#getElemsForTable(
@@ -72,6 +98,8 @@ class ChangesTableView {
             this.#addedRemovedLabelElement.textContent = 'Removed:';
         }
         this.#diff = diff;
+        this.#review = review;
+        this.#hideMinor = hideMinor;
         this.#elems = [...changedElems, ...missingElems];
         this.#render();
     }
@@ -88,30 +116,20 @@ class ChangesTableView {
         }
 
         const shownRoot = this.#canvas.getRootElement();
-        const entries = new Map();
-        const entryOf = (elem) => {
-            if (!entries.has(elem.id)) {
-                entries.set(elem.id, { elem, diffType: null, inside: 0 });
-            }
-            return entries.get(elem.id);
-        };
-        for (const [elem, diffType] of this.#elems) {
-            const place = this.#placeOnPlane(elem, shownRoot);
-            if (!place) {
-                continue;
-            }
-            if (place.holder) {
-                entryOf(place.holder).inside++;
-            } else {
-                entryOf(elem).diffType = diffType;
-            }
-        }
+        const entries = this.#collect(shownRoot, this.#hideMinor);
         // The counters count the rows: a subprocess with changes inside is one
         // change of the plane, unless it was added or removed as a whole
         const changed = [...entries.values()]
             .filter(entry => entry.diffType === null || entry.diffType === DiffType.CHANGE).length;
         this.#changedTextElement.textContent = String(changed);
         this.#addedRemovedTextElement.textContent = String(entries.size - changed);
+        const counts = ChangesTableView.levelCounts(entries.values());
+        this.#levelCountsElement.textContent = [...ChangesTableView.#LEVEL_LABELS]
+            .filter(([level]) => counts[level] > 0)
+            .map(([level, label]) => `${label.replace('⚠ ', '')} ${counts[level]}`)
+            .join(' · ');
+        this.#hideMinorCountElement.textContent =
+            ` (${this.#collect(shownRoot, false).size - this.#collect(shownRoot, true).size})`;
         if (entries.size === 0) {
             return;
         }
@@ -123,6 +141,33 @@ class ChangesTableView {
         for (const entry of this.#sortEntries(this.#diff.processNode, [...entries.values()])) {
             this.#addRow(tbody, entry);
         }
+    }
+
+    // The rows of the plane: shown changes only, a change inside a collapsed subprocess
+    // joining the row of that subprocess, which takes the highest level inside
+    #collect(shownRoot, hideMinor) {
+        const entries = new Map();
+        for (const [elem, diffType] of this.#elems) {
+            const place = this.#placeOnPlane(elem, shownRoot);
+            if (!place || !this.#review.isShown(elem.id, hideMinor)) {
+                continue;
+            }
+            const row = place.holder ?? elem;
+            if (!entries.has(row.id)) {
+                entries.set(row.id, { elem: row, diffType: null, inside: 0, level: null });
+            }
+            const entry = entries.get(row.id);
+            if (place.holder) {
+                entry.inside++;
+            } else {
+                entry.diffType = diffType;
+            }
+            const level = this.#review.levelOf(elem.id);
+            if (entry.level === null || reviewLevelRank(level) > reviewLevelRank(entry.level)) {
+                entry.level = level;
+            }
+        }
+        return entries;
     }
 
     // Where elem shows on the given plane: { holder: null } when it lies on it,
@@ -152,6 +197,8 @@ class ChangesTableView {
         this.#diff = null;
         this.#elems = [];
         this.#changedTextElement.textContent = '';
+        this.#levelCountsElement.textContent = '';
+        this.#hideMinorCountElement.textContent = ' (0)';
         this.#addedRemovedLabelElement.textContent = '';
         this.#addedRemovedTextElement.textContent = '';
         this.#table.innerHTML = '';
@@ -216,16 +263,21 @@ class ChangesTableView {
         }
     }
 
-    // Document order of the element ids: the order in which elements were added to the
-    // schema, not the sequence of elements passing through it. Ids outside the
-    // document go last.
+    // The review order (flagged first, or the document order alone); ids the review does
+    // not know (it failed) keep their index in the shown document, which also breaks ties.
     #sortEntries(rootBpmnNode, entries) {
         const idToIndexMap = new Map();
         Array.from(rootBpmnNode.ownerDocument.querySelectorAll('[id]'))
             .forEach((node, index) => idToIndexMap.set(node.getAttribute('id'), index));
 
         const indexOf = (entry) => idToIndexMap.get(entry.elem.id) ?? Number.MAX_SAFE_INTEGER;
-        return entries.sort((entryA, entryB) => indexOf(entryA) - indexOf(entryB));
+        const flaggedFirst = this.#flaggedFirstInput.checked;
+        const keyOf = (entry) => ({
+            level: flaggedFirst ? entry.level : 'normal',
+            order: this.#review.orderOf(entry.elem.id)
+        });
+        return entries.sort((entryA, entryB) =>
+            ReviewFindings.compareReviewOrder(keyOf(entryA), keyOf(entryB)) || indexOf(entryA) - indexOf(entryB));
     }
 
     #getElemsForTable(elemIds, diffType) {
@@ -242,7 +294,7 @@ class ChangesTableView {
         thead.appendChild(row);
 
         for (const [text, className] of [
-            ['', 'changes-table-icons'], ['Element', 'changes-table-element'], ['What changed', '']
+            ['', 'changes-table-icons'], ['Element', 'changes-table-element'], ['What changed', ''], ['Level', 'changes-table-level-column']
         ]) {
             const cell = document.createElement('th');
             cell.className = className;
@@ -251,7 +303,7 @@ class ChangesTableView {
         }
     }
 
-    #addRow(tbody, { elem, diffType, inside }) {
+    #addRow(tbody, { elem, diffType, inside, level }) {
         const bo = elem.businessObject;
         const type = bo.$type.replace(/^bpmn:/, '');
 
@@ -263,7 +315,8 @@ class ChangesTableView {
         const badge = document.createElement('span');
         badge.className = 'changes-table-badge';
         if (diffType) {
-            badge.style.backgroundColor = this.#colors.categories[diffType.name].fill;
+            const category = diffType === DiffType.CHANGE && level === 'minor' ? DiffType.MINOR : diffType;
+            badge.style.backgroundColor = this.#colors.categories[category.name].fill;
             badge.title = diffType.name;
             badge.textContent = ChangesTableView.#CHANGE_GLYPHS.get(diffType.name);
         } else {
@@ -296,7 +349,29 @@ class ChangesTableView {
         cellChanged.textContent = [own, ChangesTableView.insideText(inside)].filter(Boolean).join(' · ');
         row.appendChild(cellChanged);
 
+        row.appendChild(this.#levelCell(elem, diffType, level));
+
         row.addEventListener('click', () => this.#onRowSelected(row, elem.id));
+    }
+
+    // The level, then one line per reason: "reason (before → after)"
+    #levelCell(elem, diffType, level) {
+        const cell = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = `changes-table-level changes-table-level-${level}`;
+        badge.textContent = ChangesTableView.#LEVEL_LABELS.get(level);
+        cell.appendChild(badge);
+        const findings = diffType
+            ? this.#review.findingsFor(elem.id).filter(finding => finding.ruleId !== OTHER_CHANGE_RULE_ID)
+            : [];
+        for (const finding of findings) {
+            const values = finding.changes.map(change => ReviewFindings.formatValues(change)).filter(Boolean);
+            const line = document.createElement('div');
+            line.className = 'changes-table-reason';
+            line.textContent = values.length > 0 ? `${finding.reason} (${values.join('; ')})` : finding.reason;
+            cell.appendChild(line);
+        }
+        return cell;
     }
 
     static insideText(count) {
