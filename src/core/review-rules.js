@@ -44,6 +44,7 @@ const REVIEW_RULE_GROUPS = freezeDeep([
     { id: 'routing', title: 'Routing' },
     { id: 'integrations', title: 'Integrations' },
     { id: 'events', title: 'Events' },
+    { id: 'dmn', title: 'DMN' },
     { id: 'other', title: 'Other' }
 ]);
 
@@ -118,6 +119,12 @@ const REVIEW_RULES = freezeDeep([
         match: [{ ownerType: ['bpmn:escalation'], field: ['escalationCode'] },
             { ownerType: ['bpmn:escalationEventDefinition'], field: ['escalationRef'] }]
             .map(matcher => ({ ...matcher, elementType: BPMN_EVENT_TYPES })) },
+    { id: 'dmn.hit-policy', group: 'dmn', analyzer: 'xml', title: 'Hit policy', defaultLevel: 'critical',
+        reason: 'May return different results: the hit policy or its aggregation changed',
+        match: { ownerType: ['decisionTable'], field: ['hitPolicy', 'aggregation'] } },
+    { id: 'dmn.rule-order', group: 'dmn', analyzer: 'xml', title: 'Rule order', defaultLevel: 'critical',
+        reason: 'Rule order matters here: under FIRST another rule may win, under RULE ORDER the matches come back in another order',
+        match: { ownerType: ['decisionTable'], field: ['ruleOrder'], context: { hitPolicy: ['FIRST', 'RULE ORDER'] } } },
     { id: OTHER_CHANGE_RULE_ID, group: 'other', analyzer: 'xml', title: 'Other change',
         defaultLevel: 'normal', reason: 'Other change' }
 ]);
