@@ -301,6 +301,7 @@ async function loadScripts(doc, getResourceUrlByNameFunc) {
     await addScript('src/differ/bpmn/condition-formatter.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/canvas-viewport.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/bpmn-xml-comparator.js', doc, getResourceUrlByNameFunc);
+    await addScript('src/differ/bpmn/bpmn-xml-analyzer.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/diff-highlighter.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/changes-table-view.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/element-searcher.js', doc, getResourceUrlByNameFunc);
@@ -338,6 +339,7 @@ async function loadScripts(doc, getResourceUrlByNameFunc) {
     await addScript('src/differ/navigation/back-navigator.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/dmn/dmn-table-viewport.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/dmn/dmn-xml-comparator.js', doc, getResourceUrlByNameFunc);
+    await addScript('src/differ/dmn/dmn-xml-analyzer.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/dmn/dmn-diff-painter.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/dmn/dmn-differ-view.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/bpmn-differ.js', doc, getResourceUrlByNameFunc);

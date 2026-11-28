@@ -1,0 +1,108 @@
+// The XML review analyzer (FEAT-0040): maps the comparator's typed changes (oriented other -> mine)
+// to base -> head over both sides and attaches the rule ids that claim each change.
+// Pure: it neither paints nor resolves levels (ReviewFindings does).
+class BpmnXmlAnalyzer {
+    static ID = 'xml';
+
+    #comparator;
+
+    constructor(comparator) {
+        this.#comparator = comparator;
+    }
+
+    // headDiff = compare(headXml, baseXml), baseDiff = compare(baseXml, headXml); each is computed
+    // here only when not passed, so a caller that keeps both never compares again.
+    run({ baseXml, headXml, headDiff, baseDiff }) {
+        headDiff ??= this.#comparator.compare(headXml, baseXml);
+        baseDiff ??= this.#comparator.compare(baseXml, headXml);
+        const baseDoc = parseXml(baseXml);
+        const headDoc = parseXml(headXml);
+        const removedIds = new Set([...baseDiff.missingShapeIds, ...baseDiff.missingRowIds]);
+        const addedIds = new Set([...headDiff.missingShapeIds, ...headDiff.missingRowIds]);
+        const dialects = { base: detectCamundaDialect(baseXml).id, head: detectCamundaDialect(headXml).id };
+        const order = BpmnXmlAnalyzer.mergedOrder(baseDoc, headDoc);
+        const displayable = [baseDoc, headDoc].map(doc => BpmnXmlAnalyzer.#displayedIds(doc));
+
+        const records = [
+            ...headDiff.changes.map(change => ({ change, flipped: false, doc: headDoc, displayed: displayable[1] })),
+            ...baseDiff.changes.filter(change => removedIds.has(change.elementId))
+                .map(change => ({ change, flipped: true, doc: baseDoc, displayed: displayable[0] }))
+        ];
+        const seen = new Set();
+        const claims = [];
+        for (const { change, flipped, doc, displayed } of records) {
+            const elementId = BpmnXmlAnalyzer.displayedOwner(doc, displayed, change.elementId);
+            const side = removedIds.has(elementId) ? 'base' : addedIds.has(elementId) ? 'head' : 'both';
+            const reviewChange = BpmnXmlAnalyzer.toReviewChange({ ...change, elementId }, flipped, side, dialects);
+            const key = JSON.stringify([elementId, reviewChange.ownerType, reviewChange.field, reviewChange.op,
+                reviewChange.before, reviewChange.after, reviewChange.ref?.id]);
+            if (seen.has(key)) {
+                continue;
+            }
+            seen.add(key);
+            claims.push({ change: reviewChange, ruleIds: matchingReviewRuleIds(reviewChange, BpmnXmlAnalyzer.ID),
+                order: order.get(elementId) ?? Number.MAX_SAFE_INTEGER });
+        }
+        return { claims, layoutChanged: headDiff.layoutChanged, order };
+    }
+
+    // flipped: the record is oriented base -> mine, so before = mine and added <-> removed
+    static toReviewChange(change, flipped, side, dialects) {
+        const { mine, other, ...rest } = change;
+        const [before, after] = flipped ? [mine, other] : [other, mine];
+        const op = flipped ? { added: 'removed', removed: 'added' }[change.op] ?? change.op : change.op;
+        const carrying = [before !== null && 'base', after !== null && 'head'].filter(Boolean);
+        const sides = carrying.length > 0 ? carrying : side === 'both' ? ['base', 'head'] : [side];
+        return { ...rest, op, before, after, side,
+            dialects: [...new Set(sides.map(each => dialects[each]))].sort() };
+    }
+
+    // One merged document order of every id: the head ids in head order; an id only the base has
+    // sits right after the nearest preceding base id the head also has.
+    static mergedOrder(baseDoc, headDoc) {
+        const idsOf = doc => Array.from(doc.querySelectorAll('[id]'), node => node.getAttribute('id'));
+        const headIds = idsOf(headDoc);
+        const headSet = new Set(headIds);
+        const after = new Map();
+        let anchor = null;
+        for (const id of idsOf(baseDoc)) {
+            if (headSet.has(id)) {
+                anchor = id;
+            } else {
+                after.set(anchor, [...(after.get(anchor) ?? []), id]);
+            }
+        }
+        const merged = [...(after.get(null) ?? [])];
+        headIds.forEach(id => merged.push(id, ...(after.get(id) ?? [])));
+        const order = new Map();
+        merged.forEach(id => order.has(id) || order.set(id, order.size));
+        return order;
+    }
+
+    // null: the document has no diagram section, every id counts as displayed
+    static #displayedIds(doc) {
+        const shapes = Array.from(doc.querySelectorAll('BPMNShape, BPMNEdge'));
+        return shapes.length === 0 ? null
+            : new Set(shapes.map(shape => shape.getAttribute('bpmnElement')));
+    }
+
+    // The nearest displayed element with an id; a process stands for the pool that holds it
+    static displayedOwner(doc, displayed, id) {
+        const isProcess = node => node.tagName === 'bpmn:process';
+        for (let node = doc.getElementById(id); node && node.nodeType === Node.ELEMENT_NODE; node = node.parentNode) {
+            const nodeId = node.getAttribute('id');
+            if (!nodeId) {
+                continue;
+            }
+            if (!displayed || displayed.has(nodeId)) {
+                return nodeId;
+            }
+            if (isProcess(node)) {
+                const holder = Array.from(doc.getElementsByTagName('bpmn:participant'))
+                    .find(pool => pool.getAttribute('processRef') === nodeId);
+                return holder?.getAttribute('id') ?? nodeId;
+            }
+        }
+        return id;
+    }
+}

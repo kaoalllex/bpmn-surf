@@ -1,0 +1,42 @@
+'use strict';
+
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const { createScope, fixture } = require('#scope');
+
+const { window, DmnXmlComparator, DmnXmlAnalyzer } = createScope();
+
+const run = input => new DmnXmlAnalyzer(new DmnXmlComparator()).run(input);
+const base = fixture('base.dmn');
+
+describe('DmnXmlAnalyzer', () => {
+    it('keeps a removed rule on the base side', () => {
+        const { claims, layoutChanged } = run({ baseXml: fixture('added-rule.dmn'), headXml: base });
+        const removed = claims.filter(claim => claim.change.elementType === 'rule');
+        assert.ok(removed.length > 0);
+        removed.forEach(claim => assert.equal(claim.change.side, 'base'));
+        assert.ok(removed.some(claim => claim.change.op === 'removed' && claim.change.field === null));
+        assert.equal(layoutChanged, false);
+
+        const added = run({ baseXml: base, headXml: fixture('added-rule.dmn') }).claims
+            .filter(claim => claim.change.elementType === 'rule');
+        added.forEach(claim => assert.equal(claim.change.side, 'head'));
+    });
+
+    it('puts table changes on the table id', () => {
+        const { claims } = run({ baseXml: base, headXml: fixture('changed-header.dmn') });
+        const table = claims.filter(claim => claim.change.ownerType === 'decisionTable');
+        assert.ok(table.length > 0);
+        const tableId = new window.DOMParser().parseFromString(base, 'text/xml').getElementsByTagName('decisionTable')[0].getAttribute('id');
+        table.forEach(claim => assert.equal(claim.change.elementId, tableId));
+    });
+
+    it('uses the diffs it is given', () => {
+        const comparator = new DmnXmlComparator();
+        const headXml = fixture('changed-rule.dmn');
+        const spy = { compare: () => assert.fail('must not compare') };
+        const result = new DmnXmlAnalyzer(spy).run({ baseXml: base, headXml,
+            headDiff: comparator.compare(headXml, base), baseDiff: comparator.compare(base, headXml) });
+        assert.ok(result.claims.length > 0);
+    });
+});
