@@ -312,15 +312,21 @@ class BpmnXmlComparator {
     static #DI_NAMESPACE = 'http://www.omg.org/spec/BPMN/20100524/DI';
 
     #pending = null; // typed changes of the element being compared
+    #keyEntries = false; // inside a paired container: each entry's records take the entry's whole-node key
     #referencedChanges = new Map(); // changed definition id -> { type, records }
 
     // Runs a comparison and gathers the typed changes it records
     #collect(compareFn) {
         const outer = this.#pending;
         this.#pending = [];
-        const diffs = compareFn();
-        const records = this.#pending;
-        this.#pending = outer;
+        let diffs;
+        let records;
+        try {
+            diffs = compareFn();
+        } finally {
+            records = this.#pending;
+            this.#pending = outer;
+        }
         if (diffs && records.length === 0) {
             // nothing is lost: a change no emitter named
             records.push({ ownerType: null, field: null, key: null, op: 'changed', mine: null, other: null,
@@ -360,10 +366,15 @@ class BpmnXmlComparator {
         return stamped;
     }
 
+    // A CDATA section is text; comments and processing instructions carry no value
+    #isText(node) {
+        return node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE;
+    }
+
     // One record per attribute, text and node of a node only one side has
     #recordWholeNode(node, isMine) {
         if (BpmnXmlComparator.#CONTAINER_TAG_NAMES.includes(node.tagName)) {
-            this.#significantChildren(node).filter(child => child.nodeType === Node.ELEMENT_NODE)
+            Array.from(node.children).filter(child => !this.#isEmptyExtension(child))
                 .forEach(child => this.#recordWholeNode(child, isMine));
             return;
         }
@@ -379,12 +390,12 @@ class BpmnXmlComparator {
                 add(attr.name, attr.value);
             }
         }
-        const text = Array.from(node.childNodes).filter(child => child.nodeType === Node.TEXT_NODE)
+        const text = Array.from(node.childNodes).filter(child => this.#isText(child))
             .map(child => child.nodeValue).join('');
         if (text.trim() !== '') {
             add('text', text);
         }
-        for (const child of this.#significantChildren(node).filter(c => c.nodeType === Node.ELEMENT_NODE)) {
+        for (const child of Array.from(node.children).filter(c => !this.#isEmptyExtension(c))) {
             if (BpmnXmlComparator.#CONTAINER_TAG_NAMES.includes(child.tagName)) {
                 this.#recordWholeNode(child, isMine);
             } else {
@@ -424,14 +435,20 @@ class BpmnXmlComparator {
             }
             unpaired.delete(paired);
             const from = this.#pending.length;
-            this.#compareNodes(parentNode, mine, paired);
+            const outerEntryKeys = this.#keyEntries;
+            this.#keyEntries = true;
+            try {
+                this.#compareNodes(parentNode, mine, paired);
+            } finally {
+                this.#keyEntries = outerEntryKeys;
+            }
             const container = BpmnXmlComparator.#CONTAINER_TAG_NAMES.includes(mine.tagName);
-            const wholeKey = this.#diffNameOf(mine);
             if (!container) {
+                const wholeKey = this.#nodeToDiffs(mine)[0];
                 this.#pending.slice(from).forEach(record => { record.key = wholeKey; });
             }
             if (this.#pending.length === from) {
-                this.#record({ ownerType: mine.tagName, field: null, key: wholeKey, op: 'changed',
+                this.#record({ ownerType: mine.tagName, field: null, key: this.#nodeToDiffs(mine)[0], op: 'changed',
                     mine: null, other: null, evidence: 'formatting' });
             }
         }
@@ -911,8 +928,8 @@ class BpmnXmlComparator {
     #compareNodes(parentNode, nodeA, nodeB) {
         // console.debug('compare nodes...', parentNode, nodeA, nodeB);
 
-        if (nodeA.nodeType === Node.TEXT_NODE) {
-            if (nodeB.nodeType === Node.TEXT_NODE) {
+        if (this.#isText(nodeA)) {
+            if (this.#isText(nodeB)) {
                 if (this.#isTextContentEqual(parentNode, nodeA, nodeB)) {
                     return null;
                 } else {
@@ -924,7 +941,7 @@ class BpmnXmlComparator {
             }
             this.#recordStructure(parentNode, nodeA);
             return []; // A is text but B is not text
-        } else if (nodeB.nodeType === Node.TEXT_NODE) {
+        } else if (this.#isText(nodeB)) {
             this.#recordStructure(parentNode, nodeA);
             return []; // A is not text but B is text
         }
@@ -967,8 +984,15 @@ class BpmnXmlComparator {
             diffs = this.#concatDiffs(diffs, childrenDiffs);
         } else {
             for (let i = 0; i < childrenA.length; i++) {
+                const from = this.#pending?.length;
                 const nodeDiffs = this.#compareNodes(nodeA, childrenA[i], childrenB[i]);
                 diffs = this.#concatDiffs(diffs, nodeDiffs);
+                if (this.#keyEntries && this.#pending && BpmnXmlComparator.#CONTAINER_TAG_NAMES.includes(nodeA.tagName)
+                    && childrenA[i].nodeType === Node.ELEMENT_NODE
+                    && !BpmnXmlComparator.#CONTAINER_TAG_NAMES.includes(childrenA[i].tagName)) {
+                    const entryKey = this.#nodeToDiffs(childrenA[i])[0];
+                    this.#pending.slice(from).forEach(record => { record.key = entryKey; });
+                }
             }
         }
 
@@ -1005,9 +1029,9 @@ class BpmnXmlComparator {
     // that has children (bpmn-js writes both forms — saveXML() with and without
     // `format`). Text that is not pure whitespace is left alone.
     #significantChildren(node) {
-        return Array.from(node.childNodes).filter(child => child.nodeType === Node.TEXT_NODE
+        return Array.from(node.childNodes).filter(child => this.#isText(child)
             ? child.nodeValue.trim() !== ''
-            : !this.#isEmptyExtension(child));
+            : child.nodeType === Node.ELEMENT_NODE && !this.#isEmptyExtension(child));
     }
 
     // An extension element with no attributes, no text and no significant children
@@ -1191,7 +1215,7 @@ class BpmnXmlComparator {
     }
 
     #getAllNotTextChildren(node) {
-        const res = this.#significantChildren(node).filter(child => child.nodeType !== Node.TEXT_NODE);
+        const res = this.#significantChildren(node).filter(child => !this.#isText(child));
         if (res.length > 0) {
             return res;
         }
@@ -1213,13 +1237,13 @@ class BpmnXmlComparator {
 
     #pushOuterDiff(diffNodes, findForNodes, findWhereNodes) {
         for (const findForNode of findForNodes) {
-            if (findForNode.nodeType === Node.TEXT_NODE || this.#isNodeConnector(findForNode)) {
+            if (this.#isText(findForNode) || this.#isNodeConnector(findForNode)) {
                 continue;
             }
             const findForNodeText = this.#markupIgnoringId(findForNode);
             let found = false;
             for (const findWhereNode of findWhereNodes) {
-                if (findWhereNode.nodeType === Node.TEXT_NODE) {
+                if (this.#isText(findWhereNode)) {
                     continue; // text has no markup to match against
                 }
                 const findWhereNodeText = this.#markupIgnoringId(findWhereNode);

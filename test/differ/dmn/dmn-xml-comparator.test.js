@@ -393,7 +393,8 @@ describe('DmnXmlComparator typed changes', () => {
                 const result = compare(mine, other);
                 const has = id => result.changes.some(c => c.elementId === id);
                 const ids = [...result.missingInputIds, ...result.changedInputIds, ...result.changedOutputIds,
-                    ...result.missingOutputIds, ...result.missingRuleIds, ...result.changedRuleIdToDiffsMap.keys()];
+                    ...result.missingOutputIds, ...result.missingRuleIds, ...result.changedRuleIdToDiffsMap.keys(),
+                    ...result.changedOtherDecisionIds];
                 assert.deepEqual(ids.filter(id => !has(id)).length, 0);
                 assert.equal(result.changedOutputIds.length, result.changedOutputLabels.length);
                 assert.equal(result.missingOutputIds.length, result.missingOutputLabels.length);
@@ -405,5 +406,24 @@ describe('DmnXmlComparator typed changes', () => {
                     .forEach(c => assert.ok(listed.has(c.elementId), c.elementId));
             }
         }
+    });
+
+    it('records a changed cell written as CDATA', () => {
+        const cdata = text => variant('<text>&lt; 100</text>', `<text><![CDATA[${text}]]></text>`);
+        assertHas(sole(compare(cdata('< 200'), cdata('< 300')), 'Rule_1'),
+            { ownerType: 'inputEntry', field: 'text', mine: '< 200', other: '< 300' });
+        assertHas(sole(compare(cdata('< 200'), base), 'Rule_1'),
+            { ownerType: 'inputEntry', field: 'text', mine: '< 200', other: '< 100' });
+    });
+
+    it('records the other decisions that differ', () => {
+        const changed = new DmnXmlComparator().compare(fixture('two-decisions-changed.dmn'), fixture('two-decisions.dmn'), 'Decision_A');
+        assert.deepEqual(Array.from(changed.changedOtherDecisionIds), ['Decision_B']);
+        assertHas(sole(changed, 'Decision_B'),
+            { elementType: 'decision', ownerType: 'decision', field: null, key: null, group: null, op: 'changed' });
+
+        const result = compare(fixture('two-decisions.dmn'), base);
+        assertHas(sole(result, 'Decision_B'), { op: 'added', field: null });
+        assertHas(sole(result, 'Decision_1'), { op: 'removed', field: null });
     });
 });

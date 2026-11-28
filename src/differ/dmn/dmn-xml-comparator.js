@@ -12,6 +12,7 @@ class DmnXmlComparator {
         const otherDecisionTableNode = otherDecisionNode?.getElementsByTagName('decisionTable')[0] ?? null;
 
         const changes = [];
+        const changedOtherDecisionIds = this.#changedOtherDecisionIds(myDoc, otherDoc, myDecisionNode, otherDecisionNode);
         return {
             ...(otherDecisionNode
                 ? this.#compareHeader(myDecisionNode, myDecisionTableNode, otherDecisionNode, otherDecisionTableNode, changes)
@@ -19,8 +20,12 @@ class DmnXmlComparator {
             ...this.#compareInputs(myDecisionTableNode, otherDecisionTableNode, changes),
             ...this.#compareOutputs(myDecisionTableNode, otherDecisionTableNode, changes),
             ...this.#compareRules(myDecisionTableNode, otherDecisionTableNode, changes),
-            changedOtherDecisionIds: this.#changedOtherDecisionIds(myDoc, otherDoc, myDecisionNode, otherDecisionNode),
-            changes
+            changedOtherDecisionIds,
+            changes: [...changes, ...changedOtherDecisionIds.map(id => ({
+                elementId: id, elementType: 'decision', ownerType: 'decision', field: null, key: null, group: null,
+                op: !otherDoc.getElementById(id) ? 'added' : !myDoc.getElementById(id) ? 'removed' : 'changed',
+                mine: null, other: null
+            }))]
         };
     }
 
@@ -117,7 +122,7 @@ class DmnXmlComparator {
         // dmn:text elements are the value of the node holding them
         const textOf = n => {
             const holder = Array.from(n?.children ?? []).find(c => c.localName === 'text') ?? n;
-            const text = Array.from(holder?.childNodes ?? []).filter(c => c.nodeType === Node.TEXT_NODE)
+            const text = Array.from(holder?.childNodes ?? []).filter(c => c.nodeType === Node.TEXT_NODE || c.nodeType === Node.CDATA_SECTION_NODE)
                 .map(c => c.nodeValue).join('');
             return text.trim() === '' ? null : text;
         };

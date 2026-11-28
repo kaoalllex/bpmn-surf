@@ -165,7 +165,7 @@ describe('BpmnXmlComparator typed changes', () => {
         for (const id of ids) {
             assertHas(only(added, id), { op: 'added', field: null });
         }
-        assert.ok(ids.some(id => only(added, id).ownerType === 'bpmn:serviceTask' || only(added, id).ownerType.startsWith('bpmn:')));
+        assert.ok(ids.some(id => only(added, id).ownerType === 'bpmn:serviceTask'));
     });
 
     it('adds context facts', () => {
@@ -178,7 +178,9 @@ describe('BpmnXmlComparator typed changes', () => {
         changesOf(result, 'Flow_no').forEach(c => assert.equal(c.context.conditionEvaluated, false));
 
         const parallel = edited.replace(/bpmn:exclusiveGateway/g, 'bpmn:parallelGateway');
-        changesOf(compare(parallel, camunda), 'Flow_yes').forEach(c => assert.equal(c.context.conditionEvaluated, false));
+        const afterParallel = changesOf(compare(parallel, camunda), 'Flow_yes');
+        assert.ok(afterParallel.length > 0);
+        afterParallel.forEach(c => assert.equal(c.context.conditionEvaluated, false));
 
         const association = compare(addedAssociation, base);
         assert.equal(only(association, 'Association_1').context.annotationLink, true);
@@ -221,5 +223,37 @@ describe('BpmnXmlComparator typed changes', () => {
         assert.ok(result.changedShapeIds.includes('Group_1'));
         const record = only(result, 'Group_1');
         assertHas(record, { ownerType: 'bpmn:categoryValue', field: 'value', ref: { type: 'bpmn:categoryValue', id: 'CategoryValue_1' } });
+    });
+
+    it('reads a CDATA condition as text and ignores a comment', () => {
+        const cdata = replaceOnce(camunda, '<bpmn:sequenceFlow id="Flow_no" name="No" sourceRef="Gateway_1" targetRef="MultiTask_1" />',
+            '<bpmn:sequenceFlow id="Flow_no" name="No" sourceRef="Gateway_1" targetRef="MultiTask_1">'
+            + '<bpmn:conditionExpression><![CDATA[${a < b}]]></bpmn:conditionExpression></bpmn:sequenceFlow>');
+        assertHas(only(compare(cdata, camunda), 'Flow_no'),
+            { ownerType: 'bpmn:conditionExpression', field: 'text', op: 'added', mine: '${a < b}' });
+        assertHas(only(compare(camunda, cdata), 'Flow_no'),
+            { ownerType: 'bpmn:conditionExpression', field: 'text', op: 'removed', other: '${a < b}' });
+
+        const commented = replaceOnce(camunda, '<bpmn:endEvent id="EndEvent_1">',
+            '<bpmn:endEvent id="EndEvent_1"><bpmn:documentation>x<!-- c --></bpmn:documentation>');
+        assertHas(only(compare(commented, camunda), 'EndEvent_1'), { ownerType: 'bpmn:documentation', field: 'text', mine: 'x' });
+    });
+
+    it('compares CDATA and comments present on both sides', () => {
+        const withCdata = text => replaceOnce(camunda, '${approved == true}', `<![CDATA[${text}]]>`);
+        assertHas(only(compare(withCdata('a < b'), withCdata('a > b')), 'Flow_yes'),
+            { ownerType: 'bpmn:conditionExpression', field: 'text', op: 'changed', mine: 'a < b', other: 'a > b' });
+        assert.deepEqual(compare(withCdata('a < b'), withCdata('a < b')).changes.length, 0);
+        const commented = replaceOnce(camunda, '${approved == true}', '${approved == true}<!-- note -->');
+        assert.equal(compare(commented, camunda).changes.length, 0);
+    });
+
+    it('keys an entry of a paired container by its whole node', () => {
+        const mine = replaceOnce(replaceOnce(camunda, 'name="messageTemplate"', 'name="tpl"'),
+            '<bpmn:extensionElements>\n        <camunda:inputOutput>',
+            '<bpmn:documentation>d</bpmn:documentation><bpmn:extensionElements>\n        <camunda:inputOutput>');
+        const changes = changesOf(compare(mine, camunda), 'SendTask_1');
+        assertHas(changes.find(c => c.field === 'name'),
+            { ownerType: 'camunda:inputParameter', key: 'camunda:inputParameter', group: 'Inputs' });
     });
 });
