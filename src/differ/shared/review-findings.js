@@ -203,15 +203,19 @@ class ReviewFindings {
         return { changed, minor };
     }
 
-    // Per element, the highest level among the findings that touch each panel group.
+    // The subprocesses that contain a shown change (subProcessChangedIds: subprocess -> Set of ids).
+    shownSubProcessIds(subProcessChangedIds, hideMinor) {
+        return [...subProcessChangedIds]
+            .filter(([, ids]) => [...ids].some(id => this.isShown(id, hideMinor)))
+            .map(([id]) => id);
+    }
+
+    // Per element, the highest level among the findings that touch each panel group (key null: no group).
     groupLevels() {
         const result = new Map();
         for (const [id] of this.#byElement) {
             for (const finding of this.findingsFor(id)) {
-                for (const { group } of finding.changes) {
-                    if (!group) {
-                        continue;
-                    }
+                for (const { group = null } of finding.changes) {
                     const groups = result.get(id) ?? new Map();
                     result.set(id, groups);
                     if (!groups.has(group) || reviewLevelRank(finding.level) > reviewLevelRank(groups.get(group))) {

@@ -74,11 +74,14 @@ class EditSession {
 
     // Colour layer 3: the MR diff of the side being edited, computed once by
     // BpmnDiffer before the session started. `diff` is a BpmnXmlComparator result.
-    setMrDiff(diff, diffTypeForMissing) {
+    // Split by level (FEAT-0040): a hidden change is dropped, a minor one takes the Minor marker.
+    setMrDiff(diff, diffTypeForMissing, review) {
+        const { changed, minor } = review.partitionChanged([...diff.changedShapeIds, ...diff.changedRowIds], false);
         this.#mrLayers = [
             { ids: [...diff.missingShapeIds, ...diff.missingRowIds], diffType: diffTypeForMissing },
-            { ids: [...diff.changedShapeIds, ...diff.changedRowIds], diffType: DiffType.CHANGE },
-            EditSession.#containsChangeLayer(diff)
+            { ids: changed, diffType: DiffType.CHANGE },
+            { ids: minor, diffType: DiffType.MINOR },
+            { ids: review.shownSubProcessIds(diff.subProcessChangedIds, false), diffType: DiffType.CHANGE, strokeOnly: true }
         ];
         this.#repaint();
     }

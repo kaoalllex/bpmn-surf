@@ -44,6 +44,10 @@ class BpmnDiffer {
     #selectedElementId = null;
 
     #xmlComparator = null;
+    // FEAT-0040: the two comparison directions (head = what the MR side shows against
+    // the target, base = the reverse), computed once per tab; null when not both exist.
+    #diffs = null;
+    #review = null;
     #diffHighlighter = null;
     #changesTableView = null;
     #propertiesPanelHighlighter = null;
@@ -279,6 +283,8 @@ class BpmnDiffer {
             this.#view.setDownloadButtonEnabled(false);
             return;
         }
+
+        this.#reviewChanges();
 
         // Kick off the changed-handler scan in the background instead of awaiting
         // it: on large MRs it fetches dozens of handler files and used to delay
@@ -580,7 +586,7 @@ class BpmnDiffer {
         // previously shown one (BUG-0011 — switching branches dropped list-entry
         // colors because the highlight ran against the stale, opposite direction).
         const diff = this.#versions.mrXml
-            ? this.#prepareDiffData(branchXml, this.#versions.mrXml)
+            ? this.#prepareDiffData(branchXml, this.#versions.mrXml, this.#diffs?.base)
             : null;
 
         const imported = await this.#showXml(branchXml);
@@ -605,7 +611,7 @@ class BpmnDiffer {
         // See #showBranch: set the diff data before the import-time re-selection
         // so the panel highlight uses the current direction (BUG-0011).
         const diff = this.#versions.branchXml
-            ? this.#prepareDiffData(mrXml, this.#versions.branchXml)
+            ? this.#prepareDiffData(mrXml, this.#versions.branchXml, this.#diffs?.head)
             : null;
 
         const imported = await this.#showXml(mrXml);
@@ -724,15 +730,41 @@ class BpmnDiffer {
     // the canvas/table painting (#paintDiffs) so it can run before the import: the
     // import re-selects the element and the resulting panel highlight must see the
     // current direction's data (BUG-0011).
-    #prepareDiffData(myXml, otherXml) {
-        const diff = this.#xmlComparator.compare(myXml, otherXml);
+    #prepareDiffData(myXml, otherXml, cachedDiff) {
+        const diff = cachedDiff ?? this.#xmlComparator.compare(myXml, otherXml);
         // console.debug('diff result', diff);
 
+        // A failed review has no levels: every group paints as Changed, as before.
+        const groupLevels = this.#review.statuses().get('xml') === 'done' ? this.#review.groupLevels() : null;
         this.#propertiesPanelHighlighter.setDiffData(
             diff.nodeIdToDiffsMap, diff.nodeIdToConditions, diff.nodeIdToMappingChanges,
-            diff.typeChangedIds);
+            diff.typeChangedIds, groupLevels);
         this.#propertiesGroupExpander.setDiffData(diff.nodeIdToDiffsMap);
         return diff;
+    }
+
+    // Compares both directions once and reviews the changes (FEAT-0040). A failure
+    // leaves every change at Normal and a visible 'failed' status; the diff still renders.
+    #reviewChanges() {
+        this.#review = new ReviewFindings(this.#params.reviewProfile);
+        const { mrXml, branchXml } = this.#versions;
+        if (!mrXml || !branchXml) {
+            return;
+        }
+        try {
+            this.#diffs = {
+                head: this.#xmlComparator.compare(mrXml, branchXml),
+                base: this.#xmlComparator.compare(branchXml, mrXml)
+            };
+            const { claims, layoutChanged, order } = new BpmnXmlAnalyzer(this.#xmlComparator).run({
+                baseXml: branchXml, headXml: mrXml, headDiff: this.#diffs.head, baseDiff: this.#diffs.base
+            });
+            this.#review.add(BpmnXmlAnalyzer.ID, claims, { layoutChanged, order });
+            this.#review.setStatus(BpmnXmlAnalyzer.ID, 'done');
+        } catch (error) {
+            console.warn('cannot review the changes', error);
+            this.#review.setStatus(BpmnXmlAnalyzer.ID, 'failed');
+        }
     }
 
     // Paints the diff onto the (already imported) canvas and fills the changes table.
@@ -742,20 +774,10 @@ class BpmnDiffer {
             // markers. Nothing below may run here: DiffHighlighter.paint is
             // modeling.setColor (it would poison the undo stack and the dirty flag)
             // and there is no changes table to fill.
-            this.#editSession.setMrDiff(diff, diffTypeForMissing);
+            this.#editSession.setMrDiff(diff, diffTypeForMissing, this.#review);
             return;
         }
-        this.#diffHighlighter.setDiffElementIds([
-            ...diff.missingShapeIds, ...diff.missingRowIds,
-            ...diff.changedShapeIds, ...diff.changedRowIds,
-            ...diff.subProcessWithChangesIds.filter(id => !diff.changedShapeIds.includes(id))
-        ]);
-
-        this.#diffHighlighter.paint(diffTypeForMissing, diff.missingShapeIds, diff.missingRowIds);
-        this.#diffHighlighter.paint(DiffType.CHANGE, diff.changedShapeIds, diff.changedRowIds);
-        // Stroke only (the stroke colour): containing a change is not a change of the
-        // subprocess itself, so it keeps its own fill and stays out of the changes table.
-        this.#diffHighlighter.paint(DiffType.CHANGE, [], diff.subProcessWithChangesIds);
+        this.#diffHighlighter.paintDiff(diff, diffTypeForMissing, this.#review);
 
         // FEAT-0031: edit mode renders no changes table (see BpmnDifferView#build),
         // but the canvas colouring above must still run — it is colour layer 3.

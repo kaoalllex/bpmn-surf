@@ -2,7 +2,7 @@
 
 const { test, expect } = require('@playwright/test');
 const {
-    bootBpmnDiffer, wireDiagnostics, SUBPROCESS_BASE_BPMN, SUBPROCESS_CHANGED_CHILD_BPMN
+    bootBpmnDiffer, wireDiagnostics, defaultBpmnParams, SUBPROCESS_BASE_BPMN, SUBPROCESS_CHANGED_CHILD_BPMN
 } = require('./support/boot-differ');
 
 // show() renders the MR side first (Task_2 present, indicator "Changed ·
@@ -36,6 +36,7 @@ test('switches between the MR and target versions', async ({ page }) => {
 test('stays in the drilled-into subprocess across a switch', async ({ page }) => {
     wireDiagnostics(page);
     await bootBpmnDiffer(page, {
+        params: defaultBpmnParams({ reviewProfile: { labels: { level: 'normal' } } }),
         fixtures: { xmlByRef: { 'base-sha': SUBPROCESS_BASE_BPMN, 'mr-sha': SUBPROCESS_CHANGED_CHILD_BPMN } }
     });
 

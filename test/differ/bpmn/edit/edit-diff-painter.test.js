@@ -39,6 +39,13 @@ describe('EditDiffPainter', () => {
         assert.deepEqual([...canvas.markers.get('B')], ['edit-diff-changed']);
     });
 
+    it('marks a minor element with edit-diff-minor', () => {
+        const canvas = fakeCanvas();
+        const painter = new EditDiffPainter(canvas, fakeRegistry(['A']));
+        painter.paint(EditColorResolver.resolve([{ ids: ['A'], diffType: DiffType.MINOR }]));
+        assert.deepEqual([...canvas.markers.get('A')], ['edit-diff-minor']);
+    });
+
     it('strokes a subprocess that only contains a change, without the fill marker', () => {
         const canvas = fakeCanvas();
         const painter = new EditDiffPainter(canvas, fakeRegistry(['Sub']));

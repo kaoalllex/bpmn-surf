@@ -446,3 +446,41 @@ describe('PropertiesPanelHighlighter.highlightDiffPropGroups when the panel re-r
         assert.deepEqual(warnings, []);
     });
 });
+
+describe('PropertiesPanelHighlighter.highlightDiffPropGroups by level (FEAT-0040)', () => {
+    const MINOR_COLOR = '#ccccee';
+
+    async function paint(groupLevels, groups = ['General']) {
+        const scope = createPanelScope();
+        const highlighter = createHighlighter(scope);
+        highlighter.setDiffData(new Map([['Task_1', groups]]), new Map(), new Map(), [], groupLevels);
+        await highlighter.highlightDiffPropGroups('Task_1');
+        return scope;
+    }
+
+    it('paints a minor group in the minor fill', async () => {
+        const scope = await paint(new Map([['Task_1', new Map([['General', 'minor']])]]));
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, colorOf(scope.document, MINOR_COLOR));
+    });
+
+    it('paints a mixed group at its highest level', async () => {
+        const scope = await paint(new Map([['Task_1', new Map([['General', 'critical']])]]));
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, colorOf(scope.document, HIGHLIGHT_COLOR));
+    });
+
+    it('does not paint a group whose changes are all hidden', async () => {
+        const scope = await paint(new Map());
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, '');
+    });
+
+    it('falls back to the element level for an unmapped group', async () => {
+        const levels = new Map([['Task_1', new Map([['Asynchronous continuations', 'minor']])]]);
+        const scope = await paint(levels, ['General', 'Asynchronous continuations']);
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, colorOf(scope.document, MINOR_COLOR));
+    });
+
+    it('keeps today\'s colour without group levels', async () => {
+        const scope = await paint(null);
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, colorOf(scope.document, HIGHLIGHT_COLOR));
+    });
+});

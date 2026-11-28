@@ -80,8 +80,11 @@ async function probeRemovedOnTargetSide(page, expected) {
         .toHaveCSS('background-color', expected.removedFill);
 }
 
+// A rename is Minor by default (FEAT-0040); the probes whose subject is the Changed colour keep it at Normal.
+const RENAME_AT_NORMAL = { labels: { level: 'normal' } };
+
 async function probeChangedShapeAndPanel(page, expected) {
-    await bootBpmnDiffer(page, { fixtures: { xmlByRef: { 'base-sha': BASE_BPMN, 'mr-sha': CHANGED_TASK_NAME_BPMN } } });
+    await bootBpmnDiffer(page, { params: defaultBpmnParams({ reviewProfile: RENAME_AT_NORMAL }), fixtures: { xmlByRef: { 'base-sha': BASE_BPMN, 'mr-sha': CHANGED_TASK_NAME_BPMN } } });
     await expect(visual(page, 'Task_1')).toHaveCSS('fill', expected.changedFill);
     await element(page, 'Task_1').click();
     const header = groupHeader(page, 'General');
@@ -237,7 +240,7 @@ async function probeEditChangedAndPool(page, expected, editSide) {
 
 async function probeEditChangedFill(page, expected, editSide) {
     await bootBpmnDiffer(page, {
-        params: defaultBpmnParams({ mode: 'edit', editSide }),
+        params: defaultBpmnParams({ mode: 'edit', editSide, reviewProfile: RENAME_AT_NORMAL }),
         fixtures: { xmlByRef: { 'base-sha': BASE_BPMN, 'mr-sha': CHANGED_TASK_NAME_BPMN } }
     });
     await expect(element(page, 'Task_1')).toHaveClass(/edit-diff-changed/, { timeout: 5000 });
@@ -297,6 +300,20 @@ for (const scheme of SCHEMES) {
                 await probeEditChangedAndPool(page, await expectedFor(page, scheme), editSide);
             });
         }
+
+        test('paints a rename in the minor colour in every scheme', async ({ page }) => {
+            wireDiagnostics(page);
+            const expected = await expectedFor(page, scheme);
+            if (scheme === 'default') {
+                expect(expected.minorFill).toBe('rgb(204, 204, 238)');
+            }
+            await bootBpmnDiffer(page, {
+                fixtures: { xmlByRef: { 'base-sha': BASE_BPMN, 'mr-sha': CHANGED_TASK_NAME_BPMN } }
+            });
+            await expect(visual(page, 'Task_1')).toHaveCSS('fill', expected.minorFill);
+            await element(page, 'Task_1').click();
+            await expect(groupHeader(page, 'General')).toHaveCSS('background-color', expected.minorFill);
+        });
 
         test('pins the colours written into the downloaded file', async ({ page }) => {
             wireDiagnostics(page);

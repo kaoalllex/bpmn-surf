@@ -109,7 +109,8 @@ function defaultDmnParams(overrides = {}) {
     };
 }
 
-async function bootBpmnDiffer(page, { params = defaultBpmnParams(), fixtures = BPMN_FIXTURES, realClient = false } = {}) {
+// beforeShow: an optional function run in the page after the scripts load, before show().
+async function bootBpmnDiffer(page, { params = defaultBpmnParams(), fixtures = BPMN_FIXTURES, realClient = false, beforeShow } = {}) {
     await page.goto('/test/e2e/harness/differ-harness.html');
 
     // Load utils.js ONCE (defines loadScripts / loadFileContent). The real
@@ -125,6 +126,9 @@ async function bootBpmnDiffer(page, { params = defaultBpmnParams(), fixtures = B
 
     if (!realClient) {
         await page.addScriptTag({ url: '/test/e2e/support/fake-platform-client.js' });
+    }
+    if (beforeShow) {
+        await page.evaluate(beforeShow);
     }
     await page.evaluate(async ({ params, fixtures, realClient }) => {
         const client = realClient

@@ -13,6 +13,8 @@ class PropertiesPanelHighlighter {
     // Map: element id -> Map(list group name -> [{label, changed}])
     #nodeIdToMappingChanges = new Map();
     #typeChangedIds = [];
+    // Map: element id -> Map(panel group -> level); null paints every group as changed.
+    #groupLevels = null;
     #highlightedElems = null;
     // Bumped by every new highlight run and every reset. A run awaits the panel's
     // async render, and the selection or the shown side can change meanwhile; an
@@ -32,11 +34,26 @@ class PropertiesPanelHighlighter {
     }
 
     setDiffData(nodeIdToDiffsMap, nodeIdToConditions, nodeIdToMappingChanges = new Map(),
-                typeChangedIds = []) {
+                typeChangedIds = [], groupLevels = null) {
         this.#nodeIdToDiffsMap = nodeIdToDiffsMap;
         this.#nodeIdToConditions = nodeIdToConditions;
         this.#nodeIdToMappingChanges = nodeIdToMappingChanges;
         this.#typeChangedIds = typeChangedIds;
+        this.#groupLevels = groupLevels;
+    }
+
+    // The fill of a group at a level; null = not painted (every change in it is hidden).
+    #fillFor(elementId, group) {
+        if (!this.#groupLevels) {
+            return this.#colors.categories.changed.fill;
+        }
+        const levels = this.#groupLevels.get(elementId);
+        if (!levels) {
+            return null;
+        }
+        const level = levels.get(group)
+            ?? [...levels.values()].reduce((top, each) => (reviewLevelRank(each) > reviewLevelRank(top) ? each : top));
+        return (level === 'minor' ? this.#colors.categories.minor : this.#colors.categories.changed).fill;
     }
 
     async highlightDiffPropGroups(elementId) {
@@ -45,7 +62,7 @@ class PropertiesPanelHighlighter {
         const run = this.#run;
 
         if (this.#typeChangedIds.includes(elementId)) {
-            await this.#highlightElementType(elementId);
+            await this.#highlightElementType(elementId, this.#fillFor(elementId, null));
             if (run !== this.#run) {
                 return;
             }
@@ -61,6 +78,10 @@ class PropertiesPanelHighlighter {
         // the C8 side of a migration, a group the panel hides) retries for ~1.35 s,
         // and the groups that are there must not wait for it.
         await Promise.all([...new Set(diffPropGroups)].map(async (diffPropGroup) => {
+            const groupFill = this.#fillFor(elementId, diffPropGroup);
+            if (!groupFill) {
+                return;
+            }
             const groupHeader = await findPropertiesGroupHeader(diffPropGroup);
             if (run !== this.#run) {
                 return;
@@ -70,12 +91,12 @@ class PropertiesPanelHighlighter {
                 return;
             }
             // Always highlight the group header (the user's entry point in the group list)
-            this.#paint(groupHeader, this.#colors.categories.changed.fill);
+            this.#paint(groupHeader, groupFill);
 
             // Additionally highlight the individual changed entries inside list groups
             const descriptors = mappingChanges && mappingChanges.get(diffPropGroup);
             if (descriptors) {
-                await this.#highlightListItems(groupHeader.parentElement, descriptors, elementId, diffPropGroup, run);
+                await this.#highlightListItems(groupHeader.parentElement, descriptors, elementId, diffPropGroup, run, groupFill);
             }
         }));
     }
@@ -83,17 +104,20 @@ class PropertiesPanelHighlighter {
     // A replaced element type (or an attribute with no property group of its own but
     // whose header text does change, e.g. cancelActivity) has nothing else to point
     // to: the panel shows it in the header, so that is what gets the 'changed' colour.
-    async #highlightElementType(elementId) {
+    async #highlightElementType(elementId, fill) {
+        if (!fill) {
+            return;
+        }
         const typeElem = await doWithAttempts(() =>
             document.querySelector('.bio-properties-panel-header-type'));
         if (!typeElem) {
             console.warn(`properties panel header not found, cannot highlight the element type (element ${elementId})`);
             return;
         }
-        this.#paint(typeElem, this.#colors.categories.changed.fill);
+        this.#paint(typeElem, fill);
     }
 
-    async #highlightListItems(groupContainer, descriptors, elementId, groupName, run) {
+    async #highlightListItems(groupContainer, descriptors, elementId, groupName, run, changedFill) {
         // The list entries render asynchronously (preact) a tick after the group
         // header, so an immediate lookup can miss them. Wait until the list has
         // populated before matching descriptors. The list renders all its current
@@ -115,7 +139,7 @@ class PropertiesPanelHighlighter {
                 continue;
             }
             const color = descriptor.changed
-                ? this.#colors.categories.changed.fill
+                ? changedFill
                 : (this.#isBaseSideShownFunc()
                     ? this.#colors.categories.removed.fill
                     : this.#colors.categories.added.fill);

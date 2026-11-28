@@ -80,6 +80,13 @@ describe('ReviewFindings element questions', () => {
         assert.equal(f.levelOf('nobody'), 'normal');
     });
 
+    it('shownSubProcessIds keeps the subprocesses that contain a shown change', () => {
+        const f = build([claim('hid', ['quiet.rule']), claim('min', ['labels.name'])]);
+        const subs = new Map([['S1', new Set(['hid'])], ['S2', new Set(['hid', 'min'])]]);
+        assert.deepEqual(plain(f.shownSubProcessIds(subs, false)), ['S2']);
+        assert.deepEqual(plain(f.shownSubProcessIds(subs, true)), []);
+    });
+
     it('isShown and partitionChanged', () => {
         const f = build([claim('hid', ['quiet.rule']), claim('min', ['labels.name']), claim('crit', ['routing.cond']),
             claim('gone', ['labels.name'], { side: 'base' })]);
@@ -99,6 +106,11 @@ describe('ReviewFindings element questions', () => {
         assert.equal(groups.get('General'), 'normal');
         assert.equal(groups.get('Doc'), 'minor');
         assert.equal(groups.has('Hidden group'), false);
+    });
+
+    it('keys a change without a panel group by null', () => {
+        const f = build([claim('A', ['labels.name'])]);
+        assert.equal(f.groupLevels().get('A').get(null), 'minor');
     });
 
     it('findingsOnSide keeps what exists on that side', () => {

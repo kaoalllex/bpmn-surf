@@ -2,7 +2,7 @@
 
 const { test, expect } = require('@playwright/test');
 const {
-    bootBpmnDiffer, wireDiagnostics, BASE_BPMN, CHANGED_TASK_NAME_BPMN
+    bootBpmnDiffer, wireDiagnostics, defaultBpmnParams, BASE_BPMN, CHANGED_TASK_NAME_BPMN
 } = require('./support/boot-differ');
 
 // changed-task-name.bpmn keeps base's structure but renames Task_1
@@ -14,6 +14,7 @@ const {
 test('marks a changed element when the highlight is on (MR side)', async ({ page }) => {
     wireDiagnostics(page);
     await bootBpmnDiffer(page, {
+        params: defaultBpmnParams({ reviewProfile: { labels: { level: 'normal' } } }),
         fixtures: { xmlByRef: { 'base-sha': BASE_BPMN, 'mr-sha': CHANGED_TASK_NAME_BPMN } }
     });
 

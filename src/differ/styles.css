@@ -739,6 +739,9 @@ th {
 .djs-shape.edit-diff-removed:not(.edit-diff-outline) .djs-visual > :first-child {
     fill: var(--diff-removed-fill) !important;
 }
+.djs-shape.edit-diff-minor:not(.edit-diff-outline) .djs-visual > :first-child {
+    fill: var(--diff-minor-fill) !important;
+}
 
 /* A connection's visual opens with the <defs> of its own arrowhead marker, so
    :first-child (which works for shapes) never reaches the line. Both the line and the
@@ -760,6 +763,12 @@ th {
 }
 .djs-connection.edit-diff-removed:not(.edit-diff-outline) .djs-visual marker path {
     fill: var(--diff-removed-stroke) !important;
+}
+.djs-connection.edit-diff-minor:not(.edit-diff-outline) .djs-visual path {
+    stroke: var(--diff-minor-stroke) !important;
+}
+.djs-connection.edit-diff-minor:not(.edit-diff-outline) .djs-visual marker path {
+    fill: var(--diff-minor-stroke) !important;
 }
 
 /* A subprocess that contains a change but is not changed itself (BUG-0010): the
@@ -783,6 +792,12 @@ th {
 .djs-shape.edit-diff-removed-stroke .djs-visual text {
     fill: var(--diff-removed-stroke) !important;
 }
+.djs-shape.edit-diff-minor-stroke .djs-visual > :first-child {
+    stroke: var(--diff-minor-stroke) !important;
+}
+.djs-shape.edit-diff-minor-stroke .djs-visual text {
+    fill: var(--diff-minor-stroke) !important;
+}
 /* Both modes: a pool's or lane's diff border is thick enough to read at a glance. */
 .djs-shape.diff-stroked-shape .djs-visual > :first-child {
     stroke-width: 4px !important;
@@ -796,6 +811,7 @@ th {
 .djs-element.edit-diff-outline.edit-diff-added .djs-outline { stroke: var(--diff-added-stroke); }
 .djs-element.edit-diff-outline.edit-diff-changed .djs-outline { stroke: var(--diff-changed-stroke); }
 .djs-element.edit-diff-outline.edit-diff-removed .djs-outline { stroke: var(--diff-removed-stroke); }
+.djs-element.edit-diff-outline.edit-diff-minor .djs-outline { stroke: var(--diff-minor-stroke); }
 
 /* FEAT-0031: the manual colour swatches in the edit toolbar (UX-0007 sizing). */
 .edit-color-swatches {

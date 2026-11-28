@@ -2,7 +2,7 @@
 
 const { test, expect } = require('@playwright/test');
 const {
-    bootBpmnDiffer, wireDiagnostics, SUBPROCESS_BASE_BPMN, SUBPROCESS_CHANGED_CHILD_BPMN
+    bootBpmnDiffer, wireDiagnostics, defaultBpmnParams, SUBPROCESS_BASE_BPMN, SUBPROCESS_CHANGED_CHILD_BPMN
 } = require('./support/boot-differ');
 
 // BUG-0010. Only DeepTask_1's name changed; it sits in the collapsed CollapsedSub_1,
@@ -12,6 +12,7 @@ const {
 test('BUG-0010: marks every subprocess enclosing a changed child', async ({ page }) => {
     wireDiagnostics(page);
     await bootBpmnDiffer(page, {
+        params: defaultBpmnParams({ reviewProfile: { labels: { level: 'normal' } } }),
         fixtures: { xmlByRef: { 'base-sha': SUBPROCESS_BASE_BPMN, 'mr-sha': SUBPROCESS_CHANGED_CHILD_BPMN } }
     });
 
