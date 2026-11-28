@@ -1,0 +1,217 @@
+'use strict';
+
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { createScope, fixture } = require('#scope');
+
+const { BpmnXmlComparator } = createScope();
+
+const camunda = fixture('camunda-base.bpmn');
+const zeebe = fixture('zeebe-base.bpmn');
+const base = fixture('base.bpmn');
+const addedTask = fixture('added-task.bpmn');
+const addedAssociation = fixture('added-association.bpmn');
+const E2E = path.join(__dirname, '../../e2e/fixtures');
+const diBase = fs.readFileSync(path.join(E2E, 'base.bpmn'), 'utf8');
+const diRenamed = fs.readFileSync(path.join(E2E, 'changed-task-name.bpmn'), 'utf8');
+
+const compare = (my, other) => new BpmnXmlComparator().compare(my, other);
+const changesOf = (result, id) => result.changes.filter(c => c.elementId === id);
+
+// The record has every listed property with exactly that value
+function assertHas(change, expected) {
+    assert.ok(change, 'a change was expected');
+    const picked = Object.fromEntries(Object.keys(expected).map(k => [k, change[k]]));
+    assert.deepEqual(JSON.parse(JSON.stringify(picked)), expected);
+}
+
+function only(result, id, predicate = () => true) {
+    const found = changesOf(result, id).filter(predicate);
+    assert.equal(found.length, 1, JSON.stringify(changesOf(result, id)));
+    return found[0];
+}
+
+function replaceOnce(xml, from, to) {
+    assert.equal(xml.split(from).length, 2, `anchor must occur once: ${from}`);
+    return xml.replace(from, to);
+}
+
+describe('BpmnXmlComparator typed changes', () => {
+    it('records a changed attribute with both values', () => {
+        const mine = replaceOnce(camunda, '${serviceOneDelegate}', '${otherDelegate}');
+        const result = compare(mine, camunda);
+        assert.deepEqual(JSON.parse(JSON.stringify(result.changes)), [{
+            elementId: 'ServiceTask_1', elementType: 'bpmn:serviceTask', ownerType: 'bpmn:serviceTask',
+            field: 'camunda:delegateExpression', key: 'bpmn:serviceTask/camunda:delegateExpression',
+            group: 'Implementation', op: 'changed', mine: '${otherDelegate}', other: '${serviceOneDelegate}'
+        }]);
+    });
+
+    it('reads an omitted attribute as its default', () => {
+        const mine = replaceOnce(camunda, 'name="Service task one" camunda:asyncBefore="true"',
+            'name="Service task one" camunda:asyncBefore="true" camunda:asyncAfter="true"');
+        assertHas(only(compare(mine, camunda), 'ServiceTask_1'),
+            { field: 'camunda:asyncAfter', op: 'changed', mine: 'true', other: 'false' });
+
+        const withTopic = replaceOnce(camunda, 'camunda:delegateExpression="${sendDelegate}"',
+            'camunda:delegateExpression="${sendDelegate}" camunda:topic="t"');
+        assertHas(only(compare(withTopic, camunda), 'SendTask_1'),
+            { field: 'camunda:topic', op: 'added', mine: 't', other: null });
+        assertHas(only(compare(camunda, withTopic), 'SendTask_1'),
+            { field: 'camunda:topic', op: 'removed', mine: null, other: 't' });
+    });
+
+    it('records text changes', () => {
+        const mine = replaceOnce(camunda, '${approved == true}', '${approved == false}');
+        assertHas(only(compare(mine, camunda), 'Flow_yes'), {
+            ownerType: 'bpmn:conditionExpression', field: 'text', op: 'changed',
+            mine: '${approved == false}', other: '${approved == true}'
+        });
+    });
+
+    it('records an added child node by its attributes and text', () => {
+        const documented = replaceOnce(camunda,
+            '<bpmn:incoming>Flow_start</bpmn:incoming>\n      <bpmn:outgoing>Flow_to_gateway</bpmn:outgoing>',
+            '<bpmn:documentation>Why</bpmn:documentation><bpmn:incoming>Flow_start</bpmn:incoming>\n      <bpmn:outgoing>Flow_to_gateway</bpmn:outgoing>');
+        assertHas(only(compare(documented, camunda), 'ServiceTask_1'),
+            { ownerType: 'bpmn:documentation', field: 'text', op: 'added', mine: 'Why', other: null });
+
+        const prioritised = replaceOnce(zeebe, '<zeebe:taskDefinition type="notify" />',
+            '<zeebe:taskDefinition type="notify" /><zeebe:jobPriorityDefinition priority="5" />');
+        assertHas(only(compare(prioritised, zeebe), 'ServiceTask_2'),
+            { ownerType: 'zeebe:jobPriorityDefinition', field: 'priority', op: 'added', mine: '5' });
+
+        const terminating = replaceOnce(camunda,
+            '<bpmn:endEvent id="EndEvent_1">', '<bpmn:endEvent id="EndEvent_1"><bpmn:terminateEventDefinition />');
+        const change = only(compare(terminating, camunda), 'EndEvent_1');
+        assertHas(change, { ownerType: 'bpmn:terminateEventDefinition', field: null, op: 'added' });
+        assert.match(change.evidence, /^<bpmn:terminateEventDefinition[^>]*\/>$/);
+    });
+
+    it('pairs a changed entry when the extension set changes', () => {
+        let mine = replaceOnce(zeebe, 'type="validate-order"', 'type="validate-order-v2"');
+        mine = replaceOnce(mine, '<zeebe:taskDefinition type="validate-order-v2" retries="3" />',
+            '<zeebe:taskDefinition type="validate-order-v2" retries="3" /><zeebe:jobPriorityDefinition priority="5" />');
+        const changes = changesOf(compare(mine, zeebe), 'ServiceTask_1');
+        assertHas(changes.find(c => c.field === 'type'),
+            { op: 'changed', mine: 'validate-order-v2', other: 'validate-order' });
+        assert.equal(changes.filter(c => c.field === 'type').length, 1);
+        assert.equal(changes.filter(c => c.field === 'retries').length, 0);
+    });
+
+    it('records a type change', () => {
+        const result = compare(base.replace(/bpmn:userTask/g, 'bpmn:serviceTask'), base);
+        assert.equal(changesOf(result, 'Task_1').length, 1);
+        assertHas(changesOf(result, 'Task_1')[0],
+            { field: 'type', op: 'typeChanged', mine: 'bpmn:serviceTask', other: 'bpmn:userTask' });
+    });
+
+    it('records retargeted references', () => {
+        let mine = replaceOnce(camunda, 'id="Flow_no" name="No" sourceRef="Gateway_1" targetRef="MultiTask_1"',
+            'id="Flow_no" name="No" sourceRef="Gateway_1" targetRef="SendTask_1"');
+        mine = replaceOnce(mine, 'default="Flow_no"', 'default="Flow_yes"');
+        const result = compare(mine, camunda);
+        assertHas(only(result, 'Flow_no'),
+            { field: 'targetRef', op: 'retargeted', mine: 'SendTask_1', other: 'MultiTask_1' });
+        assertHas(only(result, 'Gateway_1'),
+            { field: 'default', op: 'retargeted', mine: 'Flow_yes', other: 'Flow_no' });
+    });
+
+    it('records reordered outgoing flows and moves', () => {
+        const yes = camunda.match(/ *<bpmn:sequenceFlow id="Flow_yes"[\s\S]*?<\/bpmn:sequenceFlow>\n/)[0];
+        const no = camunda.match(/ *<bpmn:sequenceFlow id="Flow_no".*\n/)[0];
+        const swapped = camunda.replace(yes + no, no + yes);
+        assert.notEqual(swapped, camunda);
+        assertHas(only(compare(swapped, camunda), 'Gateway_1'),
+            { field: 'outgoingOrder', op: 'reordered', mine: 'Flow_no, Flow_yes', other: 'Flow_yes, Flow_no' });
+
+        const sendTask = camunda.match(/ *<bpmn:sendTask id="SendTask_1"[\s\S]*?<\/bpmn:sendTask>\n/)[0];
+        const moved = camunda.replace(sendTask, '')
+            .replace('<bpmn:sequenceFlow id="Flow_sub_start"', sendTask + '<bpmn:sequenceFlow id="Flow_sub_start"');
+        assertHas(only(compare(moved, camunda), 'SendTask_1'),
+            { field: 'parent', op: 'moved', mine: 'SubProcess_1', other: 'Process_camunda' });
+    });
+
+    it('records a referenced definition on each referencing element', () => {
+        const message = compare(replaceOnce(camunda, 'name="STATUS_CHANGED"', 'name="STATUS_UPDATED"'), camunda);
+        const expected = {
+            ownerType: 'bpmn:message', field: 'name', op: 'changed', key: 'bpmn:messageEventDefinition/messageRef',
+            group: 'Message', ref: { type: 'bpmn:message', id: 'Message_1' }
+        };
+        assertHas(only(message, 'MessageStartEvent_1', c => c.field === 'name'), expected);
+        assertHas(only(message, 'MessageEventDefinition_1'), expected);
+
+        const error = compare(replaceOnce(camunda, 'errorCode="PAYMENT_FAILED"', 'errorCode="PAYMENT_DECLINED"'), camunda);
+        for (const id of ['ErrorBoundaryEvent_1', 'ExternalTask_1']) {
+            assertHas(only(error, id, c => c.ownerType === 'bpmn:error'), { field: 'errorCode', ref: { type: 'bpmn:error', id: 'Error_1' } });
+        }
+    });
+
+    it('records process-level changes on their holder', () => {
+        const mine = replaceOnce(camunda, '<bpmn:process id="Process_camunda" isExecutable="true">',
+            '<bpmn:process id="Process_camunda" isExecutable="true" camunda:versionTag="v2">');
+        assertHas(only(compare(mine, camunda), 'Process_camunda'), {
+            elementType: 'bpmn:process', ownerType: 'bpmn:process', field: 'camunda:versionTag', op: 'added'
+        });
+    });
+
+    it('records added and removed elements', () => {
+        const added = compare(addedTask, base);
+        const ids = added.missingShapeIds;
+        assert.ok(ids.length > 0);
+        for (const id of ids) {
+            assertHas(only(added, id), { op: 'added', field: null });
+        }
+        assert.ok(ids.some(id => only(added, id).ownerType === 'bpmn:serviceTask' || only(added, id).ownerType.startsWith('bpmn:')));
+    });
+
+    it('adds context facts', () => {
+        const edited = replaceOnce(replaceOnce(camunda, '${approved == true}', '${approved == false}'),
+            'name="No"', 'name="Nope"');
+        const result = compare(edited, camunda);
+        changesOf(result, 'Flow_yes').forEach(c => assert.equal(c.context.conditionEvaluated, true));
+        assert.ok(changesOf(result, 'Flow_yes').length > 0);
+        assert.ok(changesOf(result, 'Flow_no').length > 0);
+        changesOf(result, 'Flow_no').forEach(c => assert.equal(c.context.conditionEvaluated, false));
+
+        const parallel = edited.replace(/bpmn:exclusiveGateway/g, 'bpmn:parallelGateway');
+        changesOf(compare(parallel, camunda), 'Flow_yes').forEach(c => assert.equal(c.context.conditionEvaluated, false));
+
+        const association = compare(addedAssociation, base);
+        assert.equal(only(association, 'Association_1').context.annotationLink, true);
+    });
+
+    it('lists the differing ids under each subprocess', () => {
+        const result = compare(replaceOnce(camunda, 'name="Inner task"', 'name="Renamed"'), camunda);
+        assert.ok(result.subProcessChangedIds.get('SubProcess_1').has('SubTask_1'));
+        assert.deepEqual(Array.from(result.subProcessChangedIds.keys()), Array.from(result.subProcessWithChangesIds));
+    });
+
+    it('tells whether the drawing differs', () => {
+        assert.equal(compare(diBase, diBase).layoutChanged, false);
+        const bounds = diBase.match(/<dc:Bounds x="(\d+)"/);
+        assert.ok(bounds);
+        assert.equal(compare(diBase.replace(bounds[0], '<dc:Bounds x="999"'), diBase).layoutChanged, true);
+        assert.equal(compare(diRenamed, diBase).layoutChanged, false);
+        assert.equal(compare(diBase.replace('id="StartEvent_1_di"', 'id="Other_di"'), diBase).layoutChanged, false);
+    });
+
+    it('lists every element the result lists, and only those', () => {
+        const names = fs.readdirSync(E2E).filter(f => f.endsWith('.bpmn')).map(f => fs.readFileSync(path.join(E2E, f), 'utf8'));
+        const docs = [camunda, zeebe, base, addedTask, addedAssociation, fixture('changed-condition.bpmn'),
+            fixture('changed-name.bpmn'), fixture('reformatted-condition.bpmn'), ...names,
+            camunda.replace(/bpmn:serviceTask/g, 'bpmn:userTask'), replaceOnce(camunda, 'name="STATUS_CHANGED"', 'name="X"')];
+        for (const mine of docs) {
+            for (const other of docs) {
+                const result = compare(mine, other);
+                const listed = new Set([...result.changedShapeIds, ...result.changedRowIds, ...result.changedProcessIds,
+                    ...result.missingShapeIds, ...result.missingRowIds]);
+                const withRecords = new Set(result.changes.map(c => c.elementId));
+                assert.deepEqual([...listed].filter(id => !withRecords.has(id)).length, 0);
+                assert.deepEqual([...withRecords].filter(id => !listed.has(id)).length, 0);
+            }
+        }
+    });
+});

@@ -1,0 +1,987 @@
+{
+ "c7-billing-base.bpmn <- c7-billing-changed.bpmn": {
+  "processNode": "BillingProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "IssueInvoice"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-billing-changed.bpmn <- c7-billing-base.bpmn": {
+  "processNode": "BillingProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "IssueInvoice"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-delivery-base.bpmn <- c7-delivery-changed.bpmn": {
+  "processNode": "DeliveryProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "FindItems",
+   "PickCourier"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-delivery-changed.bpmn <- c7-delivery-base.bpmn": {
+  "processNode": "DeliveryProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "FindItems",
+   "PickCourier"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-fulfillment-base.bpmn <- c7-fulfillment-changed.bpmn": {
+  "processNode": "FulfillmentProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [
+   "FulfillmentProcess"
+  ],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-fulfillment-changed.bpmn <- c7-fulfillment-base.bpmn": {
+  "processNode": "FulfillmentProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [
+   "FulfillmentProcess"
+  ],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-order-main-base.bpmn <- c7-order-main-changed.bpmn": {
+  "processNode": "OrderMainProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "ValidateOrder",
+   "CheckFraud",
+   "Fulfillment",
+   "NotifyCustomer",
+   "CancelOrder"
+  ],
+  "changedRowIds": [
+   "Flow_om7"
+  ],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-order-main-changed.bpmn <- c7-order-main-base.bpmn": {
+  "processNode": "OrderMainProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "ValidateOrder",
+   "CheckFraud",
+   "Fulfillment",
+   "NotifyCustomer",
+   "CancelOrder"
+  ],
+  "changedRowIds": [
+   "Flow_om7"
+  ],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-payment-base.bpmn <- c7-payment-changed.bpmn": {
+  "processNode": "PaymentProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "ChargeCustomer",
+   "Dunning"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-payment-changed.bpmn <- c7-payment-base.bpmn": {
+  "processNode": "PaymentProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "ChargeCustomer",
+   "Dunning"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-delivery-base.bpmn <- c8-delivery-changed.bpmn": {
+  "processNode": "DeliveryC8",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "PickCourier",
+   "EscalateDelivery"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [
+   "EscalateDelivery"
+  ],
+  "subProcessWithChangesIds": []
+ },
+ "c8-delivery-changed.bpmn <- c8-delivery-base.bpmn": {
+  "processNode": "DeliveryC8",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "PickCourier",
+   "EscalateDelivery"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [
+   "EscalateDelivery"
+  ],
+  "subProcessWithChangesIds": []
+ },
+ "c8-fulfillment-base.bpmn <- c8-fulfillment-changed.bpmn": {
+  "processNode": "FulfillmentC8",
+  "missingShapeIds": [
+   "PrintInvoice"
+  ],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "PackItems"
+  ],
+  "changedRowIds": [
+   "Flow_d2",
+   "Flow_d3"
+  ],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": [
+   "PrepareDocuments"
+  ]
+ },
+ "c8-fulfillment-changed.bpmn <- c8-fulfillment-base.bpmn": {
+  "processNode": "FulfillmentC8",
+  "missingShapeIds": [
+   "PrintCustomsForm"
+  ],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "PackItems"
+  ],
+  "changedRowIds": [
+   "Flow_d2",
+   "Flow_d3"
+  ],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": [
+   "PrepareDocuments"
+  ]
+ },
+ "c8-order-main-base.bpmn <- c8-order-main-changed.bpmn": {
+  "processNode": "OrderMainC8",
+  "missingShapeIds": [
+   "ScreenFraud"
+  ],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "ValidateOrder",
+   "Payment",
+   "AwaitPayment",
+   "NotifyCustomer",
+   "Participant_Order"
+  ],
+  "changedRowIds": [
+   "Flow_2",
+   "Flow_3",
+   "Flow_yes"
+  ],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-order-main-changed.bpmn <- c8-order-main-base.bpmn": {
+  "processNode": "OrderMainC8",
+  "missingShapeIds": [
+   "CheckAddress"
+  ],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "ValidateOrder",
+   "Payment",
+   "AwaitPayment",
+   "NotifyCustomer",
+   "Participant_Order"
+  ],
+  "changedRowIds": [
+   "Flow_2",
+   "Flow_3",
+   "Flow_yes"
+  ],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-payment-base.bpmn <- c8-payment-changed.bpmn": {
+  "processNode": "PaymentC8",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "AssessRisk",
+   "ChargeCustomer",
+   "RoundFee",
+   "NotifyProvider"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-payment-changed.bpmn <- c8-payment-base.bpmn": {
+  "processNode": "PaymentC8",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "AssessRisk",
+   "ChargeCustomer",
+   "RoundFee",
+   "NotifyProvider"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "call-activity-in-base.bpmn <- call-activity-in-changed.bpmn": {
+  "processNode": "Process_2",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "CallActivity_1"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "call-activity-in-changed.bpmn <- call-activity-in-base.bpmn": {
+  "processNode": "Process_2",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "CallActivity_1"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "subprocess-base.bpmn <- subprocess-changed-child.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "DeepTask_1"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": [
+   "CollapsedSub_1",
+   "SubProcess_1"
+  ]
+ },
+ "subprocess-changed-child.bpmn <- subprocess-base.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "DeepTask_1"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": [
+   "CollapsedSub_1",
+   "SubProcess_1"
+  ]
+ },
+ "base.bpmn <- added-task.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "added-task.bpmn <- base.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [
+   "Task_2"
+  ],
+  "missingRowIds": [
+   "Flow_3"
+  ],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "base.bpmn <- changed-task-name.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "Task_1"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "changed-task-name.bpmn <- base.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "Task_1"
+  ],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "base.bpmn <- changed-flow-condition.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [
+   "Flow_2"
+  ],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "changed-flow-condition.bpmn <- base.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [
+   "Flow_2"
+  ],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-payment-c7.bpmn <- c8-payment-migrated.bpmn": {
+  "processNode": "PaymentProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "AssessRisk",
+   "ChargeCustomer",
+   "Dunning",
+   "CalcFee"
+  ],
+  "changedRowIds": [
+   "Flow_p3",
+   "Flow_p4"
+  ],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-payment-migrated.bpmn <- c8-payment-c7.bpmn": {
+  "processNode": "PaymentProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "AssessRisk",
+   "ChargeCustomer",
+   "Dunning",
+   "CalcFee"
+  ],
+  "changedRowIds": [
+   "Flow_p3",
+   "Flow_p4"
+  ],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "added-task.bpmn <- added-task.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "base.bpmn <- base.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "business-rule-task.bpmn <- business-rule-task.bpmn": {
+  "processNode": "Process_3",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-billing-base.bpmn <- c7-billing-base.bpmn": {
+  "processNode": "BillingProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-billing-changed.bpmn <- c7-billing-changed.bpmn": {
+  "processNode": "BillingProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-delivery-base.bpmn <- c7-delivery-base.bpmn": {
+  "processNode": "DeliveryProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-delivery-changed.bpmn <- c7-delivery-changed.bpmn": {
+  "processNode": "DeliveryProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-fulfillment-base.bpmn <- c7-fulfillment-base.bpmn": {
+  "processNode": "FulfillmentProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-fulfillment-changed.bpmn <- c7-fulfillment-changed.bpmn": {
+  "processNode": "FulfillmentProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-order-main-base.bpmn <- c7-order-main-base.bpmn": {
+  "processNode": "OrderMainProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-order-main-changed.bpmn <- c7-order-main-changed.bpmn": {
+  "processNode": "OrderMainProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-payment-base.bpmn <- c7-payment-base.bpmn": {
+  "processNode": "PaymentProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c7-payment-changed.bpmn <- c7-payment-changed.bpmn": {
+  "processNode": "PaymentProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-delivery-base.bpmn <- c8-delivery-base.bpmn": {
+  "processNode": "DeliveryC8",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-delivery-changed.bpmn <- c8-delivery-changed.bpmn": {
+  "processNode": "DeliveryC8",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-fulfillment-base.bpmn <- c8-fulfillment-base.bpmn": {
+  "processNode": "FulfillmentC8",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-fulfillment-changed.bpmn <- c8-fulfillment-changed.bpmn": {
+  "processNode": "FulfillmentC8",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-order-main-base.bpmn <- c8-order-main-base.bpmn": {
+  "processNode": "OrderMainC8",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-order-main-changed.bpmn <- c8-order-main-changed.bpmn": {
+  "processNode": "OrderMainC8",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-payment-base.bpmn <- c8-payment-base.bpmn": {
+  "processNode": "PaymentC8",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-payment-c7.bpmn <- c8-payment-c7.bpmn": {
+  "processNode": "PaymentProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-payment-changed.bpmn <- c8-payment-changed.bpmn": {
+  "processNode": "PaymentC8",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "c8-payment-migrated.bpmn <- c8-payment-migrated.bpmn": {
+  "processNode": "PaymentProcess",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "call-activity-in-base.bpmn <- call-activity-in-base.bpmn": {
+  "processNode": "Process_2",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "call-activity-in-changed.bpmn <- call-activity-in-changed.bpmn": {
+  "processNode": "Process_2",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "call-activity.bpmn <- call-activity.bpmn": {
+  "processNode": "Process_2",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "changed-flow-condition.bpmn <- changed-flow-condition.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "changed-task-name.bpmn <- changed-task-name.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "handler-badges.bpmn <- handler-badges.bpmn": {
+  "processNode": "Process_4",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "listener-badges.bpmn <- listener-badges.bpmn": {
+  "processNode": "Process_L",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "message-correlation.bpmn <- message-correlation.bpmn": {
+  "processNode": "Process_5",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "prop-group-accuracy.bpmn <- prop-group-accuracy.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "search-multi.bpmn <- search-multi.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "subprocess-base.bpmn <- subprocess-base.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "subprocess-changed-child.bpmn <- subprocess-changed-child.bpmn": {
+  "processNode": "Process_1",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": {},
+  "nodeIdToConditions": {},
+  "nodeIdToMappingChanges": {},
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ }
+}
