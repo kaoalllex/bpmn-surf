@@ -150,6 +150,19 @@ describe('BpmnXmlComparator typed changes', () => {
         }
     });
 
+    it('detects a changed signal on the elements that reference it', () => {
+        const withSignal = name => replaceOnce(replaceOnce(camunda, '<bpmn:endEvent id="EndEvent_1">',
+            '<bpmn:intermediateCatchEvent id="SignalCatch_1"><bpmn:signalEventDefinition id="SignalDef_1" signalRef="Signal_1" /></bpmn:intermediateCatchEvent>'
+            + '<bpmn:intermediateThrowEvent id="SignalThrow_1"><bpmn:signalEventDefinition id="SignalDef_2" signalRef="Signal_1" /></bpmn:intermediateThrowEvent>'
+            + '<bpmn:endEvent id="EndEvent_1">'),
+        '</bpmn:definitions>', `<bpmn:signal id="Signal_1" name="${name}" /></bpmn:definitions>`);
+        const result = compare(withSignal('SIGNAL_B'), withSignal('SIGNAL_A'));
+        for (const id of ['SignalCatch_1', 'SignalThrow_1']) {
+            assertHas(only(result, id, c => c.ownerType === 'bpmn:signal'),
+                { ownerType: 'bpmn:signal', field: 'name', ref: { type: 'bpmn:signal', id: 'Signal_1' } });
+        }
+    });
+
     it('records process-level changes on their holder', () => {
         const mine = replaceOnce(camunda, '<bpmn:process id="Process_camunda" isExecutable="true">',
             '<bpmn:process id="Process_camunda" isExecutable="true" camunda:versionTag="v2">');
