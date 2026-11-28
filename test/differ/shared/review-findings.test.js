@@ -113,11 +113,11 @@ describe('ReviewFindings order', () => {
     it('orders flagged findings', () => {
         const f = build([claim('n1', ['other.change'], { order: 1 }), claim('w2', ['events.msg'], { order: 2 }),
             claim('c3', ['routing.cond'], { order: 3 }), claim('c1', ['routing.cond'], { order: 0 }),
-            claim('m4', ['labels.name'], { order: 4 })]);
+            claim('m4', ['labels.name'], { order: 4 }), claim('m0', ['labels.name'], { order: 0.5 })]);
         assert.deepEqual(plain(f.flagged().map(x => x.elementId)), ['c1', 'c3', 'w2']);
-        const all = f.findingsFor('n1').concat(f.findingsFor('w2'), f.findingsFor('c3'), f.findingsFor('c1'), f.findingsFor('m4'));
+        const all = f.findingsFor('n1').concat(f.findingsFor('w2'), f.findingsFor('c3'), f.findingsFor('c1'), f.findingsFor('m4'), f.findingsFor('m0'));
         const sorted = all.sort(ReviewFindings.compareReviewOrder).map(x => x.elementId);
-        assert.deepEqual(plain(sorted), ['c1', 'c3', 'w2', 'n1', 'm4']);
+        assert.deepEqual(plain(sorted), ['c1', 'c3', 'w2', 'm0', 'n1', 'm4']);
         assert.deepEqual(plain(sorted.slice(0, 3)), plain(f.flagged().map(x => x.elementId)));
     });
 
@@ -138,6 +138,13 @@ describe('ReviewFindings summary', () => {
         assert.deepEqual(plain(minor.summary()),
             { total: 1, visible: 1, hidden: 0, minorCount: 1, minorOnly: true, layoutChanged: false });
         assert.equal(new ReviewFindings({}, RULES).summary().total, 0);
+    });
+
+    it('Show all re-picks the winner', () => {
+        const f = build([claim('A', ['routing.cond', 'labels.name'])], { 'routing.cond': { level: 'hidden' } });
+        assert.equal(f.findingsFor('A')[0].ruleId, 'labels.name');
+        f.setShowHidden(true);
+        assert.equal(f.findingsFor('A')[0].ruleId, 'routing.cond');
     });
 
     it('setShowHidden lifts hidden findings to the rule default level', () => {
@@ -176,6 +183,31 @@ describe('ReviewFindings analyzers', () => {
         await f.track('bg', Promise.reject(new Error('boom')));
         assert.equal(f.statuses().get('bg'), 'failed');
         assert.ok(calls >= 2);
+    });
+
+    it('keeps the state intact when a result is malformed', async () => {
+        const f = build([claim('A', ['routing.cond'])]);
+        const noChange = { claims: [{ ruleIds: [], order: 1 }], order: new Map() };
+        const noOrder = { claims: [claim('B', ['routing.cond'])], order: null };
+        await f.track('bg1', Promise.resolve(noChange));
+        await f.track('bg2', Promise.resolve(noOrder));
+        assert.equal(f.statuses().get('bg1'), 'failed');
+        assert.equal(f.statuses().get('bg2'), 'failed');
+        f.setShowHidden(true);
+        assert.equal(f.levelOf('A'), 'critical');
+        assert.deepEqual(plain(f.flagged().map(x => x.elementId)), ['A']);
+        assert.equal(f.summary().total, 1);
+    });
+
+    it('never rejects when a listener throws', async () => {
+        const f = new ReviewFindings({}, RULES);
+        f.onChange(() => { throw new Error('listener'); });
+        await f.track('bg', Promise.resolve({ claims: [], order: new Map() }));
+        assert.equal(f.statuses().get('bg'), 'done');
+    });
+
+    it('rejects a rules table without the fallback', () => {
+        assert.throws(() => new ReviewFindings({}, RULES.slice(0, -1)), /other\.change/);
     });
 
     it('setStatus records the status', () => {

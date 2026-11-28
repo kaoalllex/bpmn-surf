@@ -143,7 +143,7 @@ describe('REVIEW_RULES catalogue', () => {
         for (const rule of REVIEW_RULES) {
             assert.ok(groupIds.has(rule.group), `${rule.id}: unknown group`);
             assert.ok(REVIEW_LEVELS.includes(rule.defaultLevel), `${rule.id}: bad level`);
-            assert.ok(rule.reason && !/\bsafe\b/i.test(rule.reason), `${rule.id}: bad reason`);
+            assert.ok(rule.reason && !/safe/i.test(rule.reason), `${rule.id}: bad reason`);
         }
     });
 

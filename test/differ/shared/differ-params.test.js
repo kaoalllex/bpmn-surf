@@ -273,6 +273,9 @@ describe('DifferParams.colorScheme (FEAT-0039)', () => {
             DifferParams.identityKeyFor({ ...validParams, colorScheme: 'blue-orange' }, 'src/a.bpmn'),
             DifferParams.identityKeyFor({ ...validParams, colorScheme: 'default' }, 'src/a.bpmn'));
     });
+});
+
+describe('DifferParams reviewProfile', () => {
     it('normalizes reviewProfile and copies it into nested and edit params', () => {
         assert.deepEqual(JSON.parse(JSON.stringify(new DifferParams(validParams).reviewProfile)), {});
         const hostile = new DifferParams({ ...validParams, reviewProfile: [1, 2] });

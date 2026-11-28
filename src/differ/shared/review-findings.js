@@ -22,6 +22,9 @@ class ReviewFindings {
     constructor(profile = {}, rules = REVIEW_RULES) {
         this.#profile = normalizeReviewProfile(profile);
         this.#rulesById = new Map(rules.map(rule => [rule.id, rule]));
+        if (!this.#rulesById.has(OTHER_CHANGE_RULE_ID)) {
+            throw new Error(`the rules table has no ${OTHER_CHANGE_RULE_ID} row`);
+        }
     }
 
     add(analyzerId, claims, { layoutChanged = false, order = new Map() } = {}) {
@@ -29,13 +32,19 @@ class ReviewFindings {
         this.#notify();
     }
 
+    // All or nothing: a malformed result throws before any field is touched.
     #ingest(analyzerId, claims, layoutChanged, order) {
-        this.#claims.push(...claims.map(claim => ({ ...claim, analyzer: analyzerId })));
-        this.#layoutChanged = this.#layoutChanged || layoutChanged;
+        const nextClaims = [...this.#claims, ...claims.map(claim => ({ ...claim, analyzer: analyzerId }))];
+        const nextOrders = new Map(this.#orders);
         for (const [id, position] of order) {
-            this.#orders.set(id, Math.min(position, this.#orders.get(id) ?? position));
+            nextOrders.set(id, Math.min(position, nextOrders.get(id) ?? position));
         }
-        this.#rebuild();
+        const built = this.#build(nextClaims);
+        this.#claims = nextClaims;
+        this.#orders = nextOrders;
+        this.#layoutChanged = this.#layoutChanged || layoutChanged;
+        this.#findings = built.findings;
+        this.#byElement = built.byElement;
     }
 
     orderOf(id) {
@@ -60,7 +69,7 @@ class ReviewFindings {
         this.#statuses.set(analyzerId, 'running');
         this.#notify();
         try {
-            const { claims, layoutChanged, order } = await promise;
+            const { claims = [], layoutChanged = false, order = new Map() } = await promise;
             this.#ingest(analyzerId, claims, layoutChanged, order);
             this.#statuses.set(analyzerId, 'done');
         } catch (error) {
@@ -74,14 +83,21 @@ class ReviewFindings {
         this.#listeners.push(listener);
     }
 
+    // A listener must not break the analyzers' bookkeeping.
     #notify() {
-        this.#listeners.forEach(listener => listener());
+        for (const listener of this.#listeners) {
+            try {
+                listener();
+            } catch (error) {
+                console.warn('review listener failed', error);
+            }
+        }
     }
 
     // "Show all": hidden findings come back at the level the rule has by default.
     setShowHidden(showHidden) {
         this.#showHidden = showHidden;
-        this.#rebuild();
+        ({ findings: this.#findings, byElement: this.#byElement } = this.#build(this.#claims));
         this.#notify();
     }
 
@@ -108,9 +124,9 @@ class ReviewFindings {
         return best ?? OTHER_CHANGE_RULE_ID;
     }
 
-    #rebuild() {
+    #build(claims) {
         const findings = new Map();
-        for (const { analyzer, change, ruleIds, order } of this.#claims) {
+        for (const { analyzer, change, ruleIds, order } of claims) {
             const ruleId = this.#winner(ruleIds);
             const key = `${change.elementId}\n${ruleId}`;
             const finding = findings.get(key);
@@ -126,14 +142,14 @@ class ReviewFindings {
                 });
             }
         }
-        this.#findings = [...findings.values()];
-        this.#byElement = new Map();
-        for (const finding of this.#findings) {
-            if (!this.#byElement.has(finding.elementId)) {
-                this.#byElement.set(finding.elementId, []);
+        const byElement = new Map();
+        for (const finding of findings.values()) {
+            if (!byElement.has(finding.elementId)) {
+                byElement.set(finding.elementId, []);
             }
-            this.#byElement.get(finding.elementId).push(finding);
+            byElement.get(finding.elementId).push(finding);
         }
+        return { findings: [...findings.values()], byElement };
     }
 
     #visible(findings) {
