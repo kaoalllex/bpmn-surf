@@ -8,9 +8,16 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "IssueInvoice",
+    [
+     "Field injections"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -23,9 +30,16 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "IssueInvoice",
+    [
+     "Field injections"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -39,9 +53,24 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "FindItems",
+    [
+     "Multi-instance"
+    ]
+   ],
+   [
+    "PickCourier",
+    [
+     "User assignment",
+     "Forms",
+     "Task listeners"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -55,9 +84,24 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "FindItems",
+    [
+     "Multi-instance"
+    ]
+   ],
+   [
+    "PickCourier",
+    [
+     "Forms",
+     "User assignment",
+     "Task listeners"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -70,9 +114,16 @@
   "changedProcessIds": [
    "FulfillmentProcess"
   ],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "FulfillmentProcess",
+    [
+     "Execution listeners"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -85,9 +136,16 @@
   "changedProcessIds": [
    "FulfillmentProcess"
   ],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "FulfillmentProcess",
+    [
+     "Execution listeners"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -106,9 +164,55 @@
    "Flow_om7"
   ],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "CancelOrder",
+    [
+     "External task"
+    ]
+   ],
+   [
+    "CheckFraud",
+    [
+     "Asynchronous continuations"
+    ]
+   ],
+   [
+    "Flow_om7",
+    [
+     "Condition"
+    ]
+   ],
+   [
+    "Fulfillment",
+    [
+     "In mappings"
+    ]
+   ],
+   [
+    "NotifyCustomer",
+    [
+     "Extension properties",
+     "Inputs"
+    ]
+   ],
+   [
+    "ValidateOrder",
+    [
+     "Execution listeners"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [
+   [
+    "Flow_om7",
+    [
+     "${paid}",
+     "${paid && amount > 0}"
+    ]
+   ]
+  ],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -127,9 +231,93 @@
    "Flow_om7"
   ],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "CancelOrder",
+    [
+     "External task"
+    ]
+   ],
+   [
+    "CheckFraud",
+    [
+     "Asynchronous continuations"
+    ]
+   ],
+   [
+    "Flow_om7",
+    [
+     "Condition"
+    ]
+   ],
+   [
+    "Fulfillment",
+    [
+     "In mappings"
+    ]
+   ],
+   [
+    "NotifyCustomer",
+    [
+     "Extension properties",
+     "Inputs"
+    ]
+   ],
+   [
+    "ValidateOrder",
+    [
+     "Execution listeners"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [
+   [
+    "Flow_om7",
+    [
+     "${paid && amount > 0}",
+     "${paid}"
+    ]
+   ]
+  ],
+  "nodeIdToMappingChanges": [
+   [
+    "Fulfillment",
+    [
+     [
+      "In mappings",
+      [
+       {
+        "label": "priority",
+        "changed": false
+       }
+      ]
+     ]
+    ]
+   ],
+   [
+    "NotifyCustomer",
+    [
+     [
+      "Extension properties",
+      [
+       {
+        "label": "sla",
+        "changed": false
+       }
+      ]
+     ],
+     [
+      "Inputs",
+      [
+       {
+        "label": "channel",
+        "changed": false
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -143,9 +331,23 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "ChargeCustomer",
+    [
+     "Asynchronous continuations",
+     "Job execution"
+    ]
+   ],
+   [
+    "Dunning",
+    [
+     "Out mappings"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -159,9 +361,38 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "ChargeCustomer",
+    [
+     "Asynchronous continuations",
+     "Job execution"
+    ]
+   ],
+   [
+    "Dunning",
+    [
+     "Out mappings"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [
+   [
+    "Dunning",
+    [
+     [
+      "Out mappings",
+      [
+       {
+        "label": "dunningLevel",
+        "changed": false
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -175,9 +406,17 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "PickCourier",
+    [
+     "Form",
+     "Assignment"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [
    "EscalateDelivery"
   ],
@@ -193,9 +432,17 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "PickCourier",
+    [
+     "Form",
+     "Assignment"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [
    "EscalateDelivery"
   ],
@@ -215,9 +462,16 @@
    "Flow_d3"
   ],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "PackItems",
+    [
+     "Multi-instance"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": [
    "PrepareDocuments"
@@ -237,9 +491,16 @@
    "Flow_d3"
   ],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "PackItems",
+    [
+     "Multi-instance"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": [
    "PrepareDocuments"
@@ -264,9 +525,57 @@
    "Flow_yes"
   ],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "AwaitPayment",
+    [
+     "Message"
+    ]
+   ],
+   [
+    "Flow_yes",
+    [
+     "Condition"
+    ]
+   ],
+   [
+    "NotifyCustomer",
+    [
+     "Headers"
+    ]
+   ],
+   [
+    "Participant_Order",
+    [
+     "General"
+    ]
+   ],
+   [
+    "Payment",
+    [
+     "Output propagation",
+     "Output mapping"
+    ]
+   ],
+   [
+    "ValidateOrder",
+    [
+     "Task definition",
+     "Input mapping",
+     "Execution listeners"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [
+   [
+    "Flow_yes",
+    [
+     "=paid and amount > 0\n  and (segment = \"REGULAR\" or loyaltyYears >= 2)",
+     "=paid and amount > 0\n  and not(fraudSuspected)\n  and (segment = \"REGULAR\" or loyaltyYears >= 1)"
+    ]
+   ]
+  ],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -289,9 +598,100 @@
    "Flow_yes"
   ],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "AwaitPayment",
+    [
+     "Message"
+    ]
+   ],
+   [
+    "Flow_yes",
+    [
+     "Condition"
+    ]
+   ],
+   [
+    "NotifyCustomer",
+    [
+     "Headers"
+    ]
+   ],
+   [
+    "Participant_Order",
+    [
+     "General"
+    ]
+   ],
+   [
+    "Payment",
+    [
+     "Output propagation",
+     "Output mapping"
+    ]
+   ],
+   [
+    "ValidateOrder",
+    [
+     "Task definition",
+     "Input mapping",
+     "Execution listeners"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [
+   [
+    "Flow_yes",
+    [
+     "=paid and amount > 0\n  and not(fraudSuspected)\n  and (segment = \"REGULAR\" or loyaltyYears >= 1)",
+     "=paid and amount > 0\n  and (segment = \"REGULAR\" or loyaltyYears >= 2)"
+    ]
+   ]
+  ],
+  "nodeIdToMappingChanges": [
+   [
+    "NotifyCustomer",
+    [
+     [
+      "Headers",
+      [
+       {
+        "label": "channel",
+        "changed": false
+       }
+      ]
+     ]
+    ]
+   ],
+   [
+    "Payment",
+    [
+     [
+      "Output mapping",
+      [
+       {
+        "label": "paymentId",
+        "changed": false
+       }
+      ]
+     ]
+    ]
+   ],
+   [
+    "ValidateOrder",
+    [
+     [
+      "Input mapping",
+      [
+       {
+        "label": "customerId",
+        "changed": false
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -307,9 +707,49 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "AssessRisk",
+    [
+     "Input mapping"
+    ]
+   ],
+   [
+    "ChargeCustomer",
+    [
+     "Task definition"
+    ]
+   ],
+   [
+    "NotifyProvider",
+    [
+     "Input mapping"
+    ]
+   ],
+   [
+    "RoundFee",
+    [
+     "Script"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [
+   [
+    "NotifyProvider",
+    [
+     [
+      "Input mapping",
+      [
+       {
+        "label": "url",
+        "changed": true
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -325,9 +765,63 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "AssessRisk",
+    [
+     "Input mapping"
+    ]
+   ],
+   [
+    "ChargeCustomer",
+    [
+     "Task definition"
+    ]
+   ],
+   [
+    "NotifyProvider",
+    [
+     "Input mapping"
+    ]
+   ],
+   [
+    "RoundFee",
+    [
+     "Script"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [
+   [
+    "AssessRisk",
+    [
+     [
+      "Input mapping",
+      [
+       {
+        "label": "amount",
+        "changed": false
+       }
+      ]
+     ]
+    ]
+   ],
+   [
+    "NotifyProvider",
+    [
+     [
+      "Input mapping",
+      [
+       {
+        "label": "url",
+        "changed": true
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -340,9 +834,35 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "CallActivity_1",
+    [
+     "In mappings"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [
+   [
+    "CallActivity_1",
+    [
+     [
+      "In mappings",
+      [
+       {
+        "label": "varIn",
+        "changed": true
+       },
+       {
+        "label": "oldVar",
+        "changed": false
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -355,9 +875,35 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "CallActivity_1",
+    [
+     "In mappings"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [
+   [
+    "CallActivity_1",
+    [
+     [
+      "In mappings",
+      [
+       {
+        "label": "varIn",
+        "changed": true
+       },
+       {
+        "label": "newVar",
+        "changed": false
+       }
+      ]
+     ]
+    ]
+   ]
+  ],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -370,9 +916,16 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "DeepTask_1",
+    [
+     "General"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": [
    "CollapsedSub_1",
@@ -388,9 +941,16 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "DeepTask_1",
+    [
+     "General"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": [
    "CollapsedSub_1",
@@ -404,9 +964,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -421,9 +981,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -436,9 +996,16 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "Task_1",
+    [
+     "General"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -451,9 +1018,16 @@
   ],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "Task_1",
+    [
+     "General"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -466,9 +1040,24 @@
    "Flow_2"
   ],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "Flow_2",
+    [
+     "Condition"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [
+   [
+    "Flow_2",
+    [
+     "${approved == true}",
+     "${approved == false}"
+    ]
+   ]
+  ],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -481,9 +1070,24 @@
    "Flow_2"
   ],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "Flow_2",
+    [
+     "Condition"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [
+   [
+    "Flow_2",
+    [
+     "${approved == false}",
+     "${approved == true}"
+    ]
+   ]
+  ],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -502,9 +1106,62 @@
    "Flow_p4"
   ],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "AssessRisk",
+    [
+     "Called decision"
+    ]
+   ],
+   [
+    "CalcFee",
+    [
+     "Called decision"
+    ]
+   ],
+   [
+    "ChargeCustomer",
+    [
+     "Implementation",
+     "Task definition"
+    ]
+   ],
+   [
+    "Dunning",
+    [
+     "Called element"
+    ]
+   ],
+   [
+    "Flow_p3",
+    [
+     "Condition"
+    ]
+   ],
+   [
+    "Flow_p4",
+    [
+     "Condition"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [
+   [
+    "Flow_p3",
+    [
+     "${riskLevel == \"LOW\"}",
+     "=riskLevel = \"LOW\""
+    ]
+   ],
+   [
+    "Flow_p4",
+    [
+     "${riskLevel == \"HIGH\"}",
+     "=riskLevel = \"HIGH\""
+    ]
+   ]
+  ],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -523,9 +1180,62 @@
    "Flow_p4"
   ],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [
+   [
+    "AssessRisk",
+    [
+     "Called decision"
+    ]
+   ],
+   [
+    "CalcFee",
+    [
+     "Called decision"
+    ]
+   ],
+   [
+    "ChargeCustomer",
+    [
+     "Implementation",
+     "Task definition"
+    ]
+   ],
+   [
+    "Dunning",
+    [
+     "Called element"
+    ]
+   ],
+   [
+    "Flow_p3",
+    [
+     "Condition"
+    ]
+   ],
+   [
+    "Flow_p4",
+    [
+     "Condition"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [
+   [
+    "Flow_p3",
+    [
+     "=riskLevel = \"LOW\"",
+     "${riskLevel == \"LOW\"}"
+    ]
+   ],
+   [
+    "Flow_p4",
+    [
+     "=riskLevel = \"HIGH\"",
+     "${riskLevel == \"HIGH\"}"
+    ]
+   ]
+  ],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -536,9 +1246,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -549,9 +1259,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -562,9 +1272,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -575,9 +1285,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -588,9 +1298,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -601,9 +1311,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -614,9 +1324,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -627,9 +1337,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -640,9 +1350,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -653,9 +1363,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -666,9 +1376,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -679,9 +1389,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -692,9 +1402,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -705,9 +1415,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -718,9 +1428,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -731,9 +1441,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -744,9 +1454,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -757,9 +1467,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -770,9 +1480,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -783,9 +1493,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -796,9 +1506,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -809,9 +1519,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -822,9 +1532,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -835,9 +1545,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -848,9 +1558,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -861,9 +1571,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -874,9 +1584,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -887,9 +1597,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -900,9 +1610,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -913,9 +1623,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -926,9 +1636,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -939,9 +1649,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -952,9 +1662,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -965,9 +1675,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -978,9 +1688,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
@@ -991,9 +1701,9 @@
   "changedShapeIds": [],
   "changedRowIds": [],
   "changedProcessIds": [],
-  "nodeIdToDiffsMap": {},
-  "nodeIdToConditions": {},
-  "nodeIdToMappingChanges": {},
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  }

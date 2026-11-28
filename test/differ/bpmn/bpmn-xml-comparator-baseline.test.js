@@ -27,11 +27,16 @@ pairs.push(['base.bpmn', 'added-task.bpmn'], ['base.bpmn', 'changed-task-name.bp
     ['base.bpmn', 'changed-flow-condition.bpmn'], ['c8-payment-c7.bpmn', 'c8-payment-migrated.bpmn']);
 names.forEach(name => pairs.push([name, name]));
 
+// The comparator runs in the scope's realm, so `instanceof Map` is false for its results
 function plain(value) {
-    if (value instanceof Map) {
+    const tag = Object.prototype.toString.call(value);
+    if (tag === '[object Map]') {
         return [...value].map(([k, v]) => [k, plain(v)]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
     }
-    return value;
+    if (tag === '[object Set]') {
+        return [...value].map(plain).sort();
+    }
+    return Array.isArray(value) ? value.map(plain) : value;
 }
 
 function snapshot() {

@@ -23,18 +23,33 @@ for (const changed of ['added-rule', 'dmn-cell-changed', 'changed-header', 'chan
 }
 pairs.push([path.join(FIXTURES, 'two-decisions.dmn'), path.join(FIXTURES, 'two-decisions-changed.dmn')]);
 
+// The comparator runs in the scope's realm, so `instanceof Map` is false for its results
+function plain(value) {
+    const tag = Object.prototype.toString.call(value);
+    if (tag === '[object Map]') {
+        return [...value].map(([k, v]) => [k, plain(v)]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    }
+    if (tag === '[object Set]') {
+        return [...value].map(plain).sort();
+    }
+    return Array.isArray(value) ? value.map(plain) : value;
+}
+
+// Both decisions of the two-decision pair are shown in turn
+const DECISIONS = { 'two-decisions.dmn': [undefined, 'Decision_B'], 'two-decisions-changed.dmn': [undefined, 'Decision_B'] };
+
 function snapshot() {
     const out = {};
     for (const [a, b] of pairs) {
         const xmlA = fs.readFileSync(a, 'utf8');
         const xmlB = fs.readFileSync(b, 'utf8');
         for (const [mine, other, xmlM, xmlO] of [[a, b, xmlA, xmlB], [b, a, xmlB, xmlA]]) {
-            const result = new DmnXmlComparator().compare(xmlM, xmlO);
-            const entry = {};
-            FIELDS.forEach(field => {
-                entry[field] = result[field] instanceof Map ? [...result[field]] : result[field];
-            });
-            out[`${path.basename(mine)} <- ${path.basename(other)}`] = entry;
+            for (const decisionId of DECISIONS[path.basename(mine)] ?? [undefined]) {
+                const result = new DmnXmlComparator().compare(xmlM, xmlO, decisionId);
+                const entry = {};
+                FIELDS.forEach(field => { entry[field] = plain(result[field]); });
+                out[`${path.basename(mine)} <- ${path.basename(other)}${decisionId ? ' @' + decisionId : ''}`] = entry;
+            }
         }
     }
     return JSON.parse(JSON.stringify(out));

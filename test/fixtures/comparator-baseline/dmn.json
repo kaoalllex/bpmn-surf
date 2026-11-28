@@ -6,7 +6,7 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": []
  },
  "base.dmn <- added-rule.dmn": {
@@ -16,7 +16,7 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": []
  },
  "added-rule.dmn <- base.dmn": {
@@ -28,7 +28,7 @@
   "missingRuleIds": [
    "Rule_3"
   ],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": []
  },
  "base.dmn <- dmn-cell-changed.dmn": {
@@ -38,7 +38,14 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [
+   [
+    "Rule_2",
+    [
+     "LiteralExpression_2"
+    ]
+   ]
+  ],
   "changedOtherDecisionIds": []
  },
  "dmn-cell-changed.dmn <- base.dmn": {
@@ -48,7 +55,14 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [
+   [
+    "Rule_2",
+    [
+     "LiteralExpression_2"
+    ]
+   ]
+  ],
   "changedOtherDecisionIds": []
  },
  "base.dmn <- changed-header.dmn": {
@@ -61,7 +75,7 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": []
  },
  "changed-header.dmn <- base.dmn": {
@@ -74,7 +88,7 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": []
  },
  "base.dmn <- changed-input.dmn": {
@@ -86,7 +100,7 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": []
  },
  "changed-input.dmn <- base.dmn": {
@@ -98,7 +112,7 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": []
  },
  "base.dmn <- changed-output-label.dmn": {
@@ -110,7 +124,7 @@
    "Discount"
   ],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": []
  },
  "changed-output-label.dmn <- base.dmn": {
@@ -122,7 +136,7 @@
    "Rebate"
   ],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": []
  },
  "base.dmn <- added-input-column.dmn": {
@@ -132,7 +146,7 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": []
  },
  "added-input-column.dmn <- base.dmn": {
@@ -144,7 +158,7 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": []
  },
  "base.dmn <- added-output-column.dmn": {
@@ -154,7 +168,7 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": []
  },
  "added-output-column.dmn <- base.dmn": {
@@ -166,7 +180,7 @@
   ],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": []
  },
  "base.dmn <- changed-rule.dmn": {
@@ -176,7 +190,20 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [
+   [
+    "Rule_1",
+    [
+     "UnaryTests_1"
+    ]
+   ],
+   [
+    "Rule_2",
+    [
+     "description"
+    ]
+   ]
+  ],
   "changedOtherDecisionIds": []
  },
  "changed-rule.dmn <- base.dmn": {
@@ -186,7 +213,20 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [
+   [
+    "Rule_1",
+    [
+     "UnaryTests_1"
+    ]
+   ],
+   [
+    "Rule_2",
+    [
+     "description"
+    ]
+   ]
+  ],
   "changedOtherDecisionIds": []
  },
  "two-decisions.dmn <- two-decisions-changed.dmn": {
@@ -196,10 +236,27 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [],
   "changedOtherDecisionIds": [
    "Decision_B"
   ]
+ },
+ "two-decisions.dmn <- two-decisions-changed.dmn @Decision_B": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": [
+   [
+    "Rule_B1",
+    [
+     "B1_in"
+    ]
+   ]
+  ],
+  "changedOtherDecisionIds": []
  },
  "two-decisions-changed.dmn <- two-decisions.dmn": {
   "headerDiffSelectors": [],
@@ -208,7 +265,31 @@
   "missingOutputLabels": [],
   "changedOutputLabels": [],
   "missingRuleIds": [],
-  "changedRuleIdToDiffsMap": {},
+  "changedRuleIdToDiffsMap": [
+   [
+    "Rule_B1",
+    [
+     "B1_in"
+    ]
+   ]
+  ],
+  "changedOtherDecisionIds": []
+ },
+ "two-decisions-changed.dmn <- two-decisions.dmn @Decision_B": {
+  "headerDiffSelectors": [],
+  "missingInputIds": [],
+  "changedInputIds": [],
+  "missingOutputLabels": [],
+  "changedOutputLabels": [],
+  "missingRuleIds": [],
+  "changedRuleIdToDiffsMap": [
+   [
+    "Rule_B1",
+    [
+     "B1_in"
+    ]
+   ]
+  ],
   "changedOtherDecisionIds": []
  }
 }
