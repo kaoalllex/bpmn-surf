@@ -69,6 +69,7 @@ class BpmnDiffer {
     #elementSearcher = null;
     #searchPanel = null;
     #editSession = null;
+    #reshowing = Promise.resolve();
 
     // platformClient (the differ-scope PlatformClient seam, REFAC-0004) is built
     // by the bootstrap main() and injected here — the orchestrator no longer
@@ -556,15 +557,16 @@ class BpmnDiffer {
     }
 
     // Repaints the side on screen (the import clears the old colouring); a side with
-    // no diagram has nothing to repaint.
+    // no diagram has nothing to repaint. Queued, so quick toggles never overlap imports.
     #reshowCurrentSide() {
-        if (this.#branchIndicator.isTargetBranchShown()) {
-            if (this.#versions.branchXml) {
-                this.#showBranch();
-            }
-        } else if (this.#versions.mrXml) {
-            this.#showMr();
-        }
+        this.#reshowing = this.#reshowing
+            .then(() => {
+                if (this.#branchIndicator.isTargetBranchShown()) {
+                    return this.#versions.branchXml && this.#showBranch();
+                }
+                return this.#versions.mrXml && this.#showMr();
+            })
+            .catch(error => console.error('cannot repaint the diagram', error));
     }
 
     // Switches to a side where the file does not exist: empties the canvas,

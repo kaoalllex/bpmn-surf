@@ -161,3 +161,30 @@ test('counts follow the plane on screen', async ({ page }) => {
     await expect(rows(page)).toHaveCount(1);
     await expect(page.getByText('Critical 1')).toBeVisible();
 });
+
+test('a quick double toggle of Hide minor ends shown and keeps the view', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
+    await open(page, { fixtures: renamed });
+    const viewport = page.locator('.djs-container svg g.viewport').first();
+    const fitted = await viewport.getAttribute('transform');
+    await page.locator('.djs-container').first().hover();
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -300);
+    await page.keyboard.up('Control');
+    await expect(viewport).not.toHaveAttribute('transform', fitted);
+    const zoomed = await viewport.getAttribute('transform');
+
+    await page.evaluate(() => {
+        const input = [...document.querySelectorAll('label')].find(each => each.textContent.includes('Hide minor changes'))
+            .querySelector('input');
+        input.click();
+        input.click();
+    });
+    await expect(hideMinor(page)).not.toBeChecked();
+    await expect(rows(page)).toHaveCount(1);
+    await expect(visual(page, 'Task_1')).toHaveCSS('fill', MINOR);
+    await expect(viewport).toHaveAttribute('transform', zoomed);
+    expect(errors).toEqual([]);
+});

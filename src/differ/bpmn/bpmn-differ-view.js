@@ -709,7 +709,7 @@ class BpmnDifferView {
         this.#hideMinorInput.addEventListener('change', () => {
             try {
                 localStorage.setItem(BpmnDifferView.HIDE_MINOR_KEY, this.#hideMinorInput.checked ? '1' : '0');
-            } catch (error) {
+            } catch {
                 // a blocked storage only loses the memory of the choice
             }
             this.#callbacks.onToggleHideMinor();
