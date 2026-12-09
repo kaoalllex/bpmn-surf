@@ -110,6 +110,25 @@ describe('migration.wait-state', () => {
     });
 });
 
+describe('migration of a child inside a collapsed subprocess', () => {
+    // Only the subprocess S is drawn, so its children's changes are moved onto S.
+    const collapsed = (attrs, children) => `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:process id="Process_1" isExecutable="true"><bpmn:subProcess id="S" ${attrs}>${children}</bpmn:subProcess></bpmn:process>
+<bpmndi:BPMNDiagram id="D"><bpmndi:BPMNPlane id="P" bpmnElement="Process_1"><bpmndi:BPMNShape id="S_di" bpmnElement="S"><dc:Bounds x="0" y="0" width="100" height="80" /></bpmndi:BPMNShape></bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+    it('a sync child of an async collapsed subprocess is not flagged', () => {
+        const base = collapsed('camunda:asyncBefore="true"', '<bpmn:scriptTask id="T" />');
+        assert.equal(migrationOf(base, collapsed('camunda:asyncBefore="true"', ''), 'S').length, 0);
+    });
+
+    it('a user task inside a collapsed subprocess is flagged on the subprocess', () => {
+        const base = collapsed('', '<bpmn:userTask id="U" />');
+        wait(base, collapsed('', ''), 'S');
+    });
+});
+
 describe('migration.subscription', () => {
     it('a removed error boundary event is flagged', () => {
         subscription(camunda, drop(camunda, 'ErrorBoundaryEvent_1'), 'ErrorBoundaryEvent_1');

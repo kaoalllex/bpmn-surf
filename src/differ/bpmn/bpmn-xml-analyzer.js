@@ -37,10 +37,10 @@ class BpmnXmlAnalyzer {
             const elementType = elementId === change.elementId ? change.elementType
                 : doc.getElementById(elementId)?.tagName ?? change.elementType;
             const reviewChange = BpmnXmlAnalyzer.toReviewChange({ ...change, elementId, elementType }, flipped, side, dialects);
-            if (!baseWaits.has(elementId)) {
-                baseWaits.set(elementId, BpmnXmlAnalyzer.baseWaitOf(baseDoc, elementId, dialects.base));
+            if (!baseWaits.has(change.elementId)) {
+                baseWaits.set(change.elementId, BpmnXmlAnalyzer.baseWaitOf(baseDoc, change.elementId, dialects.base));
             }
-            const baseWait = baseWaits.get(elementId);
+            const baseWait = baseWaits.get(change.elementId);
             if (baseWait) {
                 reviewChange.context = { ...reviewChange.context, baseWait };
             }
