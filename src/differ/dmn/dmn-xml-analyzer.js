@@ -1,5 +1,5 @@
 // The DMN twin of BpmnXmlAnalyzer: the same base -> head mapping over the decision table's rows,
-// columns and header; a table has no diagram section, so every id is displayed.
+// columns and header; a table has no diagram section, so every id of the shown decision is displayed.
 class DmnXmlAnalyzer {
     static ID = 'xml';
 
@@ -17,10 +17,12 @@ class DmnXmlAnalyzer {
         const dialects = { base: detectCamundaDialect(baseXml).id, head: detectCamundaDialect(headXml).id };
         const order = BpmnXmlAnalyzer.mergedOrder(parseXml(baseXml), parseXml(headXml));
 
+        // The other decisions of the file are not on screen: their changes are only logged (FEAT-0045).
+        const notShownIds = new Set([...headDiff.changedOtherDecisionIds, ...baseDiff.changedOtherDecisionIds]);
         const records = [
             ...headDiff.changes.map(change => ({ change, flipped: false })),
             ...baseDiff.changes.filter(change => removedIds.has(change.elementId)).map(change => ({ change, flipped: true }))
-        ];
+        ].filter(({ change }) => !notShownIds.has(change.elementId));
         const claims = records.map(({ change, flipped }) => {
             const side = removedIds.has(change.elementId) ? 'base' : addedIds.has(change.elementId) ? 'head' : 'both';
             const reviewChange = BpmnXmlAnalyzer.toReviewChange(change, flipped, side, dialects);

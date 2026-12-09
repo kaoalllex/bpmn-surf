@@ -2,7 +2,8 @@
 
 const { test, expect } = require('@playwright/test');
 const {
-    bootDmnDiffer, wireDiagnostics, defaultDmnParams, BASE_DMN, ADDED_RULE_DMN, CHANGED_INPUT_DMN, CHANGED_OUTPUT_LABEL_DMN
+    bootDmnDiffer, wireDiagnostics, defaultDmnParams, BASE_DMN, ADDED_RULE_DMN, CHANGED_INPUT_DMN, CHANGED_OUTPUT_LABEL_DMN,
+    TWO_DECISIONS_DMN, TWO_DECISIONS_CHANGED_DMN
 } = require('./support/boot-differ');
 
 // FEAT-0040: the DMN toolbar's ⚠ counter, the ⚠ markers on cells and the Minor colour of a label change.
@@ -68,4 +69,12 @@ test('marks and reveals flagged column headers', async ({ page }) => {
     await expect(page.locator('.output-cell[data-col-id="Output_1"] .finding-badge-warning').first()).toBeVisible();
     await counter(page).click();
     await expect(page.locator('.output-cell[data-col-id="Output_1"]').first()).toHaveClass(/review-reveal/);
+});
+
+// The other decisions of the file are only logged (FEAT-0045): no counter, no marker on the shown one.
+test('flags nothing for a change in a decision that is not shown', async ({ page }) => {
+    await boot(page, TWO_DECISIONS_CHANGED_DMN, TWO_DECISIONS_DMN, { 'other.change': { level: 'critical' } });
+    await expect(page.locator('div.decision-table-name')).toContainText('Decision A');
+    await expect(page.locator('.review-navigator')).toBeHidden();
+    await expect(page.locator('.finding-badge')).toHaveCount(0);
 });

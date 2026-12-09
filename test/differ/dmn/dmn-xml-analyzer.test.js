@@ -47,4 +47,13 @@ describe('DmnXmlAnalyzer', () => {
             headDiff: comparator.compare(headXml, base), baseDiff: comparator.compare(base, headXml) });
         assert.ok(result.claims.length > 0);
     });
+
+    // Other decisions of the file are not on screen: their changes are only logged (FEAT-0045).
+    it('claims nothing for a decision that is not shown', () => {
+        const two = fixture('two-decisions.dmn');
+        const { claims } = run({ baseXml: two, headXml: fixture('two-decisions-changed.dmn'), decisionId: 'Decision_A' });
+        assert.deepEqual(Array.from(claims, claim => claim.change.elementId), []);
+        const withC = two.replace('</definitions>', '<decision id="Decision_C" name="C"></decision></definitions>');
+        assert.equal(run({ baseXml: withC, headXml: two, decisionId: 'Decision_A' }).claims.length, 0);
+    });
 });
