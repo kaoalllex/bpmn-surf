@@ -70,6 +70,8 @@ class BpmnDiffer {
     #searchPanel = null;
     #editSession = null;
     #reshowing = Promise.resolve();
+    // A review repaint may only touch a canvas whose diff is painted and no import is in flight.
+    #diffPainted = false;
 
     // platformClient (the differ-scope PlatformClient seam, REFAC-0004) is built
     // by the bootstrap main() and injected here — the orchestrator no longer
@@ -290,6 +292,9 @@ class BpmnDiffer {
         }
 
         this.#reviewChanges();
+        this.#review.onChange(() => {
+            this.#reshowing = this.#reshowing.then(() => this.#repaintReview());
+        });
 
         // Kick off the changed-handler scan in the background instead of awaiting
         // it: on large MRs it fetches dozens of handler files and used to delay
@@ -597,6 +602,7 @@ class BpmnDiffer {
     }
 
     #clearDiagram() {
+        this.#diffPainted = false;
         this.#bpmnJS.clear();
         this.#view.hideReviewNotice();
         this.#selectedElementId = null;
@@ -676,6 +682,7 @@ class BpmnDiffer {
         this.#view.setDownloadButtonEnabled(true);
         this.#view.setEditButtonEnabled(true);
 
+        this.#diffPainted = false;
         const currentSelectedElemId = this.#getCurrentSelectedElementId();
         const canvas = this.#bpmnJS.get('canvas');
         const rootId = canvas.getRootElement()?.id;
@@ -829,6 +836,22 @@ class BpmnDiffer {
         this.#findingBadges.refresh(this.#review.findingsOnSide(this.#shownSide()));
         this.#reviewNavigator.setFlagged(this.#review.flagged());
         this.#view.showReviewNotice(ReviewNotice.linesFor(this.#review.summary(), this.#review.statuses(), 'process'));
+        this.#diffPainted = true;
+    }
+
+    // A background analyzer's result: repaints the shown side's cached diff without an
+    // import, so the zoom and the selection stay. Edit mode shows no findings.
+    async #repaintReview() {
+        if (!this.#diffPainted || !this.#diffs || this.#isEditMode()) {
+            return;
+        }
+        try {
+            const base = this.#shownSide() === 'base';
+            const diff = this.#prepareDiffData(null, null, base ? this.#diffs.base : this.#diffs.head);
+            this.#paintDiffs(diff, base ? DiffType.REMOVE : DiffType.ADD);
+        } catch (error) {
+            console.error('cannot repaint the review', error);
+        }
     }
 
     #shownSide() {
@@ -869,12 +892,18 @@ class BpmnDiffer {
         if (!this.#params.sourceRef || !this.#params.changeRequestId) {
             return;
         }
+        const scan = this.#handlerLocator.findChangedHandlers(
+            this.#params.changeRequestId,
+            this.#params.sourceRef,
+            this.#params.targetRef
+        );
+        // One scan, two consumers: the handler badges below and the review findings.
+        this.#review.track(HandlerAnalyzer.ID, scan.then(changedHandlers => HandlerAnalyzer.run({
+            moddle: this.#bpmnJS.get('moddle'), baseXml: this.#versions.branchXml, headXml: this.#versions.mrXml,
+            changedHandlers, dialect: this.#dialect
+        })));
         try {
-            const changedHandlers = await this.#handlerLocator.findChangedHandlers(
-                this.#params.changeRequestId,
-                this.#params.sourceRef,
-                this.#params.targetRef
-            );
+            const changedHandlers = await scan;
             this.#handlerNavigator.setChangedHandlers(changedHandlers);
             // This scan runs in the background, so the diagram may already be
             // rendered with no badges; refresh them now that the handlers are
