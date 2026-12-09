@@ -238,6 +238,7 @@ class BpmnDiffer {
                 // previous element's groups into whatever panel is on screen.
                 this.#selectedElementId = null;
                 this.#propertiesPanelHighlighter.resetHighlighting();
+                this.#showPanelFindings(null);
                 this.#highlightRootPanel();
                 return;
             }
@@ -606,6 +607,7 @@ class BpmnDiffer {
         this.#bpmnJS.clear();
         this.#view.hideReviewNotice();
         this.#selectedElementId = null;
+        this.#showPanelFindings(null);
         this.#diffHighlighter.setDiffElementIds([]);
         if (this.#changesTableView) {
             this.#changesTableView.clear();
@@ -755,9 +757,18 @@ class BpmnDiffer {
     // the process itself: BpmnXmlComparator keys its own changes by the root's id.
     #highlightRootPanel() {
         if (this.#selection.get().length === 0) {
-            this.#propertiesPanelHighlighter.highlightDiffPropGroups(
-                this.#bpmnJS.get('canvas').getRootElement().id);
+            const rootId = this.#bpmnJS.get('canvas').getRootElement().id;
+            this.#propertiesPanelHighlighter.highlightDiffPropGroups(rootId);
+            this.#showPanelFindings(rootId);
         }
+    }
+
+    // The reasons above the properties panel; edit mode shows none (FEAT-0040).
+    #showPanelFindings(id) {
+        if (this.#isEditMode()) {
+            return;
+        }
+        this.#view.showPanelFindings(id && this.#review ? this.#review.findingsFor(id) : []);
     }
 
     #selectElementById() {
@@ -836,6 +847,8 @@ class BpmnDiffer {
         this.#findingBadges.refresh(this.#review.findingsOnSide(this.#shownSide()));
         this.#reviewNavigator.setFlagged(this.#review.flagged());
         this.#view.showReviewNotice(ReviewNotice.linesFor(this.#review.summary(), this.#review.statuses(), 'process'));
+        this.#showPanelFindings(this.#selection.get().length === 0
+            ? this.#bpmnJS.get('canvas').getRootElement().id : this.#selectedElementId);
         this.#diffPainted = true;
     }
 
@@ -872,6 +885,7 @@ class BpmnDiffer {
             return;
         }
         this.#propertiesPanelHighlighter.highlightDiffPropGroups(this.#selectedElementId);
+        this.#showPanelFindings(this.#selectedElementId);
         if (!this.#isEditMode()) {
             // The formatted block replaces the native condition field, which in edit
             // mode is the only place the condition can be changed. The Condition group

@@ -63,6 +63,7 @@ class BpmnDifferView {
     #filePathElement = null;
     #emptyState = null;
     #reviewNotice = null;
+    #panelFindings = null;
     #loadingOverlay = new DifferLoadingOverlay();
     #backNavigator = null;
     #reviewNavigator = null;
@@ -293,6 +294,35 @@ class BpmnDifferView {
 
     hideReviewNotice() {
         this.#reviewNotice.hide();
+    }
+
+    // The reasons of the element in the properties panel (FEAT-0040), above the panel's
+    // own container: the panel re-renders only that container and leaves this block alone.
+    // wrongFlagLink(finding) → an element to append to the line, or null.
+    showPanelFindings(findings, wrongFlagLink = () => null) {
+        if (!this.#panelFindings) {
+            this.#panelFindings = document.createElement('div');
+            this.#panelFindings.className = 'panel-findings';
+        }
+        const props = document.getElementById(BpmnDifferView.PROPS_ID);
+        if (props.firstChild !== this.#panelFindings) {
+            props.prepend(this.#panelFindings);
+        }
+        const lines = findings
+            .filter(finding => finding.ruleId !== OTHER_CHANGE_RULE_ID && !(this.hideMinor && finding.level === 'minor'))
+            .map(finding => {
+                const line = document.createElement('div');
+                line.className = `panel-finding panel-finding-${finding.level}`;
+                const level = finding.level[0].toUpperCase() + finding.level.slice(1);
+                line.textContent = `${level}: ${ReviewFindings.describe(finding)}`;
+                const link = wrongFlagLink(finding);
+                if (link) {
+                    line.append(' ', link);
+                }
+                return line;
+            });
+        this.#panelFindings.replaceChildren(...lines);
+        this.#panelFindings.hidden = lines.length === 0;
     }
 
     // Enables/disables the diff Highlight button — disabled on a side that has

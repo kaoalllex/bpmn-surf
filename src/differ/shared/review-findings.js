@@ -271,4 +271,10 @@ class ReviewFindings {
         };
         return `${show(before)} → ${show(after)}`;
     }
+
+    // "reason (before → after; …)": a finding as one line of text.
+    static describe(finding) {
+        const values = finding.changes.map(change => ReviewFindings.formatValues(change)).filter(Boolean);
+        return values.length > 0 ? `${finding.reason} (${values.join('; ')})` : finding.reason;
+    }
 }

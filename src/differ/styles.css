@@ -1007,3 +1007,27 @@ th {
     font: inherit;
     cursor: pointer;
 }
+
+/* The selected element's reasons above the properties panel (FEAT-0040). */
+.panel-findings {
+    padding: 6px 10px;
+    border-bottom: 1px solid hsl(0, 0%, 85%);
+    font-size: 12px;
+}
+.panel-finding {
+    margin: 2px 0;
+    padding: 2px 6px;
+    border-radius: 3px;
+}
+.panel-finding-minor {
+    background-color: var(--diff-minor-fill);
+    color: var(--diff-minor-text);
+}
+.panel-finding-warning {
+    background-color: var(--diff-flag-warning-fill);
+    color: var(--diff-flag-warning-text);
+}
+.panel-finding-critical {
+    background-color: var(--diff-flag-critical-fill);
+    color: var(--diff-flag-critical-text);
+}

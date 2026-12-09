@@ -33,11 +33,6 @@ class FindingBadges {
         return finding.level[0].toUpperCase() + finding.level.slice(1);
     }
 
-    static #lines(finding) {
-        const values = finding.changes.map(change => ReviewFindings.formatValues(change)).filter(Boolean);
-        return `${finding.reason}${values.length > 0 ? ` (${values.join('; ')})` : ''}`;
-    }
-
     // Also used by the DMN painter for its cells.
     static createBadge(findings) {
         const badge = document.createElement('div');
@@ -54,7 +49,7 @@ class FindingBadges {
         tooltip.setAttribute('role', 'tooltip');
         for (const finding of findings) {
             const line = document.createElement('div');
-            line.textContent = `${FindingBadges.#levelName(finding)}: ${FindingBadges.#lines(finding)}`;
+            line.textContent = `${FindingBadges.#levelName(finding)}: ${ReviewFindings.describe(finding)}`;
             tooltip.appendChild(line);
         }
         badge.appendChild(tooltip);

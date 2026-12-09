@@ -109,6 +109,17 @@ function defaultDmnParams(overrides = {}) {
     };
 }
 
+// beforeShow hook (run in the page): the scan's first request waits for the test.
+function delayScan() {
+    const original = FakePlatformClient.prototype.prChangedFiles;
+    FakePlatformClient.prototype.prChangedFiles = function (...args) {
+        return new Promise((resolve, reject) => {
+            window.__releaseScan = () => resolve(original.apply(this, args));
+            window.__failScan = () => reject(new Error('the changes cannot be listed'));
+        });
+    };
+}
+
 // beforeShow: an optional function run in the page after the scripts load, before show().
 async function bootBpmnDiffer(page, { params = defaultBpmnParams(), fixtures = BPMN_FIXTURES, realClient = false, beforeShow } = {}) {
     await page.goto('/test/e2e/harness/differ-harness.html');
@@ -177,6 +188,6 @@ module.exports = {
     C7_ORDER_MAIN_BASE_BPMN, C7_ORDER_MAIN_CHANGED_BPMN, C7_PAYMENT_BASE_BPMN, C7_PAYMENT_CHANGED_BPMN,
     C7_DELIVERY_BASE_BPMN, C7_DELIVERY_CHANGED_BPMN, C7_BILLING_BASE_BPMN, C7_BILLING_CHANGED_BPMN,
     C7_FULFILLMENT_BASE_BPMN, C7_FULFILLMENT_CHANGED_BPMN,
-    defaultBpmnParams, defaultDmnParams,
+    defaultBpmnParams, defaultDmnParams, delayScan,
     wireDiagnostics, bootBpmnDiffer, bootDmnDiffer
 };

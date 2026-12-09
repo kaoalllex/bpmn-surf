@@ -236,3 +236,12 @@ describe('ReviewFindings.formatValues', () => {
         assert.equal(ReviewFindings.formatValues({ before: null, after: null }), '');
     });
 });
+
+describe('ReviewFindings.describe', () => {
+    it('joins the reason and the values', () => {
+        assert.equal(ReviewFindings.describe({ reason: 'r', changes: [{ before: null, after: null }] }), 'r');
+        assert.equal(ReviewFindings.describe({
+            reason: 'r', changes: [{ before: 'a', after: 'b' }, { before: null, after: 'c' }]
+        }), 'r (a → b; none → c)');
+    });
+});

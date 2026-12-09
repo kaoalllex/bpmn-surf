@@ -365,10 +365,9 @@ class ChangesTableView {
             ? this.#review.findingsFor(elem.id).filter(finding => finding.ruleId !== OTHER_CHANGE_RULE_ID)
             : [];
         for (const finding of findings) {
-            const values = finding.changes.map(change => ReviewFindings.formatValues(change)).filter(Boolean);
             const line = document.createElement('div');
             line.className = 'changes-table-reason';
-            line.textContent = values.length > 0 ? `${finding.reason} (${values.join('; ')})` : finding.reason;
+            line.textContent = ReviewFindings.describe(finding);
             cell.appendChild(line);
         }
         return cell;

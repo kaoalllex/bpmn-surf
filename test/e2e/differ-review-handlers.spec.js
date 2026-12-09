@@ -2,7 +2,7 @@
 
 const { test, expect } = require('@playwright/test');
 const {
-    bootBpmnDiffer, defaultBpmnParams, HANDLER_BADGES_BPMN, BASE_BPMN, ADDED_TASK_BPMN, C8_DELIVERY_BASE_BPMN
+    bootBpmnDiffer, defaultBpmnParams, delayScan, HANDLER_BADGES_BPMN, BASE_BPMN, ADDED_TASK_BPMN, C8_DELIVERY_BASE_BPMN
 } = require('./support/boot-differ');
 const { EXPECTED_DEFAULT } = require('./support/diff-colors');
 const { installHandlerOpenCapture, getOpenCalls } = require('./support/handler-open-capture');
@@ -26,17 +26,6 @@ const element = (page, id) => page.locator(`svg .djs-element[data-element-id="${
 const visual = (page, id) => element(page, id).locator('.djs-visual > rect').first();
 const switchBranch = (page) => page.getByRole('button', { name: 'Switch branch' }).click();
 const WARNING = 'Warning: Handler code changed in the compared changes';
-
-// beforeShow hooks (run in the page): the scan's first request waits for the test.
-function delayScan() {
-    const original = FakePlatformClient.prototype.prChangedFiles;
-    FakePlatformClient.prototype.prChangedFiles = function (...args) {
-        return new Promise((resolve, reject) => {
-            window.__releaseScan = () => resolve(original.apply(this, args));
-            window.__failScan = () => reject(new Error('the changes cannot be listed'));
-        });
-    };
-}
 
 function collectErrors(page) {
     const errors = [];
