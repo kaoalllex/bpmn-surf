@@ -51,7 +51,7 @@ test('offers Wrong flag? in the table, the panel and the navigator', async ({ pa
 });
 
 test('opens GitHub with only the allowlisted fields and no referrer', async ({ page, context }) => {
-    await open(page);
+    await open(page, defaultBpmnParams({ extensionVersion: '9.8.7' }));
     await context.route('https://github.com/**', (route) => route.fulfill({ body: '' }));
     const requested = context.waitForEvent('request', (request) => request.url().startsWith('https://github.com/'));
     await page.locator('table.changes-table a.wrong-flag-link').first().click();
@@ -63,6 +63,10 @@ test('opens GitHub with only the allowlisted fields and no referrer', async ({ p
     for (const value of url.searchParams.values()) {
         expectNothingPrivate(value);
     }
+    const body = url.searchParams.get('body').split('\n');
+    expect(body).toContain('Camunda: c7');
+    expect(body).toContain('Extension: 9.8.7');
+    expect(body.find((line) => line.startsWith('Element type: '))).not.toBe('Element type: unknown');
     expect((await request.allHeaders()).referer).toBeUndefined();
 });
 

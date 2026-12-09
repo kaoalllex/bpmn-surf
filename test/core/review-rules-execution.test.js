@@ -70,7 +70,9 @@ describe('execution.multi-instance', () => {
 
     it('a collection change on a loop on both sides is not the loop rule', () => {
         const head = loopWith('camunda:asyncBefore="true" camunda:collection="other" camunda:elementVariable="item"');
-        assert.deepEqual(ruleIdsOf(camunda, head, 'MultiTask_1'), ['execution.multi-instance-data:warning']);
+        for (const [base, changed] of [[camunda, head], [head, camunda]]) {
+            assert.deepEqual(ruleIdsOf(base, changed, 'MultiTask_1'), ['execution.multi-instance-data:warning']);
+        }
     });
 });
 
@@ -170,6 +172,9 @@ describe('execution.async', () => {
     });
 
     it('omitted C8 retries against 3 is no change', () => {
-        assert.equal(findingsOf(zeebe, replaceOnce(zeebe, 'type="validate-order" retries="3"', 'type="validate-order"')).summary().total, 0);
+        const omitted = replaceOnce(zeebe, 'type="validate-order" retries="3"', 'type="validate-order"');
+        for (const [base, head] of [[zeebe, omitted], [omitted, zeebe]]) {
+            assert.equal(findingsOf(base, head).summary().total, 0);
+        }
     });
 });
