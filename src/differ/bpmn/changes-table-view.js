@@ -43,6 +43,7 @@ class ChangesTableView {
     #flaggedFirstInput;
     #review = null;
     #hideMinor = false;
+    #wrongFlagLink = () => null;
     #elementRegistry = null;
     #colors = null;
     #highlighter = null;
@@ -86,7 +87,8 @@ class ChangesTableView {
         eventBus.on('root.set', () => this.#render());
     }
 
-    fill(diff, diffTypeForMissing, review, { hideMinor = false } = {}) {
+    // wrongFlagLink(finding) → an element to append to a reason line, or null.
+    fill(diff, diffTypeForMissing, review, { hideMinor = false, wrongFlagLink = () => null } = {}) {
         const changedElems = this.#getElemsForTable(
             [...diff.changedShapeIds, ...diff.changedRowIds, ...diff.changedProcessIds], DiffType.CHANGE);
         const missingElems = this.#getElemsForTable(
@@ -100,6 +102,7 @@ class ChangesTableView {
         this.#diff = diff;
         this.#review = review;
         this.#hideMinor = hideMinor;
+        this.#wrongFlagLink = wrongFlagLink;
         this.#elems = [...changedElems, ...missingElems];
         this.#render();
     }
@@ -368,6 +371,10 @@ class ChangesTableView {
             const line = document.createElement('div');
             line.className = 'changes-table-reason';
             line.textContent = ReviewFindings.describe(finding);
+            const link = this.#wrongFlagLink(finding);
+            if (link) {
+                line.append(' ', link);
+            }
             cell.appendChild(line);
         }
         return cell;

@@ -24,6 +24,8 @@ class DmnDiffer {
     // FEAT-0040: the review of the decision on screen — both comparison directions
     // and the findings, computed once per decision id (Switch branch reuses them).
     #reviewed = null;
+    // The compared documents' dialect ids [base, head], for Wrong flag?.
+    #reviewDialects = [];
     #showHidden = false;
     #decisionCallerLocator = null;
     #backNavigator = null;
@@ -129,7 +131,8 @@ class DmnDiffer {
             onOpenUrl: (url) => window.open(url, '_blank')
         });
         this.#view.setBackNavigator(this.#backNavigator);
-        this.#reviewNavigator = new ReviewNavigator((finding) => this.#revealFinding(finding));
+        this.#reviewNavigator = new ReviewNavigator((finding) => this.#revealFinding(finding),
+            (finding) => this.#wrongFlagLinkFor(finding));
         this.#view.setReviewNavigator(this.#reviewNavigator);
     }
 
@@ -296,6 +299,7 @@ class DmnDiffer {
             head: this.#xmlComparator.compare(mrXml, branchXml, decisionId),
             base: this.#xmlComparator.compare(branchXml, mrXml, decisionId)
         };
+        this.#reviewDialects = [detectCamundaDialect(branchXml).id, detectCamundaDialect(mrXml).id];
         const review = new ReviewFindings(this.#params.reviewProfile);
         // "Show all" holds for every decision of the file, not only the one it was clicked on.
         review.setShowHidden(this.#showHidden);
@@ -311,6 +315,11 @@ class DmnDiffer {
         }
         this.#reviewed = { decisionId, diffs, review };
         return this.#reviewed;
+    }
+
+    #wrongFlagLinkFor(finding) {
+        return WrongFlagLink.createElement(finding,
+            { extensionVersion: this.#params.extensionVersion, dialects: this.#reviewDialects });
     }
 
     #shownSide() {

@@ -86,6 +86,7 @@
                 "src/differ/shared/differ-empty-state.js",
                 "src/differ/shared/differ-tab-navigator.js",
                 "src/differ/shared/feedback-report.js",
+                "src/differ/shared/wrong-flag-link.js",
                 "src/differ/shared/review-navigator.js",
                 "src/differ/shared/review-notice.js",
                 "src/differ/bpmn/bpmn-differ-view.js",

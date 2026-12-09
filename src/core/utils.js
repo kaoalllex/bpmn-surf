@@ -337,6 +337,7 @@ async function loadScripts(doc, getResourceUrlByNameFunc) {
     await addScript('src/differ/shared/differ-empty-state.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/shared/differ-tab-navigator.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/shared/feedback-report.js', doc, getResourceUrlByNameFunc);
+    await addScript('src/differ/shared/wrong-flag-link.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/shared/review-navigator.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/shared/review-notice.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/bpmn/bpmn-differ-view.js', doc, getResourceUrlByNameFunc);

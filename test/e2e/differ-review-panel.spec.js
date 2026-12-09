@@ -10,6 +10,8 @@ const PROPS = '#bpmnProps_12345bf3d4e842caa0d88194431197c0';
 const CRITICAL = 'Critical: May run different code: the implementation or job type changed (charge-customer → charge-card)';
 const MINOR = 'Minor: Label text: shown to people, not evaluated by the engine (Charge the customer → Charge the client)';
 const ASSESS = 'Warning: May pass different data in or out: a variable mapping, the business key or a result variable changed';
+// A built-in rule's line ends with its Wrong flag? link.
+const FLAG = ' Wrong flag?';
 const HANDLER = 'Warning: Handler code changed in the compared changes';
 
 // ChargeCustomer: the job type (critical), the retries (warning) and the name (minor) change;
@@ -44,9 +46,9 @@ test('shows the reasons of the selected element above the properties', async ({ 
     await expect(page.locator(`${PROPS} > :first-child`)).toHaveClass('panel-findings');
     await expect(page.locator(`${PROPS} > .bio-properties-panel-container`)).toHaveCount(1);
     await expect(block(page)).toBeVisible();
-    await expect(lines(page).filter({ hasText: CRITICAL })).toHaveText(CRITICAL);
+    await expect(lines(page).filter({ hasText: CRITICAL })).toHaveText(CRITICAL + FLAG);
     await expect(lines(page).filter({ hasText: CRITICAL })).toHaveClass(/panel-finding-critical/);
-    await expect(lines(page).filter({ hasText: MINOR })).toHaveText(MINOR);
+    await expect(lines(page).filter({ hasText: MINOR })).toHaveText(MINOR + FLAG);
     await expect(lines(page).filter({ hasText: MINOR })).toHaveClass(/panel-finding-minor/);
 });
 
@@ -98,7 +100,7 @@ test('shows the root\'s reasons with nothing selected', async ({ page }) => {
         + '<camunda:executionListener class="a.B" event="start" /></bpmn:extensionElements>');
     await open(page, { fixtures: { xmlByRef: { 'base-sha': BASE_BPMN, 'mr-sha': head } } });
     await expect(lines(page)).toHaveText([
-        'Warning: May run different code, or run it at another point: a listener changed (none → a.B; none → start)'
+        'Warning: May run different code, or run it at another point: a listener changed (none → a.B; none → start)' + FLAG
     ]);
 });
 

@@ -4,7 +4,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { createScope } = require('#scope');
 
-const { ReviewNavigator } = createScope();
+const { ReviewNavigator, WrongFlagLink } = createScope();
 
 const finding = (elementId, level, reason) => ({ elementId, level, reason });
 
@@ -53,6 +53,18 @@ describe('ReviewNavigator', () => {
         assert.equal(element.hidden, true);
         navigator.setFlagged([finding('A', 'critical', 'r')]);
         assert.equal(element.hidden, false);
+    });
+
+    it('offers Wrong flag? for the current finding', async () => {
+        const context = { extensionVersion: '1.4.0', dialects: ['c7', 'c7'] };
+        const flagged = (ruleId) => ({ ...finding('A', 'critical', 'r'), ruleId, elementType: 'bpmn:serviceTask', changes: [] });
+        const navigator = new ReviewNavigator(async () => {}, (each) => WrongFlagLink.createElement(each, context));
+        const element = navigator.createElement();
+        navigator.setFlagged([flagged('integrations.implementation'), flagged('other.change')]);
+        await navigator.next();
+        assert.equal(element.querySelectorAll('a.wrong-flag-link').length, 1);
+        await navigator.next();
+        assert.equal(element.querySelectorAll('a.wrong-flag-link').length, 0);
     });
 
     it('keeps its place when the list is set again', async () => {

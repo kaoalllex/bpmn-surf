@@ -917,11 +917,15 @@ th {
     display: none;
 }
 .review-navigator-status {
+    display: flex;
+    gap: 6px;
     max-width: 360px;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 13px;
+}
+.review-navigator-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .finding-badge {
     position: relative;
@@ -1006,6 +1010,12 @@ th {
     margin-left: 4px;
     font: inherit;
     cursor: pointer;
+}
+
+/* FEAT-0040: "Wrong flag?" after a reason (table, panel, the ⚠ status) */
+.wrong-flag-link {
+    font-size: 0.9em;
+    white-space: nowrap;
 }
 
 /* The selected element's reasons above the properties panel (FEAT-0040). */

@@ -907,6 +907,146 @@
   "typeChangedIds": [],
   "subProcessWithChangesIds": []
  },
+ "privacy-base.bpmn <- privacy-changed.bpmn": {
+  "processNode": "Process_artifacts",
+  "missingShapeIds": [
+   "Task_Ship"
+  ],
+  "missingRowIds": [
+   "Flow_3"
+  ],
+  "changedShapeIds": [
+   "StartEvent_1",
+   "MessageEventDefinition_1",
+   "Acme_Payroll_Task_4711",
+   "EndEvent_1",
+   "ErrorEventDefinition_1"
+  ],
+  "changedRowIds": [
+   "Flow_2"
+  ],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": [
+   [
+    "Acme_Payroll_Task_4711",
+    [
+     "General",
+     "Implementation",
+     "Asynchronous continuations"
+    ]
+   ],
+   [
+    "EndEvent_1",
+    [
+     "Error"
+    ]
+   ],
+   [
+    "ErrorEventDefinition_1",
+    [
+     "Error"
+    ]
+   ],
+   [
+    "Flow_2",
+    [
+     "Condition"
+    ]
+   ],
+   [
+    "MessageEventDefinition_1",
+    [
+     "Message"
+    ]
+   ],
+   [
+    "StartEvent_1",
+    [
+     "Message"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [
+   [
+    "Flow_2",
+    [
+     "${janeDoeSalary > 99999}",
+     "${janeDoeSalary > 100000}"
+    ]
+   ]
+  ],
+  "nodeIdToMappingChanges": [],
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "privacy-changed.bpmn <- privacy-base.bpmn": {
+  "processNode": "Process_artifacts",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [
+   "StartEvent_1",
+   "MessageEventDefinition_1",
+   "Acme_Payroll_Task_4711",
+   "EndEvent_1",
+   "ErrorEventDefinition_1"
+  ],
+  "changedRowIds": [
+   "Flow_2"
+  ],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": [
+   [
+    "Acme_Payroll_Task_4711",
+    [
+     "General",
+     "Asynchronous continuations",
+     "Implementation"
+    ]
+   ],
+   [
+    "EndEvent_1",
+    [
+     "Error"
+    ]
+   ],
+   [
+    "ErrorEventDefinition_1",
+    [
+     "Error"
+    ]
+   ],
+   [
+    "Flow_2",
+    [
+     "Condition"
+    ]
+   ],
+   [
+    "MessageEventDefinition_1",
+    [
+     "Message"
+    ]
+   ],
+   [
+    "StartEvent_1",
+    [
+     "Message"
+    ]
+   ]
+  ],
+  "nodeIdToConditions": [
+   [
+    "Flow_2",
+    [
+     "${janeDoeSalary > 100000}",
+     "${janeDoeSalary > 99999}"
+    ]
+   ]
+  ],
+  "nodeIdToMappingChanges": [],
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
  "subprocess-base.bpmn <- subprocess-changed-child.bpmn": {
   "processNode": "Process_1",
   "missingShapeIds": [],
@@ -1631,6 +1771,32 @@
  },
  "message-correlation.bpmn <- message-correlation.bpmn": {
   "processNode": "Process_5",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "privacy-base.bpmn <- privacy-base.bpmn": {
+  "processNode": "Process_artifacts",
+  "missingShapeIds": [],
+  "missingRowIds": [],
+  "changedShapeIds": [],
+  "changedRowIds": [],
+  "changedProcessIds": [],
+  "nodeIdToDiffsMap": [],
+  "nodeIdToConditions": [],
+  "nodeIdToMappingChanges": [],
+  "typeChangedIds": [],
+  "subProcessWithChangesIds": []
+ },
+ "privacy-changed.bpmn <- privacy-changed.bpmn": {
+  "processNode": "Process_artifacts",
   "missingShapeIds": [],
   "missingRowIds": [],
   "changedShapeIds": [],

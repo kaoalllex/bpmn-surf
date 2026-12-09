@@ -4,6 +4,7 @@
 // text nodes. The reveal callback owns showing the finding (side, plane, selection).
 class ReviewNavigator {
     #onReveal;
+    #wrongFlagLink;
     #findings = [];
     #index = -1;
     #revealing = false;
@@ -11,9 +12,10 @@ class ReviewNavigator {
     #button = null;
     #status = null;
 
-    // onReveal: async (finding) => void
-    constructor(onReveal) {
+    // onReveal: async (finding) => void; wrongFlagLink(finding) → an element after the status text, or null.
+    constructor(onReveal, wrongFlagLink = () => null) {
         this.#onReveal = onReveal;
+        this.#wrongFlagLink = wrongFlagLink;
     }
 
     createElement() {
@@ -63,8 +65,18 @@ class ReviewNavigator {
         this.#group.hidden = this.#findings.length === 0;
         this.#button.textContent = `⚠ ${this.#findings.length}`;
         const finding = this.#findings[this.#index];
-        this.#status.textContent = finding
-            ? `${this.#index + 1}/${this.#findings.length} · ${finding.level[0].toUpperCase()}${finding.level.slice(1)} · ${finding.reason}`
-            : '';
+        this.#status.replaceChildren();
+        if (!finding) {
+            return;
+        }
+        // The text is cut with an ellipsis on its own, so the link after it stays visible.
+        const text = document.createElement('span');
+        text.className = 'review-navigator-text';
+        text.textContent = `${this.#index + 1}/${this.#findings.length} · ${finding.level[0].toUpperCase()}${finding.level.slice(1)} · ${finding.reason}`;
+        this.#status.append(text);
+        const link = this.#wrongFlagLink(finding);
+        if (link) {
+            this.#status.append(' ', link);
+        }
     }
 }

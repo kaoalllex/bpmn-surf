@@ -48,6 +48,9 @@ class BpmnDiffer {
     // the target, base = the reverse), computed once per tab; null when not both exist.
     #diffs = null;
     #review = null;
+    // The compared documents' dialect ids [base, head], for Wrong flag? (the panel's
+    // #dialect can be forced to C7 and names one side only).
+    #reviewDialects = [];
     #reviewNavigator = null;
     #findingBadges = null;
     #diffHighlighter = null;
@@ -433,7 +436,8 @@ class BpmnDiffer {
             onOpenUrl: (url) => window.open(url, '_blank')
         });
         this.#view.setBackNavigator(this.#backNavigator);
-        this.#reviewNavigator = new ReviewNavigator((finding) => this.#revealFinding(finding));
+        this.#reviewNavigator = new ReviewNavigator((finding) => this.#revealFinding(finding),
+            (finding) => this.#wrongFlagLinkFor(finding));
         this.#view.setReviewNavigator(this.#reviewNavigator);
     }
 
@@ -768,7 +772,17 @@ class BpmnDiffer {
         if (this.#isEditMode()) {
             return;
         }
-        this.#view.showPanelFindings(id && this.#review ? this.#review.findingsFor(id) : []);
+        this.#view.showPanelFindings(id && this.#review ? this.#review.findingsFor(id) : [],
+            (finding) => this.#wrongFlagLinkFor(finding));
+    }
+
+    // Edit mode offers no Wrong flag? (FEAT-0040).
+    #wrongFlagLinkFor(finding) {
+        if (this.#isEditMode()) {
+            return null;
+        }
+        return WrongFlagLink.createElement(finding,
+            { extensionVersion: this.#params.extensionVersion, dialects: this.#reviewDialects });
     }
 
     #selectElementById() {
@@ -806,6 +820,7 @@ class BpmnDiffer {
         if (!mrXml || !branchXml) {
             return;
         }
+        this.#reviewDialects = [detectCamundaDialect(branchXml).id, detectCamundaDialect(mrXml).id];
         try {
             this.#diffs = {
                 head: this.#xmlComparator.compare(mrXml, branchXml),
@@ -838,7 +853,8 @@ class BpmnDiffer {
         // FEAT-0031: edit mode renders no changes table (see BpmnDifferView#build),
         // but the canvas colouring above must still run — it is colour layer 3.
         if (this.#changesTableView) {
-            this.#changesTableView.fill(diff, diffTypeForMissing, this.#review, { hideMinor });
+            this.#changesTableView.fill(diff, diffTypeForMissing, this.#review,
+                { hideMinor, wrongFlagLink: (finding) => this.#wrongFlagLinkFor(finding) });
         }
 
         this.#diffHighlighter.applyIfEnabled();

@@ -28,6 +28,14 @@ test('reveals the hit-policy cell for a table-wide finding', async ({ page }) =>
     await expect(page.locator('.review-navigator-status')).toContainText('Critical · May return different results');
 });
 
+test('offers Wrong flag? for the current DMN finding', async ({ page }) => {
+    await boot(page, BASE_DMN, BASE_DMN.replace('hitPolicy="FIRST"', 'hitPolicy="UNIQUE"'));
+    await counter(page).click();
+    const link = page.locator('.review-navigator-status a.wrong-flag-link');
+    await expect(link).toHaveCount(1);
+    expect(decodeURIComponent(await link.getAttribute('href'))).toContain('Rule: dmn.hit-policy');
+});
+
 test('switches to the side that has a flagged rule and reveals its row', async ({ page }) => {
     await boot(page, ADDED_RULE_DMN, BASE_DMN, { 'other.change': { level: 'critical' }, 'dmn.rule-added': { enabled: false } });
     await expect(page.locator('span', { hasText: 'Changed · feature' })).toBeVisible();
