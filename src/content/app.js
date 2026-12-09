@@ -452,7 +452,8 @@ class App {
         finalParams = {
             ...finalParams,
             handlerAnnotations: await loadHandlerAnnotations(),
-            colorScheme: await loadColorScheme()
+            colorScheme: await loadColorScheme(),
+            reviewProfile: await loadReviewProfile()
         };
 
         return openDiffer(

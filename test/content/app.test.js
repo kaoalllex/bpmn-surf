@@ -235,4 +235,14 @@ describe('App — colour scheme', () => {
         await branchButtons[0].onButtonClickFunc();
         assert.deepEqual(JSON.parse(JSON.stringify(opened[0].handlerAnnotations)), { topic: ['JobWorker'], className: [] });
     });
+
+    it('reads the review profile on click', async () => {
+        const { scope, app, branchButtons, opened } = branchSetup();
+        store(scope, { reviewProfile: { 'labels.name': { level: 'minor' } } });
+        app.init();
+        await settle();
+        store(scope, { reviewProfile: { 'labels.name': { level: 'hidden' }, bad: 5 } });
+        await branchButtons[0].onButtonClickFunc();
+        assert.deepEqual(JSON.parse(JSON.stringify(opened[0].reviewProfile)), { 'labels.name': { level: 'hidden' } });
+    });
 });

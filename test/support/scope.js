@@ -121,6 +121,7 @@ const EXPORTED_NAMES = [
     'GitHubChangesPayload',
     'DEFAULT_HANDLER_ANNOTATIONS', 'normalizeHandlerAnnotations', 'isDefaultHandlerAnnotations',
     'buildSettingsExport', 'parseSettingsExport', 'SETTINGS_EXPORT_FORMAT', 'normalizeSiteKinds',
+    'loadReviewProfile', 'saveReviewProfile',
     'PlatformClient',
     'GitLabPlatformClient',
     'GitHubPlatformClient',

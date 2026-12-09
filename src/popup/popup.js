@@ -335,6 +335,7 @@ els.exportBtn.addEventListener('click', async () => {
             handlerAnnotations: await loadHandlerAnnotations(),
             siteKinds: await loadSiteKinds(),
             colorScheme: await loadColorScheme(),
+            reviewProfile: await loadReviewProfile(),
             version: chrome.runtime.getManifest().version
         });
         const url = URL.createObjectURL(
@@ -367,6 +368,7 @@ els.importInput.addEventListener('change', async event => {
         await saveHandlerAnnotations(imported.handlerAnnotations);
         await saveSiteKinds(imported.siteKinds);
         await saveColorScheme(imported.colorScheme);
+        await saveReviewProfile(imported.reviewProfile);
         for (const host of Object.keys(imported.siteKinds)) {
             await clearUndetectedSite(host);
         }

@@ -117,6 +117,25 @@ test('exports the settings and imports them into a fresh profile', async ({ page
     await expect(fresh.locator('#sitesSummary')).toHaveText('gitlab.example.com');
 });
 
+test('carries the review profile through export and import', async ({ page, browser }, testInfo) => {
+    const reviewProfile = { 'labels.name': { level: 'hidden' }, 'handlers.changed': { enabled: false } };
+    await installChromeStub(page, { seed: { sync: { settings: { reviewProfile } } } });
+    await page.goto('/src/popup/popup.html');
+    await page.click('[data-open="file"]');
+    const downloadEvent = page.waitForEvent('download');
+    await page.click('#exportBtn');
+    const file = testInfo.outputPath('bpmn-surf-settings.json');
+    await (await downloadEvent).saveAs(file);
+    expect(JSON.parse(fs.readFileSync(file, 'utf8')).reviewProfile).toEqual(reviewProfile);
+
+    const fresh = await browser.newPage();
+    await installChromeStub(fresh);
+    await fresh.goto(page.url());
+    await fresh.click('[data-open="file"]');
+    await fresh.setInputFiles('#importInput', file);
+    await expect.poll(async () => (await stubState(fresh)).sync.settings?.reviewProfile).toEqual(reviewProfile);
+});
+
 test('reports a file that is not a settings file', async ({ page }, testInfo) => {
     await installChromeStub(page);
     await page.goto('/src/popup/popup.html');

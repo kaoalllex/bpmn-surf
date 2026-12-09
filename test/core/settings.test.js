@@ -123,3 +123,39 @@ describe('colour scheme in the settings file', () => {
         assert.equal(parseSettingsExport(file({ colorScheme: 'toString' })).colorScheme, 'default');
     });
 });
+
+describe('review profile', () => {
+    const base = { hosts: ['https://gitlab.example.com/*'], handlerAnnotations: {}, version: '1.0.0' };
+    const file = (over) => JSON.stringify({ format: SETTINGS_EXPORT_FORMAT, hosts: ['gitlab.example.com'], ...over });
+
+    it('stores the review profile as normalized overrides', async () => {
+        const scope = createScope();
+        const sync = { settings: { colorScheme: 'blue-orange' } };
+        scope.window.chrome = { storage: { sync: {
+            get: async () => JSON.parse(JSON.stringify(sync)),
+            set: async (items) => Object.assign(sync, items)
+        } } };
+        const saved = await scope.saveReviewProfile({ 'labels.name': { level: 'hidden' }, bad: 5 });
+        const expected = { 'labels.name': { level: 'hidden' } };
+        assert.deepEqual(JSON.parse(JSON.stringify(saved)), expected);
+        assert.deepEqual(JSON.parse(JSON.stringify(sync.settings)), { colorScheme: 'blue-orange', reviewProfile: expected });
+        assert.deepEqual(JSON.parse(JSON.stringify(await scope.loadReviewProfile())), expected);
+    });
+
+    it('exports and imports the review profile', () => {
+        const reviewProfile = { 'labels.name': { level: 'hidden' }, 'handlers.changed': { enabled: false } };
+        const exported = buildSettingsExport({ ...base, reviewProfile });
+        assert.deepEqual(JSON.parse(JSON.stringify(exported.reviewProfile)), reviewProfile);
+        assert.deepEqual(JSON.parse(JSON.stringify(parseSettingsExport(JSON.stringify(exported)).reviewProfile)), reviewProfile);
+    });
+
+    it('imports an older file with the default profile', () => {
+        assert.deepEqual(JSON.parse(JSON.stringify(parseSettingsExport(file()).reviewProfile)), {});
+    });
+
+    it('imports the rest of a file whose profile is malformed', () => {
+        const parsed = parseSettingsExport(file({ reviewProfile: [] }));
+        assert.deepEqual(JSON.parse(JSON.stringify(parsed.reviewProfile)), {});
+        assert.deepEqual(parsed.hosts, ['https://gitlab.example.com/*']);
+    });
+});

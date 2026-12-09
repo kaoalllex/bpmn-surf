@@ -53,6 +53,18 @@ async function saveColorScheme(id) {
     return normalized;
 }
 
+async function loadReviewProfile() {
+    return normalizeReviewProfile((await loadSettings()).reviewProfile);
+}
+
+async function saveReviewProfile(profile) {
+    const normalized = normalizeReviewProfile(profile);
+    const settings = await loadSettings();
+    settings.reviewProfile = normalized;
+    await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
+    return normalized;
+}
+
 // The platform.kind values a user may pin a site to (FEAT-0033 sites; detection
 // in platform-detection.js). Bare hostnames as keys, like the exported hosts.
 const SITE_KINDS = ['gitlab', 'github'];
@@ -114,10 +126,10 @@ async function clearUndetectedSite(hostname) {
 
 /**
  * The settings file handed to a colleague: the sites to run on, how each is
- * read, plus the handler annotations and the colour scheme. Host permissions are named, not granted —
+ * read, plus the handler annotations, the colour scheme and the review profile. Host permissions are named, not granted —
  * importing asks Chrome for them, which only the receiving user can allow.
  */
-function buildSettingsExport({ hosts, handlerAnnotations, siteKinds = {}, colorScheme, version }) {
+function buildSettingsExport({ hosts, handlerAnnotations, siteKinds = {}, colorScheme, reviewProfile, version }) {
     // Bare hostnames, not match patterns: readable in the file, and they are
     // what normalizeHostPattern() accepts back (it rejects anything with a *).
     const bareHosts = [...new Set(hosts.map(h => String(h).replace(/^https:\/\//, '').replace(/\/\*$/, '')))];
@@ -128,6 +140,7 @@ function buildSettingsExport({ hosts, handlerAnnotations, siteKinds = {}, colorS
         hosts: bareHosts,
         handlerAnnotations: normalizeHandlerAnnotations(handlerAnnotations),
         colorScheme: normalizeDiffColorScheme(colorScheme),
+        reviewProfile: normalizeReviewProfile(reviewProfile),
         siteKinds: Object.fromEntries(Object.entries(normalizeSiteKinds(siteKinds)).filter(([h]) => bareHosts.includes(h)))
     };
 }
@@ -135,7 +148,7 @@ function buildSettingsExport({ hosts, handlerAnnotations, siteKinds = {}, colorS
 /**
  * Validates and normalises a settings file. Throws with a readable reason rather
  * than importing half of a malformed file.
- * @returns {{hosts: string[], handlerAnnotations: {topic: string[], className: string[]}, siteKinds: Object<string, string>, colorScheme: string}}
+ * @returns {{hosts: string[], handlerAnnotations: {topic: string[], className: string[]}, siteKinds: Object<string, string>, colorScheme: string, reviewProfile: Object}}
  */
 function parseSettingsExport(text) {
     let parsed;
@@ -163,6 +176,7 @@ function parseSettingsExport(text) {
         hosts: [...new Set(hosts)],
         handlerAnnotations: normalizeHandlerAnnotations(parsed.handlerAnnotations),
         colorScheme: normalizeDiffColorScheme(parsed.colorScheme),
+        reviewProfile: normalizeReviewProfile(parsed.reviewProfile),
         siteKinds: Object.fromEntries(Object.entries(normalizeSiteKinds(parsed.siteKinds)).filter(([h]) => bareHosts.includes(h)))
     };
 }
