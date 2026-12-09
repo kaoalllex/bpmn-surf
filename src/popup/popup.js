@@ -60,6 +60,8 @@ const els = {
     annError: document.getElementById('annError'),
     annWarning: document.getElementById('annWarning'),
 
+    reviewRulesBtn: document.getElementById('reviewRulesBtn'),
+
     exportBtn: document.getElementById('exportBtn'),
     importBtn: document.getElementById('importBtn'),
     importInput: document.getElementById('importInput'),
@@ -324,6 +326,10 @@ els.colorSchemeSelect.addEventListener('change', async () => {
     await renderColorScheme();
 });
 
+// ==== Review rules (FEAT-0040): edited on the options page, a popup is too narrow ====
+
+els.reviewRulesBtn.addEventListener('click', () => chrome.runtime.openOptionsPage());
+
 // ==== Settings file ====
 
 els.exportBtn.addEventListener('click', async () => {
@@ -345,7 +351,7 @@ els.exportBtn.addEventListener('click', async () => {
         link.download = 'bpmn-surf-settings.json';
         link.click();
         URL.revokeObjectURL(url);
-        setMessage(els.ioNote, `Exported ${plural(file.hosts.length, 'site')}, their types, the annotations and the colour scheme.`);
+        setMessage(els.ioNote, `Exported ${plural(file.hosts.length, 'site')}, their types, the annotations, the colour scheme and the review rules.`);
     } catch (error) {
         setMessage(els.ioError, String((error && error.message) || error));
     }

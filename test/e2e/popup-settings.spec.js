@@ -91,7 +91,7 @@ test('exports the settings and imports them into a fresh profile', async ({ page
     expect(exported.hosts).toEqual(['gitlab.example.com']);
     expect(exported.siteKinds).toEqual({ 'gitlab.example.com': 'gitlab' });
     expect(exported.handlerAnnotations).toEqual({ topic: ['JobWorker'], className: [] });
-    await expect(page.locator('#ioNote')).toHaveText('Exported 1 site, their types, the annotations and the colour scheme.');
+    await expect(page.locator('#ioNote')).toHaveText('Exported 1 site, their types, the annotations, the colour scheme and the review rules.');
     expect(exported.colorScheme).toBe('high-contrast');
     expect(exported.exportedBy).toBe('bpmn-surf 9.9.9');
 
@@ -134,6 +134,13 @@ test('carries the review profile through export and import', async ({ page, brow
     await fresh.click('[data-open="file"]');
     await fresh.setInputFiles('#importInput', file);
     await expect.poll(async () => (await stubState(fresh)).sync.settings?.reviewProfile).toEqual(reviewProfile);
+});
+
+test('opens the review rules page', async ({ page }) => {
+    await installChromeStub(page);
+    await page.goto('/src/popup/popup.html');
+    await page.getByRole('button', { name: /Review rules/ }).click();
+    await expect.poll(async () => (await stubState(page)).optionsPageOpens).toBe(1);
 });
 
 test('reports a file that is not a settings file', async ({ page }, testInfo) => {

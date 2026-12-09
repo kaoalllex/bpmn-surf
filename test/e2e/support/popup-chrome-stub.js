@@ -1,15 +1,16 @@
 'use strict';
 
-// A stateful chrome.* for the popup page served by the static server. The state —
-// granted origins, chrome.storage.sync/local, and every permission call — lives in
-// sessionStorage, so it survives a reload of the popup the way the browser's own
-// would; `seed` is applied only on the first load. `granted` answers
+// A stateful chrome.* for the popup and options pages served by the static server.
+// The state — granted origins, chrome.storage.sync/local, every permission call and
+// the runtime.openOptionsPage calls — lives in sessionStorage, so it survives a
+// reload of the page the way the browser's own would; `seed` is applied only on the
+// first load. `granted` answers
 // permissions.request.
 function installedStub({ seed, granted }) {
     const KEY = '__chromeStub';
     if (!sessionStorage.getItem(KEY)) {
         sessionStorage.setItem(KEY, JSON.stringify({
-            origins: [], sync: {}, local: {}, requests: [], removals: [], ...seed
+            origins: [], sync: {}, local: {}, requests: [], removals: [], optionsPageOpens: 0, ...seed
         }));
     }
     const load = () => JSON.parse(sessionStorage.getItem(KEY));
@@ -31,7 +32,10 @@ function installedStub({ seed, granted }) {
         remove: async (keys) => update(state => [].concat(keys).forEach(k => delete state[name][k]))
     });
     window.chrome = {
-        runtime: { getManifest: () => ({ version: '9.9.9' }) },
+        runtime: {
+            getManifest: () => ({ version: '9.9.9' }),
+            openOptionsPage: async () => update(state => { state.optionsPageOpens++; })
+        },
         permissions: {
             getAll: async () => ({ origins: load().origins }),
             request: async ({ origins }) => {

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="../popup/popup.css">
+    <link rel="stylesheet" href="options.css">
+    <title>bpmn-surf — Review rules</title>
+</head>
+<body>
+    <header class="pu-header">
+        <span class="pu-logo" aria-hidden="true">
+            <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+                <path d="M408,452 Q515,576 620,584" fill="none" stroke="currentColor" stroke-width="96" stroke-linecap="round"/>
+                <rect x="226" y="266" width="208" height="208" rx="58" fill="none" stroke="currentColor" stroke-width="96"/>
+                <rect x="590" y="556" width="208" height="208" rx="58" fill="none" stroke="currentColor" stroke-width="96"/>
+            </svg>
+        </span>
+        <h1 class="pu-title">Review rules</h1>
+    </header>
+
+    <main class="pu-view">
+        <p class="pu-hint">
+            Which changes the diff flags and at which level. A rule without its own level takes its
+            group's, or its default. Diffs opened from now on use these settings; open diff tabs keep theirs.
+        </p>
+        <p class="pu-hint">
+            Hidden changes stay countable: the diff says how many your settings hide. A switched-off rule's changes show as Other change.
+        </p>
+        <div class="pu-add">
+            <input type="search" id="search" class="pu-input" aria-label="Search rules" placeholder="Search rules"
+                   autocomplete="off" spellcheck="false">
+            <button type="button" id="resetBtn">Reset to defaults</button>
+        </div>
+        <div class="pu-note" id="status" aria-live="polite"></div>
+        <div id="groups"></div>
+    </main>
+
+    <script src="../core/review-rules.js"></script>
+    <script src="../core/settings.js"></script>
+    <script src="options.js"></script>
+</body>
+</html>
