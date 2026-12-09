@@ -286,7 +286,7 @@ class DmnDiffer {
     // Compares both directions and reviews the changes; a failed review leaves every
     // change at Normal and a visible 'failed' status, and the diff still renders.
     #reviewDecision(decisionId) {
-        if (this.#reviewed?.decisionId === decisionId) {
+        if (this.#reviewed && this.#reviewed.decisionId === decisionId) {
             return this.#reviewed;
         }
         const { mrXml, branchXml } = this.#versions;

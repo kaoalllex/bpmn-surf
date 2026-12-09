@@ -43,6 +43,8 @@ class FindingBadges {
         const badge = document.createElement('div');
         badge.className = `finding-badge finding-badge-${findings[0].level}`;
         badge.tabIndex = 0;
+        // A plain div's aria-label is often not read out; the role makes it the badge's name.
+        badge.setAttribute('role', 'img');
         badge.setAttribute('aria-label',
             findings.map(finding => `${FindingBadges.#levelName(finding)}: ${finding.reason}`).join('. '));
         badge.appendChild(document.createTextNode('⚠'));

@@ -6,6 +6,7 @@ class ReviewNavigator {
     #onReveal;
     #findings = [];
     #index = -1;
+    #revealing = false;
     #group = null;
     #button = null;
     #status = null;
@@ -40,13 +41,19 @@ class ReviewNavigator {
         this.#refresh();
     }
 
+    // A click while a reveal (maybe a side switch) is in flight is ignored.
     async next() {
-        if (this.#findings.length === 0) {
+        if (this.#findings.length === 0 || this.#revealing) {
             return;
         }
         this.#index = (this.#index + 1) % this.#findings.length;
         this.#refresh();
-        await this.#onReveal(this.#findings[this.#index]);
+        this.#revealing = true;
+        try {
+            await this.#onReveal(this.#findings[this.#index]);
+        } finally {
+            this.#revealing = false;
+        }
     }
 
     #refresh() {

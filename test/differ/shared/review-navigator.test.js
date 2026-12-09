@@ -33,6 +33,21 @@ describe('ReviewNavigator', () => {
         assert.equal(element.querySelector('button').textContent, '⚠ 2');
     });
 
+    it('ignores a click while a finding is still being revealed', async () => {
+        const pending = [];
+        const revealed = [];
+        const navigator = new ReviewNavigator((each) => {
+            revealed.push(each.elementId);
+            return new Promise(resolve => pending.push(resolve));
+        });
+        navigator.createElement();
+        navigator.setFlagged([finding('A', 'critical', 'r1'), finding('B', 'warning', 'r2')]);
+        const clicks = [navigator.next(), navigator.next()];
+        pending.forEach(resolve => resolve());
+        await Promise.all(clicks);
+        assert.deepEqual(revealed, ['A']);
+    });
+
     it('hides itself with nothing flagged', () => {
         const { navigator, element } = build([]);
         assert.equal(element.hidden, true);
