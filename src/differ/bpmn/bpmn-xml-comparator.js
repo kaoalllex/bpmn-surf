@@ -1207,6 +1207,10 @@ class BpmnXmlComparator {
         if (listener) {
             return listener.tagName;
         }
+        const entry = BpmnXmlComparator.#entryOfNestedValue(node);
+        if (entry) {
+            return entry.tagName;
+        }
         if (node.parentNode?.tagName === 'camunda:field') {
             // a field's value, not the Implementation's camunda:expression
             return 'camunda:field/' + node.tagName;
@@ -1221,6 +1225,20 @@ class BpmnXmlComparator {
             : node.parentNode?.tagName === 'camunda:field' ? node.parentNode : null;
         const owner = field?.parentNode;
         return owner && ['camunda:executionListener', 'camunda:taskListener'].includes(owner.tagName) ? owner : null;
+    }
+
+    // The parameter or listener a value nested in it (script, list, map, entry, value at any
+    // depth) belongs to: the panel paints the entry's group, not a group of the value's tag.
+    static #entryOfNestedValue(node) {
+        if (node.tagName === 'camunda:script' && ['camunda:executionListener', 'camunda:taskListener'].includes(node.parentNode?.tagName)) {
+            return node.parentNode;
+        }
+        for (let ancestor = node.parentNode; ancestor; ancestor = ancestor.parentNode) {
+            if (['camunda:inputParameter', 'camunda:outputParameter'].includes(ancestor.tagName)) {
+                return ancestor;
+            }
+        }
+        return null;
     }
 
     #getAllNotTextChildren(node) {
@@ -1291,11 +1309,11 @@ class BpmnXmlComparator {
         this.#getAttributesDiffs(diffs, nodeA.tagName, nodeAAttrs, nodeBAttrs, true);
         this.#getAttributesDiffs(diffs, nodeB.tagName, nodeBAttrs, nodeAAttrs, false);
 
-        const listener = BpmnXmlComparator.#listenerOfField(nodeA);
-        if (listener && diffs.length > 0) {
-            // the panel paints a listener's fields inside the listener entry
-            this.#pending?.slice(from).forEach(record => { record.key = listener.tagName; });
-            return [listener.tagName];
+        const entry = BpmnXmlComparator.#listenerOfField(nodeA) || BpmnXmlComparator.#entryOfNestedValue(nodeA);
+        if (entry && diffs.length > 0) {
+            // the panel paints a listener's fields and a parameter's nested values inside their entry
+            this.#pending?.slice(from).forEach(record => { record.key = entry.tagName; });
+            return [entry.tagName];
         }
         if (diffs.length > 0) {
             return diffs;

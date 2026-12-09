@@ -1246,3 +1246,40 @@ describe('BpmnXmlComparator property groups: a renamed parameter', () => {
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { SendTask_1: ['Inputs'] });
     });
 });
+
+describe('BpmnXmlComparator property groups: values nested in a parameter or a listener', () => {
+    const task = '<bpmn:serviceTask id="ServiceTask_1" name="Service task one" camunda:asyncBefore="true" camunda:delegateExpression="${serviceOneDelegate}">';
+    const withExtension = extension => variant(task, `${task}<bpmn:extensionElements>${extension}</bpmn:extensionElements>`);
+    const param = body => withExtension(`<camunda:inputOutput><camunda:inputParameter name="a">${body}</camunda:inputParameter></camunda:inputOutput>`);
+    const records = (a, b) => compare(a, b).changes.filter(c => c.elementId === 'ServiceTask_1');
+
+    it('a value nested in an input parameter paints its entry\'s group', () => {
+        const script = value => param(`<camunda:script scriptFormat="groovy">${value}</camunda:script>`);
+        const result = compare(script('1'), script('2'));
+        assert.ok(result.nodeIdToDiffsMap.get('ServiceTask_1').includes('Inputs'));
+        const [text] = records(script('1'), script('2')).filter(c => c.field === 'text');
+        assert.equal(text.key, 'camunda:inputParameter');
+        assert.equal(text.group, 'Inputs');
+    });
+
+    it('a list value in an input parameter paints Inputs', () => {
+        const list = value => param(`<camunda:list><camunda:value>${value}</camunda:value></camunda:list>`);
+        const [text] = records(list('1'), list('2')).filter(c => c.field === 'text');
+        assert.equal(text.group, 'Inputs');
+    });
+
+    it('a changed nested attribute carries the entry\'s group', () => {
+        const script = format => param(`<camunda:script scriptFormat="${format}">1</camunda:script>`);
+        const [attribute] = records(script('groovy'), script('javascript')).filter(c => c.field === 'scriptFormat');
+        assert.equal(attribute.key, 'camunda:inputParameter');
+        assert.equal(attribute.group, 'Inputs');
+    });
+
+    it('a script in an execution listener paints Execution listeners', () => {
+        const listener = value => withExtension(`<camunda:executionListener event="start"><camunda:script scriptFormat="groovy">${value}</camunda:script></camunda:executionListener>`);
+        const result = compare(listener('1'), listener('2'));
+        assert.ok(result.nodeIdToDiffsMap.get('ServiceTask_1').includes('Execution listeners'));
+        const [text] = records(listener('1'), listener('2')).filter(c => c.field === 'text');
+        assert.equal(text.group, 'Execution listeners');
+    });
+});
