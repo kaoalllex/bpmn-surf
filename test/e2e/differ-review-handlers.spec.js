@@ -136,7 +136,7 @@ test('a handler result during a side switch lands on the side shown last', async
     // Task_2 exists only in the base: its finding belongs to the base side alone.
     const base = ADDED_TASK_BPMN.replace('camunda:delegateExpression="${notifier}"', 'camunda:class="com.example.PrepareDelegate"');
     await bootBpmnDiffer(page, {
-        params: params(), fixtures: handlerFixtures(base, BASE_BPMN), beforeShow: delayScan
+        params: params({ reviewProfile: { 'routing.flow-added': { enabled: false } } }), fixtures: handlerFixtures(base, BASE_BPMN), beforeShow: delayScan
     });
     await expect(element(page, 'Task_1')).toBeVisible();
 

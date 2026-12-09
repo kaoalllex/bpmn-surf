@@ -26,6 +26,7 @@ const BPMN_EVENT_TYPES = Object.freeze(['bpmn:startEvent', 'bpmn:endEvent', 'bpm
     'bpmn:intermediateThrowEvent', 'bpmn:boundaryEvent']);
 const BPMN_GATEWAY_TYPES = Object.freeze(['bpmn:exclusiveGateway', 'bpmn:inclusiveGateway',
     'bpmn:parallelGateway', 'bpmn:eventBasedGateway', 'bpmn:complexGateway']);
+const BPMN_FLOW_NODE_TYPES = Object.freeze([...BPMN_ACTIVITY_TYPES, ...BPMN_EVENT_TYPES, ...BPMN_GATEWAY_TYPES]);
 const BPMN_DEFAULT_FLOW_OWNERS = Object.freeze(['bpmn:exclusiveGateway', 'bpmn:inclusiveGateway',
     'bpmn:complexGateway', ...BPMN_ACTIVITY_TYPES]);
 const BPMN_MESSAGE_SITE_TYPES = Object.freeze([...BPMN_EVENT_TYPES, 'bpmn:receiveTask']);
@@ -84,6 +85,13 @@ const REVIEW_RULES = freezeDeep([
     { id: 'routing.endpoint', group: 'routing', analyzer: 'xml', title: 'Flow endpoints', defaultLevel: 'critical',
         reason: 'May send instances somewhere else: the flow now starts or ends at another element',
         match: { elementType: ['bpmn:sequenceFlow'], field: ['sourceRef', 'targetRef'] } },
+    { id: 'routing.flow-added', group: 'routing', analyzer: 'xml', title: 'Added or removed flows', defaultLevel: 'warning',
+        reason: 'May change the paths instances can take: a sequence flow was added or removed',
+        match: { elementType: ['bpmn:sequenceFlow'], ownerType: ['bpmn:sequenceFlow'], field: [null], op: ['added', 'removed'] } },
+    { id: 'routing.evaluation-order', group: 'routing', analyzer: 'xml', title: 'Condition order', defaultLevel: 'warning',
+        reason: 'May pick another path when more than one condition holds: the conditions are evaluated in document order, and that order changed',
+        match: { elementType: ['bpmn:exclusiveGateway'], ownerType: ['bpmn:exclusiveGateway'], field: ['outgoingOrder'],
+            context: { evaluationOrderChanged: [true] } } },
     { id: 'integrations.implementation', group: 'integrations', analyzer: 'xml', title: 'Implementation and job type',
         defaultLevel: 'critical', reason: 'May run different code: the implementation or job type changed',
         match: [{ ownerType: ['bpmn:serviceTask', 'bpmn:sendTask', 'bpmn:businessRuleTask', 'bpmn:messageEventDefinition'],

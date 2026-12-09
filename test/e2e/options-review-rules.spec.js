@@ -64,7 +64,7 @@ test('switches a rule off and a group off', async ({ page }) => {
 test('searches by name', async ({ page }) => {
     await openPage(page);
     await page.getByRole('searchbox', { name: 'Search rules' }).fill('condition');
-    await expect(page.locator('.op-rule:visible .op-rule-title')).toHaveText(['Flow conditions']);
+    await expect(page.locator('.op-rule:visible .op-rule-title')).toHaveText(['Flow conditions', 'Condition order']);
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Routing']);
 
     await page.getByRole('searchbox', { name: 'Search rules' }).fill('HANDLERS.');

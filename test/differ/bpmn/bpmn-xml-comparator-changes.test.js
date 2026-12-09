@@ -128,11 +128,24 @@ describe('BpmnXmlComparator typed changes', () => {
         assertHas(only(compare(swapped, camunda), 'Gateway_1'),
             { field: 'outgoingOrder', op: 'reordered', mine: 'Flow_no, Flow_yes', other: 'Flow_yes, Flow_no' });
 
+        assert.equal(only(compare(swapped, camunda), 'Gateway_1').context.evaluationOrderChanged, false);
+
         const sendTask = camunda.match(/ *<bpmn:sendTask id="SendTask_1"[\s\S]*?<\/bpmn:sendTask>\n/)[0];
         const moved = camunda.replace(sendTask, '')
             .replace('<bpmn:sequenceFlow id="Flow_sub_start"', sendTask + '<bpmn:sequenceFlow id="Flow_sub_start"');
         assertHas(only(compare(moved, camunda), 'SendTask_1'),
             { field: 'parent', op: 'moved', mine: 'SubProcess_1', other: 'Process_camunda' });
+    });
+
+    it('marks a reorder of the conditional flows', () => {
+        const no = camunda.match(/ *<bpmn:sequenceFlow id="Flow_no".*\n/)[0];
+        const maybe = '    <bpmn:sequenceFlow id="Flow_maybe" sourceRef="Gateway_1" targetRef="SendTask_1"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${maybe}</bpmn:conditionExpression></bpmn:sequenceFlow>\n';
+        const withMaybe = replaceOnce(camunda, no, no + maybe);
+        const yes = camunda.match(/ *<bpmn:sequenceFlow id="Flow_yes"[\s\S]*?<\/bpmn:sequenceFlow>\n/)[0];
+        const swapped = replaceOnce(replaceOnce(withMaybe, yes, '<!--yes-->'), maybe, yes).replace('<!--yes-->', maybe);
+        const record = only(compare(swapped, withMaybe), 'Gateway_1');
+        assertHas(record, { field: 'outgoingOrder', mine: 'Flow_maybe, Flow_no, Flow_yes', other: 'Flow_yes, Flow_no, Flow_maybe' });
+        assert.equal(record.context.evaluationOrderChanged, true);
     });
 
     it('records a referenced definition on each referencing element', () => {

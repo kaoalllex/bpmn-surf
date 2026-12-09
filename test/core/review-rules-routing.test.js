@@ -1,6 +1,6 @@
 'use strict';
 
-// The `routing` rows of the v1 catalogue: a positive and a near-miss per rule, Camunda 7 and 8,
+// The `routing` rows of the catalogue: a positive and a near-miss per rule, Camunda 7 and 8,
 // both Switch directions.
 
 const { describe, it } = require('node:test');
@@ -19,10 +19,13 @@ const REASON = {
     gatewayType: 'May change how instances split or merge here: the gateway type changed',
     defaultFlow: 'May change the path instances take when no condition matches: the default flow changed',
     endpoint: 'May send instances somewhere else: the flow now starts or ends at another element',
+    flowAdded: 'May change the paths instances can take: a sequence flow was added or removed',
+    evaluationOrder: 'May pick another path when more than one condition holds: the conditions are evaluated in document order, and that order changed',
     name: 'Label text: shown to people, not evaluated by the engine',
     other: 'Other change'
 };
 const critical = (ruleId, reason, values) => ({ ruleId, level: 'critical', reason, values });
+const warning = (ruleId, reason, values) => ({ ruleId, level: 'warning', reason, values });
 const normal = values => ({ ruleId: 'other.change', level: 'normal', reason: REASON.other, values });
 
 const YES = '<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == true}</bpmn:conditionExpression>';
@@ -131,5 +134,60 @@ describe('routing.endpoint', () => {
     it('only a renamed flow is minor', () => {
         expectFinding(camunda, replaceOnce(camunda, 'name="No"', 'name="Nope"'), 'Flow_no',
             { ruleId: 'labels.name', level: 'minor', reason: REASON.name, values: ['No', 'Nope'] });
+    });
+});
+
+const FLOW_NO = camunda.match(/ *<bpmn:sequenceFlow id="Flow_no".*\n/)[0];
+const FLOW_YES = camunda.match(/ *<bpmn:sequenceFlow id="Flow_yes"[\s\S]*?<\/bpmn:sequenceFlow>\n/)[0];
+const FLOW_NEW = '    <bpmn:sequenceFlow id="Flow_new" sourceRef="Gateway_1" targetRef="SendTask_1"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${maybe}</bpmn:conditionExpression></bpmn:sequenceFlow>\n';
+const withNewFlow = replaceOnce(camunda, FLOW_NO, FLOW_NO + FLOW_NEW);
+const swap = (xml, a, b) => replaceOnce(replaceOnce(replaceOnce(xml, a, '<!--swap-->'), b, a), '<!--swap-->', b);
+
+describe('routing.flow-added', () => {
+    it('an added flow is one warning', () => {
+        expectFinding(camunda, withNewFlow, 'Flow_new', warning('routing.flow-added', REASON.flowAdded));
+    });
+
+    it('a removed flow is a warning on the base side', () => {
+        const found = findingsOf(withNewFlow, camunda).findingsFor('Flow_new');
+        assert.deepEqual([...found].map(f => [f.ruleId, f.level, f.reason, f.side]),
+            [['routing.flow-added', 'warning', REASON.flowAdded, 'base']]);
+    });
+
+    it('a flow added in C8 is a warning', () => {
+        const head = replaceOnce(replaceOnce(c8, '<bpmn:sequenceFlow id="Flow_p5"',
+            '<bpmn:sequenceFlow id="Flow_new" sourceRef="RiskGateway" targetRef="PaymentRejected" />\n    <bpmn:sequenceFlow id="Flow_p5"'),
+            '</bpmndi:BPMNPlane>', '<bpmndi:BPMNEdge id="Flow_new_di" bpmnElement="Flow_new"><di:waypoint x="600" y="480" /><di:waypoint x="1202" y="480" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane>');
+        expectFinding(c8, head, 'Flow_new', warning('routing.flow-added', REASON.flowAdded));
+    });
+
+    it('a renamed flow is still minor', () => {
+        expectFinding(withNewFlow, replaceOnce(withNewFlow, 'name="Yes"', 'name="Approved"'), 'Flow_yes',
+            { ruleId: 'labels.name', level: 'minor', reason: REASON.name, values: ['Yes', 'Approved'] });
+    });
+});
+
+describe('routing.evaluation-order', () => {
+    it('a reorder of conditional flows is a warning', () => {
+        expectFinding(withNewFlow, swap(withNewFlow, FLOW_YES, FLOW_NEW), 'Gateway_1',
+            warning('routing.evaluation-order', REASON.evaluationOrder, ['Flow_yes, Flow_no, Flow_new', 'Flow_new, Flow_no, Flow_yes']));
+
+        const p3 = c8.match(/ *<bpmn:sequenceFlow id="Flow_p3"[\s\S]*?<\/bpmn:sequenceFlow>\n/)[0];
+        const p4 = c8.match(/ *<bpmn:sequenceFlow id="Flow_p4"[\s\S]*?<\/bpmn:sequenceFlow>\n/)[0];
+        expectFinding(c8, replaceOnce(c8, p3 + p4, p4 + p3), 'RiskGateway',
+            warning('routing.evaluation-order', REASON.evaluationOrder, ['Flow_p3, Flow_p4', 'Flow_p4, Flow_p3']));
+    });
+
+    it('a reorder that only moves the default flow is a normal change', () => {
+        expectFinding(camunda, replaceOnce(camunda, FLOW_YES + FLOW_NO, FLOW_NO + FLOW_YES), 'Gateway_1',
+            normal(['Flow_yes, Flow_no', 'Flow_no, Flow_yes']));
+    });
+
+    it('a reorder after an inclusive gateway is not condition order', () => {
+        const inclusive = withNewFlow.replace(/bpmn:exclusiveGateway/g, 'bpmn:inclusiveGateway');
+        for (const findings of [findingsOf(inclusive, swap(inclusive, FLOW_YES, FLOW_NEW)), findingsOf(swap(inclusive, FLOW_YES, FLOW_NEW), inclusive)]) {
+            assert.deepEqual([...findings.flagged()].map(f => f.ruleId), []);
+            assert.deepEqual([...findings.findingsFor('Gateway_1')].map(f => f.ruleId), []);
+        }
     });
 });

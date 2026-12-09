@@ -358,12 +358,12 @@ class BpmnXmlComparator {
         };
         if (elementType === 'bpmn:sequenceFlow') {
             const source = myNode.ownerDocument.getElementById(myNode.getAttribute('sourceRef'));
-            stamped.context = { conditionEvaluated: !['bpmn:parallelGateway', 'bpmn:eventBasedGateway'].includes(source?.tagName)
+            stamped.context = { ...record.context, conditionEvaluated: !['bpmn:parallelGateway', 'bpmn:eventBasedGateway'].includes(source?.tagName)
                 && source?.getAttribute('default') !== elementId };
         } else if (elementType === 'bpmn:association') {
             const isAnnotation = (node, ref) => node.ownerDocument.getElementById(node.getAttribute(ref))
                 ?.tagName === 'bpmn:textAnnotation';
-            stamped.context = { annotationLink: [myNode, otherNode].some(node => node
+            stamped.context = { ...record.context, annotationLink: [myNode, otherNode].some(node => node
                 && (isAnnotation(node, 'sourceRef') || isAnnotation(node, 'targetRef'))) };
         }
         return stamped;
@@ -566,13 +566,20 @@ class BpmnXmlComparator {
                             mine: myNode.tagName, other: otherNode.tagName });
                     }
                     if (myNode.tagName === 'bpmn:exclusiveGateway' && otherNode.tagName === 'bpmn:exclusiveGateway') {
-                        const mineIds = this.#outgoingFlowIds(myNode);
-                        const otherIds = this.#outgoingFlowIds(otherNode);
-                        if (isRelativeOrderChanged(mineIds, otherIds)) {
+                        const ids = flows => flows.map(flow => flow.getAttribute('id'));
+                        const mineFlows = this.#outgoingFlows(myNode);
+                        const otherFlows = this.#outgoingFlows(otherNode);
+                        if (isRelativeOrderChanged(ids(mineFlows), ids(otherFlows))) {
                             diffs = this.#concatDiffs(diffs, ['bpmn:exclusiveGateway/outgoingOrder']);
+                            // Only flows with a condition are evaluated; the default flow is taken last
+                            const evaluated = (flows, gateway) => ids(flows.filter(flow =>
+                                this.#findChildNodeByTagName(flow, 'bpmn:conditionExpression')
+                                && flow.getAttribute('id') !== gateway.getAttribute('default')));
                             this.#record({ ownerType: myNode.tagName, field: 'outgoingOrder',
                                 key: 'bpmn:exclusiveGateway/outgoingOrder', op: 'reordered',
-                                mine: mineIds.join(', '), other: otherIds.join(', ') });
+                                mine: ids(mineFlows).join(', '), other: ids(otherFlows).join(', '),
+                                context: { evaluationOrderChanged: isRelativeOrderChanged(
+                                    evaluated(mineFlows, myNode), evaluated(otherFlows, otherNode)) } });
                         }
                     }
                     if (this.#isMovedToAnotherScope(myNode, otherNode, processPairs)) {
@@ -624,11 +631,10 @@ class BpmnXmlComparator {
 
     // Both engines evaluate an exclusive gateway's conditions in the document order of
     // its flows, not in <bpmn:outgoing> order
-    #outgoingFlowIds(gatewayNode) {
+    #outgoingFlows(gatewayNode) {
         const gatewayId = gatewayNode.getAttribute('id');
         return Array.from(gatewayNode.parentNode.children)
-            .filter(child => child.tagName === 'bpmn:sequenceFlow' && child.getAttribute('sourceRef') === gatewayId)
-            .map(flow => flow.getAttribute('id'));
+            .filter(child => child.tagName === 'bpmn:sequenceFlow' && child.getAttribute('sourceRef') === gatewayId);
     }
 
     // Lanes are not parents: only the process / subprocess an element sits in counts.
