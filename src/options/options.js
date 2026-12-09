@@ -50,12 +50,18 @@ async function save(next) {
     }
 }
 
+// Queued: each change reads what the previous one stored, so quick changes are not lost.
+let saving = Promise.resolve();
+
 // Applies `change(entry, profile)` to the overrides of one id of the stored profile.
-async function update(id, change) {
-    const next = await loadReviewProfile();
-    next[id] = { ...next[id] };
-    change(next[id], next);
-    await save(next);
+function update(id, change) {
+    saving = saving.then(async () => {
+        const next = await loadReviewProfile();
+        next[id] = { ...next[id] };
+        change(next[id], next);
+        await save(next);
+    });
+    return saving;
 }
 
 function groupEnabled(profile, groupId) {
@@ -143,9 +149,15 @@ function applySearch() {
 
 els.search.addEventListener('input', applySearch);
 
-els.resetBtn.addEventListener('click', () => save({}));
+els.resetBtn.addEventListener('click', () => {
+    saving = saving.then(() => save({}));
+});
 
 for (const group of REVIEW_RULE_GROUPS) {
     els.groups.appendChild(buildGroup(group));
 }
-loadReviewProfile().then(refresh);
+async function init() {
+    refresh(await loadReviewProfile());
+}
+
+init();
