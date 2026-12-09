@@ -6,7 +6,7 @@ const { createScope } = require('#scope');
 
 const {
     REVIEW_LEVELS, reviewLevelRank, REVIEW_RULE_GROUPS, REVIEW_RULES, OTHER_CHANGE_RULE_ID,
-    normalizeReviewProfile, matchesReviewRule, matchingReviewRuleIds
+    REVIEW_ANALYZER_TITLES, normalizeReviewProfile, matchesReviewRule, matchingReviewRuleIds
 } = createScope();
 
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -145,6 +145,17 @@ describe('REVIEW_RULES catalogue', () => {
             assert.ok(REVIEW_LEVELS.includes(rule.defaultLevel), `${rule.id}: bad level`);
             assert.ok(rule.reason && !/safe/i.test(rule.reason), `${rule.id}: bad reason`);
         }
+    });
+
+    it('lists the handler rule under Handler code', () => {
+        assert.deepEqual(plain(REVIEW_RULE_GROUPS.map(g => g.id)),
+            ['labels', 'routing', 'integrations', 'events', 'dmn', 'handlers', 'other']);
+        assert.equal(REVIEW_RULE_GROUPS.find(g => g.id === 'handlers').title, 'Handler code');
+        const rule = REVIEW_RULES.find(r => r.id === 'handlers.changed');
+        assert.deepEqual({ group: rule.group, defaultLevel: rule.defaultLevel, analyzer: rule.analyzer, reason: rule.reason },
+            { group: 'handlers', defaultLevel: 'warning', analyzer: 'handlers',
+                reason: 'Handler code changed in the compared changes' });
+        assert.equal(REVIEW_ANALYZER_TITLES.handlers, 'Handler analysis');
     });
 
     it('every matcher that names a field also names its owner', () => {

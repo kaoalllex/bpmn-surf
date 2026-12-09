@@ -71,6 +71,7 @@
                 "src/differ/navigation/caller-locator.js",
                 "src/differ/navigation/decision-caller-locator.js",
                 "src/differ/navigation/handler-locator.js",
+                "src/differ/navigation/handler-analyzer.js",
                 "src/differ/navigation/handler-navigator.js",
                 "src/differ/navigation/correlation-locator.js",
                 "src/differ/navigation/correlation-navigator.js",

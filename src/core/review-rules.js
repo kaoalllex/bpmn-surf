@@ -16,7 +16,7 @@ const REVIEW_LEVELS = Object.freeze(['hidden', 'minor', 'normal', 'warning', 'cr
 
 const OTHER_CHANGE_RULE_ID = 'other.change';
 
-const REVIEW_ANALYZER_TITLES = Object.freeze({ xml: 'Change review' });
+const REVIEW_ANALYZER_TITLES = Object.freeze({ xml: 'Change review', handlers: 'Handler analysis' });
 
 const BPMN_TASK_TYPES = Object.freeze(['bpmn:task', 'bpmn:userTask', 'bpmn:serviceTask', 'bpmn:scriptTask',
     'bpmn:sendTask', 'bpmn:receiveTask', 'bpmn:manualTask', 'bpmn:businessRuleTask']);
@@ -45,6 +45,7 @@ const REVIEW_RULE_GROUPS = freezeDeep([
     { id: 'integrations', title: 'Integrations' },
     { id: 'events', title: 'Events' },
     { id: 'dmn', title: 'DMN' },
+    { id: 'handlers', title: 'Handler code' },
     { id: 'other', title: 'Other' }
 ]);
 
@@ -125,6 +126,9 @@ const REVIEW_RULES = freezeDeep([
     { id: 'dmn.rule-order', group: 'dmn', analyzer: 'xml', title: 'Rule order', defaultLevel: 'critical',
         reason: 'Rule order matters here: under FIRST another rule may win, under RULE ORDER the matches come back in another order',
         match: { ownerType: ['decisionTable'], field: ['ruleOrder'], context: { hitPolicy: ['FIRST', 'RULE ORDER'] } } },
+    { id: 'handlers.changed', group: 'handlers', analyzer: 'handlers', title: 'Changed handlers',
+        defaultLevel: 'warning', reason: 'Handler code changed in the compared changes',
+        match: { op: ['changed'] } },
     { id: OTHER_CHANGE_RULE_ID, group: 'other', analyzer: 'xml', title: 'Other change',
         defaultLevel: 'normal', reason: 'Other change' }
 ]);

@@ -326,6 +326,7 @@ async function loadScripts(doc, getResourceUrlByNameFunc) {
     await addScript('src/differ/navigation/caller-locator.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/navigation/decision-caller-locator.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/navigation/handler-locator.js', doc, getResourceUrlByNameFunc);
+    await addScript('src/differ/navigation/handler-analyzer.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/navigation/handler-navigator.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/navigation/correlation-locator.js', doc, getResourceUrlByNameFunc);
     await addScript('src/differ/navigation/correlation-navigator.js', doc, getResourceUrlByNameFunc);
