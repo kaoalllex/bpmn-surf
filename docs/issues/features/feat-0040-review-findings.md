@@ -313,6 +313,62 @@ No timeouts or scheduling beyond that: the network calls keep their existing err
 
 ### 2026-12-09 · claude-opus-5-5 · branch `feature/feat-0040-review-findings`
 
+Delivery steps 3–4 shipped; step 5 remains, so the task stays open. GitHub #52 stays open.
+
+Step 3, the handler code as findings:
+- `HandlerAnalyzer` (`src/differ/navigation/handler-analyzer.js`) is the second analyzer (id `handlers`): it
+  turns the changed-handler scan plus the handler and listener keys of both versions into claims of one
+  rule, `handlers.changed` — group "Handler code", title "Changed handlers", Warning, reason "Handler code
+  changed in the compared changes"; the notice names the analyzer "Handler analysis".
+- One scan, two consumers: `BpmnDiffer#loadChangedHandlers` hands the same promise to the `</>` badges
+  (unchanged) and to `ReviewFindings#track`. The finding adds the ⚠ badge, the counter entry and the
+  notice count; a failed scan shows "Handler analysis unavailable". Branch view never starts it.
+
+Step 4, the profile UI:
+- Storage: `settings.reviewProfile` in `chrome.storage.sync` (`loadReviewProfile` / `saveReviewProfile`,
+  overrides only, always normalized); `App#openDiffer` reads it on click and sends it in the differ params.
+- The settings file carries `reviewProfile`; the format stays 1, a file without it or with a malformed one
+  imports as `{}` and the rest of the file still imports.
+- The options page (`src/options/`, `options_ui`, opened in a tab, reusing the popup's styles) and the popup's
+  "Review rules ↗" row that opens it; the popup's export message and Settings file hint name the review rules.
+
+Decisions:
+- The reason names neither a merge request nor a pull request: GitLab and GitHub share it.
+- The handler finding sits on the element as the review vocabulary names it (moddle types become XML tag
+  types); a process's own listeners go to the pool that shows it, a pool-less process keeps them on its
+  root (counted and navigable, no badge, as Plan A's root findings).
+- The result repaints the side on screen in place (no import, so the zoom and the selection stay), queued
+  on the re-show chain and only while a view-mode diff is painted (`#diffPainted`), so a side switch or a
+  Hide minor toggle in flight ends on the side shown last, and an absent side or a failed import repaints
+  nothing. In edit mode `track` still runs and nothing repaints. "Show all" now repaints in place and then
+  re-imports — harmless double work, left as is.
+- A Hidden `handlers.changed` hides only the finding, never the `</>` badge. A switched-off rule's changes
+  become Other change at Normal (requirement 2), so the page's help text says Hidden is the way to silence.
+- The settings page: a group has an on/off checkbox and a level ("Rule defaults"); a rule's checkbox shows
+  its effective state and stores an override only where it differs from the group; a rule's empty level
+  reads `Group default (<level>)`; the Other group has no switch and Other change no checkbox; search
+  matches the rule title or id; "Reset to defaults" stores `{}`. Every change re-reads the stored profile,
+  applies itself and saves, so ids of a newer version are kept; an `aria-live` status says "Saved" or the
+  error. Diff tabs already open keep the profile they were opened with. The colour scheme stays in the
+  popup.
+
+Fixed along the way (a separate `fix:` commit): the re-show queue became an async chain that does nothing
+after a failed load, and a DMN "Show all" now holds for every decision of the file.
+
+Known limits:
+- In a Camunda 7 ↔ 8 migration diff the handler keys are read with the tab's one dialect, so the other
+  dialect's keys are not matched — the same limit as the `</>` badge.
+
+Remaining: step 5 (the remaining rules, the reasons line in the properties panel — requirement 7, **Wrong
+flag?** — requirement 17), and the items carried into it by the previous entry.
+
+Not checked: the live check on the demo and sandbox projects (still pending for all steps; the handler
+finding's row is in the live-check catalogue, not yet run); the options page's rejected-save path (a
+storage error) has no test; GitHub handler findings are covered only through the fake platform client.
+`npm test` 2267 passed; the full `npm run test:e2e` 424 passed, none flaky or skipped.
+
+### 2026-12-09 · claude-opus-5-5 · branch `feature/feat-0040-review-findings`
+
 Delivery steps 1–2 shipped; steps 3–5 remain, so the task stays open. GitHub #52 stays open.
 
 Step 1, typed changes: both comparators return `changes`, one record per difference (owner element,
