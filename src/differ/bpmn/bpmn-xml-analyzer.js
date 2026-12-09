@@ -44,13 +44,14 @@ class BpmnXmlAnalyzer {
             if (baseWait) {
                 reviewChange.context = { ...reviewChange.context, baseWait };
             }
+            const ruleIds = matchingReviewRuleIds(reviewChange, BpmnXmlAnalyzer.ID);
             const key = JSON.stringify([elementId, reviewChange.ownerType, reviewChange.field, reviewChange.op,
-                reviewChange.before, reviewChange.after, reviewChange.ref?.id]);
+                reviewChange.before, reviewChange.after, reviewChange.ref?.id, ruleIds]);
             if (seen.has(key)) {
                 continue;
             }
             seen.add(key);
-            claims.push({ change: reviewChange, ruleIds: matchingReviewRuleIds(reviewChange, BpmnXmlAnalyzer.ID),
+            claims.push({ change: reviewChange, ruleIds,
                 order: order.get(elementId) ?? Number.MAX_SAFE_INTEGER });
         }
         return { claims, layoutChanged: headDiff.layoutChanged, order };

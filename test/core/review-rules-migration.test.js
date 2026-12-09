@@ -127,6 +127,14 @@ describe('migration of a child inside a collapsed subprocess', () => {
         const base = collapsed('', '<bpmn:userTask id="U" />');
         wait(base, collapsed('', ''), 'S');
     });
+
+    it('a wait state among removed shapeless children is flagged in either document order', () => {
+        const sync = '<bpmn:serviceTask id="A" camunda:class="x.A" />';
+        const async = '<bpmn:serviceTask id="B" camunda:class="x.B" camunda:asyncBefore="true" />';
+        for (const children of [sync + async, async + sync]) {
+            wait(collapsed('', children), collapsed('', ''), 'S');
+        }
+    });
 });
 
 describe('migration.subscription', () => {
