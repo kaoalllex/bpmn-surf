@@ -273,13 +273,19 @@ describe('flag and minor colours, every scheme including Default', () => {
     });
 });
 
-describe('High contrast is stronger than Default', () => {
+describe('High contrast against Default', () => {
     const hc = DIFF_COLOR_SCHEMES['high-contrast'];
     const def = DIFF_COLOR_SCHEMES.default;
     for (const category of categoryNames) {
-        it(`${category}: fill and stroke contrast with white`, () => {
+        it(`${category}: the fill contrasts more with white`, () => {
             assert.ok(contrast(hc.categories[category].fill, WHITE) > contrast(def.categories[category].fill, WHITE));
-            assert.ok(contrast(hc.categories[category].stroke, WHITE) >= contrast(def.categories[category].stroke, WHITE));
+        });
+    }
+    // The strokes trade darkness for a gap to the near-black unchanged lines.
+    for (const category of ['added', 'changed', 'removed']) {
+        it(`${category}: the stroke stands off the unchanged lines`, () => {
+            const ratio = contrast(hc.categories[category].stroke, UNCHANGED_STROKE);
+            assert.ok(ratio >= 2.5, `vs unchanged ${ratio}`);
         });
     }
     it('the outline contrasts more', () => {

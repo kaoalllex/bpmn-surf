@@ -59,9 +59,9 @@ const DIFF_COLOR_SCHEMES = (() => {
         'high-contrast': {
             label: 'High contrast',
             categories: {
-                added: { fill: '#00c000', stroke: '#006400', text: '#22242a', badgeBorder: '#006400', badgeHover: '#33cc33' },
-                changed: { fill: '#7884fc', stroke: '#00008b', text: '#22242a', badgeBorder: '#00008b', badgeHover: '#8c96ff' },
-                removed: { fill: '#fc807c', stroke: '#8b0000', text: '#22242a', badgeBorder: '#8b0000', badgeHover: '#ff9a96' },
+                added: { fill: '#00c000', stroke: '#008000', text: '#22242a', badgeBorder: '#008000', badgeHover: '#33cc33' },
+                changed: { fill: '#7884fc', stroke: '#3348ff', text: '#22242a', badgeBorder: '#3348ff', badgeHover: '#8c96ff' },
+                removed: { fill: '#fc807c', stroke: '#d00000', text: '#22242a', badgeBorder: '#d00000', badgeHover: '#ff9a96' },
                 minor: { fill: '#acacbc', stroke: '#585880', text: '#22242a', badgeBorder: '#585880', badgeHover: '#ccccdd' }
             },
             flags: {

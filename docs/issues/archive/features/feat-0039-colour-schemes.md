@@ -103,7 +103,7 @@ it into the painters (BPMN, DMN, edit mode, the handler badge, the edit download
 Schemes (fill / stroke):
 - Default: unchanged (`#88ff88`/`#00aa00`, `#8888ff`/`#0000aa`, `#ff8888`/`#aa0000`).
 - Blue / Orange: added `#a8d8ff`/`#0060b0`, changed `#a47cf8`/`#4000f0`, removed `#ffb366`/`#a04000`. The changed stroke was `#6010e0` first; it was too close to the added blue under deuteranopia for a thin line, so the CVD check now asks strokes for 50 and the changed stroke is `#4000f0`.
-- High contrast: added `#00c000`/`#006400`, changed `#7884fc`/`#00008b`, removed `#fc807c`/`#8b0000`.
+- High contrast: added `#00c000`/`#008000`, changed `#7884fc`/`#3348ff`, removed `#fc807c`/`#d00000`.
 Unit tests check WCAG contrast (text on fills and strokes on white at least 4.5:1) and colour-blindness
 distinctness.
 
@@ -119,11 +119,10 @@ Known limits and an open decision:
   diff colour, so it is unchanged.
 - High contrast keeps today's red/green hues and is not held to the colour-blindness check; Blue / Orange is
   the colour-blind-safe scheme.
-- Open, for the human: High contrast strokes sit close to the near-black unchanged lines (luminance contrast
-  against `#22242a`: added 2.09, removed 1.55, changed 1.01; Default 4.99 / 2.00 / 1.17). Options: retune the
-  strokes to a relative luminance of about 0.12-0.18 (keeps at least 4.5:1 on white and gives about
-  2.5-3.4:1 against `#22242a`, but "changed" is then no longer stronger than Default), or tell the lines
-  apart by thickness instead of colour. Not retuned.
+- High contrast strokes were near the near-black unchanged lines (luminance contrast against `#22242a`: added
+  2.09, removed 1.55, changed 1.01). Decided: lighter strokes, held to at least 2.5:1 against `#22242a` and 4.5:1
+  on white: added `#008000`, changed `#3348ff`, removed `#d00000` (3.02 / 2.59 / 2.72). They are no longer darker
+  than Default's; the fills still are.
 
 Extra fix 2bc6536: handler annotations are now read when a diff is opened, not when its button was built
 (the same staleness the scheme would have had on branch buttons).
