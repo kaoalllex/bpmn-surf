@@ -313,6 +313,92 @@ No timeouts or scheduling beyond that: the network calls keep their existing err
 
 ### 2026-12-09 · claude-opus-5-5 · branch `feature/feat-0040-review-findings`
 
+Delivery step 5 shipped: the remaining built-in rules, the reasons in the properties panel and
+**Wrong flag?**. Steps 3–4 were recorded in the previous entry. Pending only the live check, so the task
+is not closed yet. GitHub #52 stays open until the PR (`Closes #52`). The flags inside the editor go to
+[FEAT-0046].
+
+Rules (`src/core/review-rules.js`; the catalogue is the reference):
+- Routing: added or removed flows, condition order. Integrations: variable mappings and result
+  variables, listeners, job headers. Events: interrupting / non-interrupting, one timer row per kind,
+  boundary attachment. Execution (new group): multi-instance, multi-instance data, scripts, asynchronous
+  continuations and retries. Migration of running instances (new group): removed or retyped wait states,
+  removed event subscriptions. DMN: rules, columns, input expressions and output names, entries.
+- The matcher key `group` (the change's panel group) serves nested values with no owner of their own.
+- Comparator and analyzer facts the rules read: `evaluationOrderChanged`, `interruptible`,
+  `loopOnBothSides`, `asynchronous` (comparator `#stamp`, merged into a record's own context) and
+  `baseWait` (`BpmnXmlAnalyzer.baseWaitOf`, from the base element only).
+- Changed v1 rows: a send task is a message site for `events.message`; `dmn.hit-policy` counts an
+  aggregation only under COLLECT on either side.
+- The properties panel shows the selected element's reasons in one block above the properties
+  (`BpmnDifferView#showPanelFindings`, text only, none for Other change); `ReviewFindings.describe` is
+  the one reason text shared with the table and the badge tooltip.
+- **Wrong flag?** (`WrongFlagLink`): a plain link to a pre-filled GitHub new-issue form; the only data are
+  the rule id, the standard element type, the dialect and the extension version, each from an allowlist
+  (`unknown` otherwise); `rel="noopener noreferrer"`; only for a built-in rule other than Other change;
+  in the table, the panel block and the ⚠ navigator's status (BPMN) and the navigator (DMN); never in a
+  tooltip, never in edit mode.
+
+Decisions:
+- No rule was left out: "Migration of running instances" reads only the two documents (the base element's
+  tag, a few attributes, its incoming flows and the process's `isExecutable`) and says what a migration
+  would need, never that deploying moves instances. Listener implementation and C8 job headers ship here.
+- Condition order is not limited to Camunda 7: both engines evaluate an exclusive gateway's conditions in
+  document order (the comparator already says so).
+- Timers get one row per kind, so the reason names the kind; changing the kind gives two Warning findings.
+- A one-sided FIRST / RULE ORDER still fires `dmn.rule-order`, as the v1 COLLECT → FIRST test does; the
+  symmetric UNIQUE → FIRST case is pinned.
+- A whole multi-instance loop added or removed, with its async flags and retry cycle, is one Critical
+  finding. A removed wait state in a non-executable process, or in the non-executable pool of a
+  collaboration, gives no migration flag. A migration finding is classified by the changed element itself,
+  not by the displayed owner it moved to.
+- Wrong flag? sits on the reason lines and the navigator, not in tooltips. The dialect sent is the
+  comparison's (`c7`, `c8` or `c7 → c8`), not the panel's. An older tab without an extension version, or
+  an element type outside the standard list, sends `unknown`.
+- The panel block follows `findingsFor(id)`, not the shown side, so a finding that exists on one side
+  only (a handler change) also shows when the same element is selected on the other side; the ⚠ badge
+  uses `findingsOnSide`. Left as is.
+- The e2e privacy pair `privacy-base.bpmn` / `privacy-changed.bpmn` is new, because `camunda-base.bpmn`
+  has no diagram section; the comparator baseline gained four entries for it (the pair in both orders and
+  each file against itself), no existing entry changed. `delayScan` moved to `test/e2e/support/boot-differ.js`.
+
+Known limits:
+- A DMN Minor or Normal finding has no reason display, so it has no Wrong flag? either.
+- Clicking Wrong flag? inside a table row also selects the row (the click bubbles up); harmless.
+- Flags inside the editor (badges, counter, notices, panel reasons, Wrong flag?) are [FEAT-0046].
+
+Fixed along the way (separate `fix:` commits):
+- `17ca8a9`: a value nested in an input/output parameter or a listener's script carries its entry's key,
+  so the panel paints Inputs / Outputs or the listener group.
+- `1ec9148`: an explicit `isSequential="false"` is no change.
+- `3af8907`: migration classifies the removed element itself, not its drawn owner.
+Comparator baselines regenerated in `1ec9148` and the fixture-pair commit; no existing entry changed.
+
+Older specs pinned with `reviewProfile: { <rule or group id>: { enabled: false } }`, no assertion loosened:
+- `differ-review-flags`: "keeps one badge per element across re-renders" (`integrations.mappings`) and
+  two tests under `execution`.
+- `differ-review-handlers`: the side-switch case (`routing.flow-added`).
+- `dmn-review-flags`: "switches to the side that has a flagged rule" (`dmn.rule-added`) and "marks and
+  reveals flagged column headers" (`dmn.column-definition`).
+- Rewritten v1 unit tests: a user task becoming a service task (now the migration positive, with a fresh
+  near miss), a changed C8 retries, `propagateAllChildVariables` and `resultVariable` (now the new
+  positives, with fresh near misses). Also adjusted: `options-review-rules` (the new group headings and
+  the "condition" search), `differ-review-panel` (the link text), `differ-review-privacy` (a wider head).
+
+Controller rulings recorded in the task reports: the root-reasons panel test uses a process-level
+execution listener, because an Other change shows no reason line at any level; the C8 "timer boundary
+inserted" case is a fixture insertion on both sides with `cancelActivity` added in the head; the
+retry-cycle-inside-a-loop case is critical only because it sits inside the loop; the symmetric directions
+of the carried near-miss tests are asserted by `expectFinding`, which runs both directions.
+
+Not checked: the live check (pending, with the human): the profile reaching the review from the settings
+page, the panel reasons and Wrong flag? opening a GitHub new-issue form with only the four fields, on a
+GitLab MR in the rapid and the legacy diffs UI, a GitHub PR, a repository view, a dive-in and an edit
+tab. The Layer-2 test `flags an added rule and an added column with the default profile` and the
+edit-mode panel test were not observed failing before the code (absence/positive written with it).
+
+### 2026-12-09 · claude-opus-5-5 · branch `feature/feat-0040-review-findings`
+
 Delivery steps 3–4 shipped; step 5 remains, so the task stays open. GitHub #52 stays open.
 
 Step 3, the handler code as findings:
