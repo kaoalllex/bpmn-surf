@@ -980,3 +980,30 @@ th {
     margin-left: 4px;
     vertical-align: middle;
 }
+
+/* What the review says about the shown diff (FEAT-0040): a strip at the top of the
+   canvas cell; only the strip itself takes the pointer. */
+.review-notice {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    padding: 4px 10px;
+    border: 1px solid hsl(0, 0%, 75%);
+    border-radius: 4px;
+    background-color: #ffffff;
+    color: #22242a;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.review-notice[hidden] {
+    display: none;
+}
+
+.review-notice-action {
+    margin-left: 4px;
+    font: inherit;
+    cursor: pointer;
+}

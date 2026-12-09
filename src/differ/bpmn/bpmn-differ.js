@@ -408,7 +408,11 @@ class BpmnDiffer {
             onRedo: () => this.#bpmnJS.get('commandStack').redo(),
             onToggleEditColoring: () => this.#editSession.setColoringEnabled(
                 !this.#editSession.coloringEnabled),
-            onToggleHideMinor: () => this.#reshowCurrentSide()
+            onToggleHideMinor: () => this.#reshowCurrentSide(),
+            onShowAll: () => {
+                this.#review.setShowHidden(true);
+                this.#reshowCurrentSide();
+            }
         });
         // Back navigation (FEAT-0023): default back to where we came from, plus a
         // picker of any diagram that calls this one (reverse blob-search, lazy).
@@ -583,6 +587,7 @@ class BpmnDiffer {
 
     #clearDiagram() {
         this.#bpmnJS.clear();
+        this.#view.hideReviewNotice();
         this.#selectedElementId = null;
         this.#diffHighlighter.setDiffElementIds([]);
         if (this.#changesTableView) {
@@ -812,6 +817,7 @@ class BpmnDiffer {
         // Every import drops the overlays, and every import is followed by this paint.
         this.#findingBadges.refresh(this.#review.findingsOnSide(this.#shownSide()));
         this.#reviewNavigator.setFlagged(this.#review.flagged());
+        this.#view.showReviewNotice(ReviewNotice.linesFor(this.#review.summary(), this.#review.statuses(), 'process'));
     }
 
     #shownSide() {

@@ -28,12 +28,13 @@ class DmnDifferView {
     #downloadButton = null;
     #filePathElement = null;
     #emptyState = null;
+    #reviewNotice = null;
     #loadingOverlay = new DifferLoadingOverlay();
     #backNavigator = null;
     #reviewNavigator = null;
     #feedbackButton = null;
 
-    // callbacks: { onDownload, onSwitchBranch, onFeedback }
+    // callbacks: { onDownload, onSwitchBranch, onFeedback, onShowAll }
     constructor(params, branchIndicator, viewport, callbacks) {
         this.#params = params;
         this.#branchIndicator = branchIndicator;
@@ -98,6 +99,7 @@ class DmnDifferView {
         tableCanvasPropsRow.appendChild(canvasCell);
         this.#canvasCell = canvasCell;
         this.#emptyState = new DifferEmptyState(canvasCell);
+        this.#reviewNotice = new ReviewNotice(canvasCell, () => this.#callbacks.onShowAll());
     }
 
     showCanvas() {
@@ -116,6 +118,15 @@ class DmnDifferView {
 
     hideEmptyState() {
         this.#emptyState.hide();
+    }
+
+    // What the review says about the shown diff (FEAT-0040); [] hides it.
+    showReviewNotice(lines) {
+        this.#reviewNotice.show(lines);
+    }
+
+    hideReviewNotice() {
+        this.#reviewNotice.hide();
     }
 
     // Updates the file shown in the header (FEAT-0026): the path text (truncated

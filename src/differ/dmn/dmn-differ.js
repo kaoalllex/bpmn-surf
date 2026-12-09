@@ -106,7 +106,11 @@ class DmnDiffer {
         this.#view = new DmnDifferView(this.#params, this.#branchIndicator, this.#viewport, {
             onDownload: () => this.#downloadShownBranchFile(),
             onSwitchBranch: () => this.#switchBranch(),
-            onFeedback: () => this.#openFeedbackIssue()
+            onFeedback: () => this.#openFeedbackIssue(),
+            onShowAll: () => {
+                this.#reviewed.review.setShowHidden(true);
+                return this.#branchIndicator.isTargetBranchShown() ? this.#showBranch() : this.#showMr();
+            }
         });
         // Back navigation (FEAT-0005, the DMN direction of FEAT-0023): dive out to
         // the diagram we came from, plus a picker of any BPMN diagram that calls
@@ -183,6 +187,7 @@ class DmnDiffer {
         this.#view.setShownFile(this.#shownFileFor(targetSide));
         this.#branchIndicator.setAbsentLabel(targetSide);
         this.#view.showEmptyState('');
+        this.#view.hideReviewNotice();
         this.#view.setDownloadButtonEnabled(false);
     }
 
@@ -228,6 +233,7 @@ class DmnDiffer {
         // This side has a diagram/file — hide the absent-side placeholder and
         // re-enable Download (disabled while an absent side is shown).
         this.#view.hideEmptyState();
+        this.#view.hideReviewNotice();
         this.#view.setDownloadButtonEnabled(true);
 
         const scrollTop = this.#viewport.scrollTop;
@@ -274,6 +280,7 @@ class DmnDiffer {
         this.#diffPainter.paint(diff, diffTypeForMissing, id => review.levelOf(id));
         this.#diffPainter.markFlags(review.findingsOnSide(this.#shownSide()));
         this.#reviewNavigator.setFlagged(review.flagged());
+        this.#view.showReviewNotice(ReviewNotice.linesFor(review.summary(), review.statuses(), 'decision'));
     }
 
     // Compares both directions and reviews the changes; a failed review leaves every

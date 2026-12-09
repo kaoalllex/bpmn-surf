@@ -62,6 +62,7 @@ class BpmnDifferView {
     #editButton = null;
     #filePathElement = null;
     #emptyState = null;
+    #reviewNotice = null;
     #loadingOverlay = new DifferLoadingOverlay();
     #backNavigator = null;
     #reviewNavigator = null;
@@ -73,7 +74,7 @@ class BpmnDifferView {
     #editColoringPaused = false;
 
     // callbacks: { onDownload, onSwitchBranch, onToggleHighlight, onOpenEditor,
-    //   onFeedback, onUndo, onRedo, onToggleEditColoring, onToggleHideMinor }
+    //   onFeedback, onUndo, onRedo, onToggleEditColoring, onToggleHideMinor, onShowAll }
     constructor(params, branchIndicator, callbacks) {
         this.#params = params;
         this.#branchIndicator = branchIndicator;
@@ -225,6 +226,7 @@ class BpmnDifferView {
         this.#canvasCell = canvasCell;
         this.#viewport = new CanvasViewport(canvasCell);
         this.#emptyState = new DifferEmptyState(canvasCell);
+        this.#reviewNotice = new ReviewNotice(canvasCell, () => this.#callbacks.onShowAll());
 
         //--- splitter (drag to resize the properties panel)
         this.#splitterCell = document.createElement('td');
@@ -282,6 +284,15 @@ class BpmnDifferView {
 
     hideEmptyState() {
         this.#emptyState.hide();
+    }
+
+    // What the review says about the shown diff (FEAT-0040); [] hides it.
+    showReviewNotice(lines) {
+        this.#reviewNotice.show(lines);
+    }
+
+    hideReviewNotice() {
+        this.#reviewNotice.hide();
     }
 
     // Enables/disables the diff Highlight button — disabled on a side that has
