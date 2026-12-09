@@ -177,6 +177,37 @@ describe('BpmnXmlAnalyzer', () => {
     });
 });
 
+describe('BpmnXmlAnalyzer.baseWaitOf', () => {
+    const parse = xml => new window.DOMParser().parseFromString(xml, 'application/xml');
+    const process = (body, attrs = 'isExecutable="true"') => parse('<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" '
+        + 'xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0">'
+        + `<bpmn:process id="P" ${attrs}>${body}</bpmn:process></bpmn:definitions>`);
+    const waitOf = (body, id, dialect = 'c7', attrs) => BpmnXmlAnalyzer.baseWaitOf(process(body, attrs), id, dialect);
+
+    it('classifies where instances wait in the base version', () => {
+        assert.equal(waitOf('', 'Missing'), null);
+        for (const tag of ['userTask', 'receiveTask', 'intermediateCatchEvent', 'eventBasedGateway', 'callActivity']) {
+            assert.equal(waitOf(`<bpmn:${tag} id="N" />`, 'N'), 'state', tag);
+        }
+        assert.equal(waitOf('<bpmn:boundaryEvent id="N" attachedToRef="T" />', 'N'), 'subscription');
+        assert.equal(waitOf('<bpmn:subProcess id="S" triggeredByEvent="true"><bpmn:startEvent id="N" /></bpmn:subProcess>', 'N'), 'subscription');
+        assert.equal(waitOf('<bpmn:subProcess id="S"><bpmn:startEvent id="N" /></bpmn:subProcess>', 'N'), null);
+        assert.equal(waitOf('<bpmn:startEvent id="N" />', 'N'), null);
+        const flows = count => Array.from({ length: count }, (_, i) => `<bpmn:sequenceFlow id="F${i}" targetRef="N" />`).join('');
+        assert.equal(waitOf(`<bpmn:parallelGateway id="N" />${flows(2)}`, 'N'), 'state');
+        assert.equal(waitOf(`<bpmn:parallelGateway id="N" />${flows(1)}`, 'N'), null);
+        assert.equal(waitOf('<bpmn:serviceTask id="N" camunda:asyncAfter="true" />', 'N'), 'state');
+        assert.equal(waitOf('<bpmn:serviceTask id="N"><bpmn:multiInstanceLoopCharacteristics camunda:async="true" /></bpmn:serviceTask>', 'N'), 'state');
+        assert.equal(waitOf('<bpmn:intermediateThrowEvent id="N"><bpmn:messageEventDefinition camunda:type="external" /></bpmn:intermediateThrowEvent>', 'N'), 'state');
+        assert.equal(waitOf('<bpmn:serviceTask id="N" camunda:type="external" />', 'N'), 'state');
+        assert.equal(waitOf('<bpmn:serviceTask id="N"><bpmn:extensionElements><zeebe:taskDefinition type="t" /></bpmn:extensionElements></bpmn:serviceTask>', 'N', 'c8'), 'state');
+        assert.equal(waitOf('<bpmn:serviceTask id="N" camunda:asyncBefore="true" />', 'N', 'c8'), null);
+        assert.equal(waitOf('<bpmn:serviceTask id="N" />', 'N'), null);
+        assert.equal(waitOf('<bpmn:userTask id="N" />', 'N', 'c7', 'isExecutable="false"'), null);
+        assert.equal(waitOf('<bpmn:userTask id="N" />', 'N', 'c7', ''), null);
+    });
+});
+
 describe('BpmnXmlAnalyzer coverage over the fixture pairs', () => {
     const names = fs.readdirSync(E2E).filter(f => f.endsWith('.bpmn')).sort();
     const pairs = [];

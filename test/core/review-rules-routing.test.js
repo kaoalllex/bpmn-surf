@@ -12,6 +12,7 @@ const { replaceOnce, findingsOf, expectFinding } = require('../support/review-fi
 
 const camunda = fixture('camunda-base.bpmn');
 const plainBase = fixture('base.bpmn');
+const artifacts = fs.readFileSync(path.join(__dirname, '../e2e/fixtures/review-artifacts.bpmn'), 'utf8');
 const c8 = fs.readFileSync(path.join(__dirname, '../e2e/fixtures/c8-payment-base.bpmn'), 'utf8');
 
 const REASON = {
@@ -73,9 +74,9 @@ describe('routing.gateway-type', () => {
             critical('routing.gateway-type', REASON.gatewayType, ['bpmn:exclusiveGateway', 'bpmn:inclusiveGateway']));
     });
 
-    it('a user task becoming a service task is a normal change', () => {
-        expectFinding(plainBase, plainBase.replace(/bpmn:userTask/g, 'bpmn:serviceTask'), 'Task_1',
-            normal(['bpmn:userTask', 'bpmn:serviceTask']));
+    it('a non-gateway type change is not routing', () => {
+        expectFinding(artifacts, artifacts.replace(/<(\/?)bpmn:serviceTask/g, '<$1bpmn:scriptTask'), 'Task_Pay',
+            normal(['bpmn:serviceTask', 'bpmn:scriptTask']));
     });
 });
 

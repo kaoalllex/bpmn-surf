@@ -29,6 +29,7 @@ class BpmnXmlAnalyzer {
                 .map(change => ({ change, flipped: true, doc: baseDoc, displayed: displayable[0] }))
         ];
         const seen = new Set();
+        const baseWaits = new Map();
         const claims = [];
         for (const { change, flipped, doc, displayed } of records) {
             const elementId = BpmnXmlAnalyzer.displayedOwner(doc, displayed, change.elementId);
@@ -36,6 +37,13 @@ class BpmnXmlAnalyzer {
             const elementType = elementId === change.elementId ? change.elementType
                 : doc.getElementById(elementId)?.tagName ?? change.elementType;
             const reviewChange = BpmnXmlAnalyzer.toReviewChange({ ...change, elementId, elementType }, flipped, side, dialects);
+            if (!baseWaits.has(elementId)) {
+                baseWaits.set(elementId, BpmnXmlAnalyzer.baseWaitOf(baseDoc, elementId, dialects.base));
+            }
+            const baseWait = baseWaits.get(elementId);
+            if (baseWait) {
+                reviewChange.context = { ...reviewChange.context, baseWait };
+            }
             const key = JSON.stringify([elementId, reviewChange.ownerType, reviewChange.field, reviewChange.op,
                 reviewChange.before, reviewChange.after, reviewChange.ref?.id]);
             if (seen.has(key)) {
@@ -57,6 +65,42 @@ class BpmnXmlAnalyzer {
         const sides = carrying.length > 0 ? carrying : side === 'both' ? ['base', 'head'] : [side];
         return { ...rest, op, before, after, side,
             dialects: [...new Set(sides.map(each => dialects[each]))].sort() };
+    }
+
+    // Where instances wait on this element of the base document: 'state' (they sit on it),
+    // 'subscription' (an event subscription they hold) or null.
+    static baseWaitOf(doc, id, dialect) {
+        const node = doc.getElementById(id);
+        let process = node;
+        while (process && process.tagName !== 'bpmn:process') {
+            process = process.parentNode;
+        }
+        if (!node || process?.getAttribute('isExecutable') !== 'true') {
+            return null;
+        }
+        const tag = node.tagName;
+        const child = name => Array.from(node.children).find(each => each.tagName === name);
+        if (tag === 'bpmn:boundaryEvent'
+            || (tag === 'bpmn:startEvent' && node.parentNode.tagName === 'bpmn:subProcess'
+                && node.parentNode.getAttribute('triggeredByEvent') === 'true')) {
+            return 'subscription';
+        }
+        if (['bpmn:userTask', 'bpmn:receiveTask', 'bpmn:intermediateCatchEvent', 'bpmn:eventBasedGateway',
+            'bpmn:callActivity'].includes(tag)) {
+            return 'state';
+        }
+        if (tag === 'bpmn:parallelGateway') {
+            const incoming = Array.from(doc.getElementsByTagName('bpmn:sequenceFlow'))
+                .filter(flow => flow.getAttribute('targetRef') === id).length;
+            return incoming >= 2 ? 'state' : null;
+        }
+        if (dialect === 'c7') {
+            const isAsync = each => ['asyncBefore', 'asyncAfter', 'async'].some(name => each?.getAttribute(`camunda:${name}`) === 'true');
+            const external = [node, child('bpmn:messageEventDefinition')].some(each => each?.getAttribute('camunda:type') === 'external');
+            return isAsync(node) || isAsync(child('bpmn:multiInstanceLoopCharacteristics')) || external ? 'state' : null;
+        }
+        return dialect === 'c8' && Array.from(child('bpmn:extensionElements')?.children ?? [])
+            .some(each => each.tagName === 'zeebe:taskDefinition') ? 'state' : null;
     }
 
     // One merged document order of every id: the head ids in head order; an id only the base has

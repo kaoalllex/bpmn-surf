@@ -156,7 +156,7 @@ describe('REVIEW_RULES catalogue', () => {
 
     it('lists the handler rule under Handler code', () => {
         assert.deepEqual(plain(REVIEW_RULE_GROUPS.map(g => g.id)),
-            ['labels', 'routing', 'integrations', 'events', 'execution', 'dmn', 'handlers', 'other']);
+            ['labels', 'routing', 'integrations', 'events', 'execution', 'migration', 'dmn', 'handlers', 'other']);
         assert.equal(REVIEW_RULE_GROUPS.find(g => g.id === 'handlers').title, 'Handler code');
         const rule = REVIEW_RULES.find(r => r.id === 'handlers.changed');
         assert.deepEqual({ group: rule.group, defaultLevel: rule.defaultLevel, analyzer: rule.analyzer, reason: rule.reason },

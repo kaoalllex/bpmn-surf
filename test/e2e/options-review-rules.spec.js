@@ -20,7 +20,7 @@ async function openPage(page, seed) {
 test('lists the groups and rules of the catalogue', async ({ page }) => {
     await openPage(page);
     await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-        'Labels & documentation', 'Routing', 'Integrations', 'Events', 'Execution', 'DMN', 'Handler code', 'Other'
+        'Labels & documentation', 'Routing', 'Integrations', 'Events', 'Execution', 'Migration of running instances', 'DMN', 'Handler code', 'Other'
     ]);
     await expect(page.locator('.op-rule', { hasText: 'Names' }).first()).toBeVisible();
     await expect(control(page, 'Names level').locator('option'))
