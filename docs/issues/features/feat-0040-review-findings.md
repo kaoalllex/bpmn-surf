@@ -366,8 +366,15 @@ Known limits:
 - A DMN Minor or Normal finding has no reason display, so it has no Wrong flag? either.
 - Clicking Wrong flag? inside a table row also selects the row (the click bubbles up); harmless.
 - Flags inside the editor (badges, counter, notices, panel reasons, Wrong flag?) are [FEAT-0046].
+- A type change of an event-based or joining parallel gateway is claimed by `routing.gateway-type`
+  (Critical), so the migration reason is not shown for it (one winner per claim; the change is still shown).
+- A removed sequence flow without its own shape inside a collapsed subprocess is moved to the subprocess
+  and falls to Other change, not `routing.flow-added`.
 
 Fixed along the way (separate `fix:` commits):
+- The analyzer's duplicate filter keyed a claim without its rule ids, so two removed shapeless children of
+  one collapsed subprocess with the same tag collapsed into one claim, and the first in document order
+  decided the wait-state context; the key now includes the claiming rules.
 - `17ca8a9`: a value nested in an input/output parameter or a listener's script carries its entry's key,
   so the panel paints Inputs / Outputs or the listener group.
 - `1ec9148`: an explicit `isSequential="false"` is no change.
@@ -382,7 +389,8 @@ Older specs pinned with `reviewProfile: { <rule or group id>: { enabled: false }
   reveals flagged column headers" (`dmn.column-definition`).
 - Rewritten v1 unit tests: a user task becoming a service task (now the migration positive, with a fresh
   near miss), a changed C8 retries, `propagateAllChildVariables` and `resultVariable` (now the new
-  positives, with fresh near misses). Also adjusted: `options-review-rules` (the new group headings and
+  positives, with fresh near misses), and `review-rules-labels.test.js` "an output name is a normal change"
+  (now "an output name is not a label", asserting `dmn.column-definition` Critical). Also adjusted: `options-review-rules` (the new group headings and
   the "condition" search), `differ-review-panel` (the link text), `differ-review-privacy` (a wider head).
 
 Controller rulings recorded in the task reports: the root-reasons panel test uses a process-level
