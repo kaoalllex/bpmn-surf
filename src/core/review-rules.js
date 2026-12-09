@@ -7,6 +7,7 @@
 // matcher object or an array of them (any). Matcher keys, all optional, all must hold:
 //   elementType[]  (for op 'typeChanged' also tested against `before`)
 //   ownerType[], field[] (may contain null), op[]
+//   group[]        the change's panel group (a nested value that has no owner of its own)
 //   dialect        'c7' | 'c8', must be in change.dialects
 //   literal        true: neither value is an expression
 //   context        { key: allowed[] } (the change's fact may be a scalar or an array)
@@ -109,6 +110,21 @@ const REVIEW_RULES = freezeDeep([
         match: [{ ownerType: ['bpmn:businessRuleTask'], field: ['camunda:decisionRef', 'camunda:decisionRefBinding',
             'camunda:decisionRefVersion', 'camunda:decisionRefVersionTag', 'camunda:decisionRefTenantId'] },
         { ownerType: ['zeebe:calledDecision'], field: ['decisionId', 'bindingType', 'versionTag'] }] },
+    { id: 'integrations.mappings', group: 'integrations', analyzer: 'xml', title: 'Variable mappings and result variables',
+        defaultLevel: 'warning',
+        reason: 'May pass different data in or out: a variable mapping, the business key or a result variable changed',
+        match: [{ group: ['Inputs', 'Outputs', 'In mappings', 'Out mappings', 'In mapping propagation', 'Out mapping propagation',
+            'Input mapping', 'Output mapping', 'Input propagation', 'Output propagation'] },
+        { ownerType: ['camunda:in'], field: ['businessKey'] },
+        { ownerType: ['bpmn:serviceTask', 'bpmn:sendTask', 'bpmn:scriptTask', 'bpmn:businessRuleTask'],
+            field: ['camunda:resultVariable', 'camunda:mapDecisionResult'] },
+        { ownerType: ['zeebe:calledDecision'], field: ['resultVariable'] }] },
+    { id: 'integrations.listeners', group: 'integrations', analyzer: 'xml', title: 'Listeners', defaultLevel: 'warning',
+        reason: 'May run different code, or run it at another point: a listener changed',
+        match: { group: ['Execution listeners', 'Task listeners'] } },
+    { id: 'integrations.job-headers', group: 'integrations', analyzer: 'xml', title: 'Job headers', defaultLevel: 'warning',
+        reason: 'May change what the job worker reads: a task header changed',
+        match: { ownerType: ['zeebe:header'] } },
     { id: 'events.message', group: 'events', analyzer: 'xml', title: 'Message correlation', defaultLevel: 'critical',
         reason: 'Message correlation: may stop matching the messages it used to, because the message name or correlation key changed',
         match: [{ ownerType: ['bpmn:message'], field: ['name'] }, { ownerType: ['zeebe:subscription'], field: ['correlationKey'] },
@@ -204,6 +220,7 @@ function matchesReviewRule(match, change) {
         && allows(match.ownerType, change.ownerType)
         && allows(match.field, change.field)
         && allows(match.op, change.op)
+        && allows(match.group, change.group)
         && (!match.dialect || change.dialects.includes(match.dialect))
         && (!match.literal || ![change.before, change.after].some(isReviewExpression))
         && contextMatches(match.context, change)

@@ -86,6 +86,13 @@ describe('matchesReviewRule', () => {
         assert.equal(matchesReviewRule({ dialect: 'c7' }, change({ dialects: ['c8'] })), false);
     });
 
+    it('group', () => {
+        assert.equal(matchesReviewRule({ group: ['Inputs', 'Outputs'] }, change({ group: 'Inputs' })), true);
+        assert.equal(matchesReviewRule({ group: ['Inputs'] }, change({ group: 'Outputs' })), false);
+        assert.equal(matchesReviewRule({ group: ['Inputs'] }, change({ group: null })), false);
+        assert.equal(matchesReviewRule({ group: ['Inputs'] }, change()), false);
+    });
+
     it('literal rejects expressions on either side', () => {
         assert.equal(matchesReviewRule({ literal: true }, change()), true);
         for (const value of ['${a}', '#{a}', '=a']) {
