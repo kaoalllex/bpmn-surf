@@ -43,6 +43,7 @@ class BpmnXmlComparator {
         ['isInterrupting', 'true'],
         ['cancelActivity', 'true'],
         ['camunda:isStartableInTasklist', 'true'],
+        ['isSequential', 'false'],
         // camunda-bpmn-moddle AsyncCapable
         ['camunda:asyncBefore', 'false'],
         ['camunda:asyncAfter', 'false'],

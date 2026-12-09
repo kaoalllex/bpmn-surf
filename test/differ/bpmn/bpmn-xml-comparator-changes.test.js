@@ -293,3 +293,13 @@ describe('BpmnXmlComparator typed changes', () => {
             { ownerType: 'camunda:inputParameter', key: 'camunda:inputParameter', group: 'Inputs' });
     });
 });
+
+describe('BpmnXmlComparator multi-instance defaults', () => {
+    it('an explicit isSequential="false" is no change', () => {
+        const explicit = replaceOnce(zeebe, '<bpmn:multiInstanceLoopCharacteristics>',
+            '<bpmn:multiInstanceLoopCharacteristics isSequential="false">');
+        for (const [mine, other] of [[explicit, zeebe], [zeebe, explicit]]) {
+            assert.deepEqual(JSON.parse(JSON.stringify(compare(mine, other).changes)), []);
+        }
+    });
+});
