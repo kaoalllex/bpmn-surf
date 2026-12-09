@@ -19,6 +19,7 @@ const artifacts = e2e('review-artifacts.bpmn');
 const dmnBase = fixture('base.dmn');
 
 const REASON = {
+    dmnColumn: 'May evaluate differently, or break callers that read the result by name: an input expression or type, or an output name or type changed',
     name: 'Label text: shown to people, not evaluated by the engine',
     documentation: 'Documentation: shown to people, not evaluated by the engine',
     artifact: 'Text annotation or group: drawn for people, not executed',
@@ -195,7 +196,8 @@ describe('labels.dmn-text', () => {
         expectFinding(withNote('old note'), withNote('new note'), 'Rule_1', text(null, ['old note', 'new note']));
     });
 
-    it('an output name is a normal change', () => {
-        expectFinding(...dmn('name="discount" typeRef', 'name="rebate" typeRef'), 'Output_1', normal(['discount', 'rebate']));
+    it('an output name is not a label', () => {
+        expectFinding(...dmn('name="discount" typeRef', 'name="rebate" typeRef'), 'Output_1',
+            { ruleId: 'dmn.column-definition', level: 'critical', reason: REASON.dmnColumn, values: ['discount', 'rebate'] });
     });
 });

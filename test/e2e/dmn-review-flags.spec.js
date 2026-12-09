@@ -2,7 +2,7 @@
 
 const { test, expect } = require('@playwright/test');
 const {
-    bootDmnDiffer, wireDiagnostics, defaultDmnParams, BASE_DMN, ADDED_RULE_DMN, CHANGED_INPUT_DMN, CHANGED_OUTPUT_LABEL_DMN,
+    bootDmnDiffer, wireDiagnostics, defaultDmnParams, BASE_DMN, ADDED_RULE_DMN, ADDED_INPUT_COLUMN_DMN, CHANGED_INPUT_DMN, CHANGED_OUTPUT_LABEL_DMN,
     TWO_DECISIONS_DMN, TWO_DECISIONS_CHANGED_DMN
 } = require('./support/boot-differ');
 
@@ -29,7 +29,7 @@ test('reveals the hit-policy cell for a table-wide finding', async ({ page }) =>
 });
 
 test('switches to the side that has a flagged rule and reveals its row', async ({ page }) => {
-    await boot(page, ADDED_RULE_DMN, BASE_DMN, { 'other.change': { level: 'critical' } });
+    await boot(page, ADDED_RULE_DMN, BASE_DMN, { 'other.change': { level: 'critical' }, 'dmn.rule-added': { enabled: false } });
     await expect(page.locator('span', { hasText: 'Changed · feature' })).toBeVisible();
     await expect(counter(page)).toHaveText('⚠ 1');
 
@@ -58,7 +58,7 @@ test('paints a decision name change in the minor fill and shows no counter', asy
 });
 
 test('marks and reveals flagged column headers', async ({ page }) => {
-    const flagged = { 'other.change': { level: 'warning' }, 'labels.dmn-text': { level: 'warning' } };
+    const flagged = { 'other.change': { level: 'warning' }, 'labels.dmn-text': { level: 'warning' }, 'dmn.column-definition': { enabled: false } };
     await boot(page, BASE_DMN, CHANGED_INPUT_DMN, flagged);
     await expect(counter(page)).toHaveText('⚠ 1');
     await expect(page.locator('.input-cell[data-col-id="Input_1"] .finding-badge-warning').first()).toBeVisible();
@@ -77,4 +77,13 @@ test('flags nothing for a change in a decision that is not shown', async ({ page
     await expect(page.locator('div.decision-table-name')).toContainText('Decision A');
     await expect(page.locator('.review-navigator')).toBeHidden();
     await expect(page.locator('.finding-badge')).toHaveCount(0);
+});
+
+test('flags an added rule and an added column with the default profile', async ({ page }) => {
+    await boot(page, BASE_DMN, ADDED_RULE_DMN);
+    await expect(counter(page)).toHaveText('⚠ 1');
+    await expect(rowOf(page, 'Rule_3').locator('.finding-badge-warning')).toHaveCount(1);
+
+    await boot(page, BASE_DMN, ADDED_INPUT_COLUMN_DMN);
+    await expect(page.locator('.input-cell[data-col-id="Input_2"] .finding-badge-critical').first()).toBeVisible();
 });
