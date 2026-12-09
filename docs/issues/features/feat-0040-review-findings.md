@@ -310,3 +310,82 @@ No timeouts or scheduling beyond that: the network calls keep their existing err
 
 <!-- Each AI session on the task — a separate entry by the template below.
      Add new entries on top (freshest first). -->
+
+### 2026-12-09 · claude-opus-5-5 · branch `feature/feat-0040-review-findings`
+
+Delivery steps 1–2 shipped; steps 3–5 remain, so the task stays open. GitHub #52 stays open.
+
+Step 1, typed changes: both comparators return `changes`, one record per difference (owner element,
+owner type, field or operation, values, group, context, `ref` for a change inside a referenced
+definition, `evidence` for the unclassified), plus `layoutChanged` and `subProcessChangedIds` for BPMN.
+The fields the differ already used are pinned by comparator baselines (`test/fixtures/comparator-baseline/`),
+generated from the comparator before this task; no fix below changed an existing entry.
+
+Step 2, core, v1 rules and display:
+- `src/core/review-rules.js`: the levels, the rule groups, the v1 rows (labels and documentation at Minor;
+  routing, integrations, events and DMN at Critical; `other.change` at Normal), the profile normaliser and
+  the matcher. `BpmnXmlAnalyzer` / `DmnXmlAnalyzer` turn the typed changes into base → head claims;
+  `ReviewFindings` resolves them against the profile.
+- BPMN: canvas fill by level (a Minor fill for a changed element; added/removed keep their direction
+  colour), properties-panel groups by level, the changes table's Level column with reasons and before →
+  after, per-level counters, "Hide minor changes (N)" (remembered per viewer in `localStorage`) and
+  "Flagged first"; ⚠ badges with a hover and focus tooltip; the toolbar ⚠ counter that steps through the
+  flagged findings, switching side and opening the collapsed subprocess. Edit mode paints the opened
+  side's review by level (Minor marker; the coloured download writes it, a hidden change is not coloured,
+  the clean download carries no colour).
+- DMN: cells by level, ⚠ markers on the flagged rule, column, hit-policy cell or decision name (from
+  step 5, shipped early), the ⚠ counter with reveal.
+- Notices in both differs: "No changes detected in the compared process|decision", "Only the drawing
+  differs", "Only minor changes (N)", "N changes hidden by your settings · Show all", and "Change review
+  unavailable" when the analyzer throws (the diff then renders at Normal, as before).
+- Every scheme got a Minor category and Warning / Critical flag colours, under the contrast and
+  colour-blindness tests.
+
+Decisions:
+- The open questions: Hidden applies only to surviving elements — an added/removed element always shows
+  in its direction colour and Hide minor never hides it; the notice counts distinct changed elements,
+  the table counters count the visible rows of the plane on screen, and an element with minor and normal
+  changes counts once, as normal; a panel group with mixed levels paints at its highest level; the level
+  names and default levels stay as listed; differing profiles are mitigated by the hidden notice only.
+  The profile UI will be an extension options page (step 4).
+- The profile reaches the differ only as `DifferParams.reviewProfile` (overrides only, copied into nested
+  and edit tabs); nothing produces it yet, so every diff uses the defaults until step 4.
+- The ⚠ counter counts findings, not elements: an element with two flagged findings is visited twice,
+  in the table's flagged order.
+- Hide minor and Show all re-import the side on screen (the import is what clears the colouring);
+  re-shows are queued, the zoom, the drill-down and a single selection survive, a multi-selection does not.
+- The changes of the DMN file's other decisions get no finding, ⚠ or count; they are only logged
+  ([FEAT-0045]).
+- Comments and processing instructions are insignificant to the comparator (a comment-only difference is
+  no change); CDATA counts as text.
+- Colours: Minor fill / stroke — Default `#b4b4d1` / `#666688`, Blue / Orange `#acac9e` / `#8c6874`,
+  High contrast `#acacbc` / `#585880`; flags in every scheme — warning `#ffcc00` / `#8a6d00`, critical
+  `#ff7070` / `#a01010`. Accepted: Blue / Orange's minor stroke stays at 45 (not 50) from the added and
+  removed strokes under colour-blindness simulation (47.1 / 47.2; no stroke that also holds the other
+  checks reaches 50), and the amber search outline on Blue / Orange "removed" stays as it is.
+- Older specs that assert the Changed colour of a rename pass a `labels → normal` profile; the
+  colour-scheme specs keep a default-profile Minor test in every scheme.
+
+Fixed along the way (separate `fix:` commits): a changed group label, a changed delegate class painting
+Implementation, a changed signal on the events that use it, an omitted DMN hit policy read as UNIQUE,
+a renamed input/output parameter painting Inputs/Outputs.
+
+Known limits:
+- Edit mode shows no notices, ⚠ counter or ⚠ badges — a departure from requirement 10's exclusion list,
+  deferred together with "flags inside the editor".
+- A pool-less process's own finding counts and navigates but has no badge (no shape to carry it).
+- A DMN ⚠ marker sits inside a dmn-js cell, so its glyph is part of the cell's text, and its tooltip may
+  be clipped by the table.
+- `ReviewFindings#onChange` is not wired to the display: there is no background analyzer yet.
+
+Remaining: step 3 (the handler badge as a background analyzer, its "unavailable" status); step 4 (profile
+storage, the options page, export/import, every entry point sending the profile); step 5 (the remaining
+rules, the reasons line in the properties panel — requirement 7, **Wrong flag?** — requirement 17).
+Carried into step 5: a send task is not treated as a message site, an omitted COLLECT aggregation is not
+defaulted, and the symmetric near-miss tests (an `escalationRef` removed, an `errorRef` added, UNIQUE →
+FIRST with a reorder).
+
+Not checked: the live check on the demo projects (planned at the end of all steps); a Camunda 7 → 8
+migration has no level or flag spec of its own (only the existing migration spec stays green); the DMN
+tooltip inside a cell. `npm test` 2245 passed; the full `npm run test:e2e` 407 passed, none flaky or
+skipped.
