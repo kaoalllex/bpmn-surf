@@ -754,7 +754,7 @@ class BpmnDiffer {
         // console.debug('diff result', diff);
 
         // A failed review has no levels: every group paints as Changed, as before.
-        const groupLevels = this.#review.statuses().get('xml') === 'done' ? this.#review.groupLevels() : null;
+        const groupLevels = this.#review.statuses().get(BpmnXmlAnalyzer.ID) === 'done' ? this.#review.groupLevels() : null;
         this.#propertiesPanelHighlighter.setDiffData(
             diff.nodeIdToDiffsMap, diff.nodeIdToConditions, diff.nodeIdToMappingChanges,
             diff.typeChangedIds, groupLevels);

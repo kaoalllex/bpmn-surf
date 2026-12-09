@@ -42,17 +42,22 @@ class PropertiesPanelHighlighter {
         this.#groupLevels = groupLevels;
     }
 
-    // The fill of a group at a level; null = not painted (every change in it is hidden).
+    // The fill of a group at a level; null = not painted (every change in it is hidden). An
+    // element with no findings paints Changed, as levelOf reads it as Normal.
     #fillFor(elementId, group) {
         if (!this.#groupLevels) {
             return this.#colors.categories.changed.fill;
         }
         const levels = this.#groupLevels.get(elementId);
         if (!levels) {
+            return this.#colors.categories.changed.fill;
+        }
+        const shown = [...levels.values()].filter(each => each !== 'hidden');
+        const level = levels.get(group)
+            ?? shown.reduce((top, each) => (reviewLevelRank(each) > reviewLevelRank(top) ? each : top), 'hidden');
+        if (level === 'hidden') {
             return null;
         }
-        const level = levels.get(group)
-            ?? [...levels.values()].reduce((top, each) => (reviewLevelRank(each) > reviewLevelRank(top) ? each : top));
         return (level === 'minor' ? this.#colors.categories.minor : this.#colors.categories.changed).fill;
     }
 

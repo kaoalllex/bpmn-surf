@@ -469,8 +469,20 @@ describe('PropertiesPanelHighlighter.highlightDiffPropGroups by level (FEAT-0040
     });
 
     it('does not paint a group whose changes are all hidden', async () => {
-        const scope = await paint(new Map());
+        const levels = new Map([['Task_1', new Map([['General', 'minor'], ['Asynchronous continuations', 'hidden']])]]);
+        const scope = await paint(levels, ['General', 'Asynchronous continuations']);
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, colorOf(scope.document, MINOR_COLOR));
+        assert.equal(groupHeader(scope.document, 'Asynchronous continuations').style.backgroundColor, '');
+    });
+
+    it('does not paint an unmapped group of an element whose findings are all hidden', async () => {
+        const scope = await paint(new Map([['Task_1', new Map([['Other', 'hidden']])]]));
         assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, '');
+    });
+
+    it('paints Changed for an element without findings', async () => {
+        const scope = await paint(new Map());
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, colorOf(scope.document, HIGHLIGHT_COLOR));
     });
 
     it('falls back to the element level for an unmapped group', async () => {

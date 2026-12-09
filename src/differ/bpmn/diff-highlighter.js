@@ -78,13 +78,14 @@ class DiffHighlighter {
         const shapes = review.partitionChanged(diff.changedShapeIds, hideMinor);
         const rows = review.partitionChanged(diff.changedRowIds, hideMinor);
         const painted = new Set([...shapes.changed, ...shapes.minor, ...rows.changed, ...rows.minor]);
-        const containers = review.shownSubProcessIds(diff.subProcessChangedIds, hideMinor).filter(id => !painted.has(id));
+        const shownSubProcesses = review.shownSubProcessIds(diff.subProcessChangedIds, hideMinor);
+        const containers = shownSubProcesses.filter(id => !painted.has(id));
         this.setDiffElementIds([...diff.missingShapeIds, ...diff.missingRowIds, ...painted, ...containers]);
         this.paint(diffTypeForMissing, diff.missingShapeIds, diff.missingRowIds);
         this.paint(DiffType.CHANGE, shapes.changed, rows.changed);
         this.paint(DiffType.MINOR, shapes.minor, rows.minor);
         // Stroke only: containing a change is not a change of the subprocess itself.
-        this.paint(DiffType.CHANGE, [], review.shownSubProcessIds(diff.subProcessChangedIds, hideMinor));
+        this.paint(DiffType.CHANGE, [], shownSubProcesses);
     }
 
     setEnabled(enabled) {

@@ -52,6 +52,24 @@ test('keeps the direction colour of an added element whatever its level', async 
     await expect(visual(page, 'Task_2')).toHaveCSS('fill', ADDED);
 });
 
+test('does not paint a panel group whose changes are all hidden', async ({ page }) => {
+    wireDiagnostics(page);
+    // Task_1 is renamed (minor) and made asynchronous (other change, hidden here).
+    const asyncTask = CHANGED_TASK_NAME_BPMN.replace('<bpmn:userTask id="Task_1"', '<bpmn:userTask id="Task_1" camunda:asyncBefore="true"');
+    expect(asyncTask).not.toBe(CHANGED_TASK_NAME_BPMN);
+    await bootBpmnDiffer(page, {
+        params: withProfile({ 'other.change': { level: 'hidden' } }),
+        fixtures: { xmlByRef: { 'base-sha': BASE_BPMN, 'mr-sha': asyncTask } }
+    });
+    await element(page, 'Task_1').click();
+    const header = (name) => page.locator('.bio-properties-panel-group-header').filter({
+        has: page.locator('.bio-properties-panel-group-header-title', { hasText: new RegExp(`^${name}$`) })
+    });
+    await expect(header('General')).toHaveCSS('background-color', MINOR);
+    await expect(header('Asynchronous continuations')).not.toHaveCSS('background-color', MINOR);
+    await expect(header('Asynchronous continuations')).not.toHaveCSS('background-color', CHANGED);
+});
+
 test('paints the panel groups by level', async ({ page }) => {
     wireDiagnostics(page);
     // ChargeCustomer is renamed (minor) and gets other retries (normal).
@@ -92,6 +110,11 @@ test('renders the diff at normal when the review fails', async ({ page }) => {
         }
     });
     await expect(visual(page, 'Task_1')).toHaveCSS('fill', CHANGED);
+    // The panel takes the failed-review path too: every group paints as Changed.
+    await element(page, 'Task_1').click();
+    await expect(page.locator('.bio-properties-panel-group-header').filter({
+        has: page.locator('.bio-properties-panel-group-header-title', { hasText: /^General$/ })
+    })).toHaveCSS('background-color', CHANGED);
     expect(warnings.some((text) => text.includes('cannot review the changes'))).toBe(true);
     expect(pageErrors).toEqual([]);
 });

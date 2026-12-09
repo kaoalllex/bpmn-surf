@@ -105,7 +105,7 @@ describe('ReviewFindings element questions', () => {
         const groups = f.groupLevels().get('A');
         assert.equal(groups.get('General'), 'normal');
         assert.equal(groups.get('Doc'), 'minor');
-        assert.equal(groups.has('Hidden group'), false);
+        assert.equal(groups.get('Hidden group'), 'hidden');
     });
 
     it('keys a change without a panel group by null', () => {

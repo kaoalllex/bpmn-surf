@@ -210,11 +210,11 @@ class ReviewFindings {
             .map(([id]) => id);
     }
 
-    // Per element, the highest level among the findings that touch each panel group (key null: no group).
+    // Per element, the highest level among the findings that touch each panel group (key null: no group); a group whose findings are all hidden is 'hidden'.
     groupLevels() {
         const result = new Map();
-        for (const [id] of this.#byElement) {
-            for (const finding of this.findingsFor(id)) {
+        for (const [id, all] of this.#byElement) {
+            for (const finding of all) {
                 for (const { group = null } of finding.changes) {
                     const groups = result.get(id) ?? new Map();
                     result.set(id, groups);
