@@ -46,7 +46,8 @@ describe('BpmnXmlComparator typed changes', () => {
         assert.deepEqual(JSON.parse(JSON.stringify(result.changes)), [{
             elementId: 'ServiceTask_1', elementType: 'bpmn:serviceTask', ownerType: 'bpmn:serviceTask',
             field: 'camunda:delegateExpression', key: 'bpmn:serviceTask/camunda:delegateExpression',
-            group: 'Implementation', op: 'changed', mine: '${otherDelegate}', other: '${serviceOneDelegate}'
+            group: 'Implementation', op: 'changed', mine: '${otherDelegate}', other: '${serviceOneDelegate}',
+            context: { asynchronous: true }
         }]);
     });
 
@@ -220,6 +221,35 @@ describe('BpmnXmlComparator typed changes', () => {
         assert.equal(interruptible('ErrorBoundaryEvent_1', replaceOnce(camunda, 'attachedToRef="ExternalTask_1"', 'attachedToRef="SendTask_1"')).join(), 'false');
         assert.equal(interruptible('EscalationStartEvent_1', replaceOnce(camunda, ' isInterrupting="false">\n        <bpmn:outgoing>Flow_event_sub', '>\n        <bpmn:outgoing>Flow_event_sub')).join(), 'true');
         assert.equal(interruptible('StartEvent_1', replaceOnce(camunda, '<bpmn:startEvent id="StartEvent_1"', '<bpmn:startEvent id="StartEvent_1" name="X"')).join(), 'false');
+    });
+
+    it('marks the loop and asynchronous facts', () => {
+        const noLoop = replaceOnce(zeebe, /<bpmn:multiInstanceLoopCharacteristics>[\s\S]*?<\/bpmn:multiInstanceLoopCharacteristics>/.exec(zeebe)[0], '');
+        const loopOn = records => records.map(c => c.context?.loopOnBothSides);
+        const removed = changesOf(compare(noLoop, zeebe), 'MultiTask_1');
+        assert.ok(removed.length > 0);
+        assert.deepEqual([...new Set(loopOn(removed))], [false]);
+        const collection = changesOf(compare(replaceOnce(zeebe, 'inputCollection="=items"', 'inputCollection="=other"'), zeebe), 'MultiTask_1');
+        assert.ok(collection.length > 0);
+        assert.deepEqual([...new Set(loopOn(collection))], [true]);
+        const service = changesOf(compare(replaceOnce(camunda, '${serviceOneDelegate}', '${otherDelegate}'), camunda), 'ServiceTask_1');
+        assert.ok(service.every(c => c.context?.loopOnBothSides === undefined));
+        assert.ok(service.every(c => c.context?.asynchronous === true));
+        const pay = changesOf(compare(replaceOnce(artifacts, 'com.acme.Pay', 'com.acme.Pay2'), artifacts), 'Task_Pay');
+        assert.ok(pay.length > 0);
+        assert.ok(pay.every(c => c.context?.asynchronous === undefined));
+    });
+
+    it('keeps both facts on an async gateway\'s reorder', () => {
+        const asyncGateway = replaceOnce(camunda, '<bpmn:exclusiveGateway id="Gateway_1"', '<bpmn:exclusiveGateway id="Gateway_1" camunda:asyncBefore="true"');
+        const no = asyncGateway.match(/ *<bpmn:sequenceFlow id="Flow_no".*\n/)[0];
+        const maybe = '    <bpmn:sequenceFlow id="Flow_maybe" sourceRef="Gateway_1" targetRef="SendTask_1"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${maybe}</bpmn:conditionExpression></bpmn:sequenceFlow>\n';
+        const withMaybe = replaceOnce(asyncGateway, no, no + maybe);
+        const yes = withMaybe.match(/ *<bpmn:sequenceFlow id="Flow_yes"[\s\S]*?<\/bpmn:sequenceFlow>\n/)[0];
+        const swapped = replaceOnce(replaceOnce(withMaybe, yes, '<!--yes-->'), maybe, yes).replace('<!--yes-->', maybe);
+        const record = only(compare(swapped, withMaybe), 'Gateway_1', c => c.field === 'outgoingOrder');
+        assert.equal(record.context.evaluationOrderChanged, true);
+        assert.equal(record.context.asynchronous, true);
     });
 
     it('lists the differing ids under each subprocess', () => {

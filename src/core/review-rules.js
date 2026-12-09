@@ -28,6 +28,7 @@ const BPMN_EVENT_TYPES = Object.freeze(['bpmn:startEvent', 'bpmn:endEvent', 'bpm
 const BPMN_GATEWAY_TYPES = Object.freeze(['bpmn:exclusiveGateway', 'bpmn:inclusiveGateway',
     'bpmn:parallelGateway', 'bpmn:eventBasedGateway', 'bpmn:complexGateway']);
 const BPMN_FLOW_NODE_TYPES = Object.freeze([...BPMN_ACTIVITY_TYPES, ...BPMN_EVENT_TYPES, ...BPMN_GATEWAY_TYPES]);
+const BPMN_MULTI_INSTANCE = 'bpmn:multiInstanceLoopCharacteristics';
 const BPMN_DEFAULT_FLOW_OWNERS = Object.freeze(['bpmn:exclusiveGateway', 'bpmn:inclusiveGateway',
     'bpmn:complexGateway', ...BPMN_ACTIVITY_TYPES]);
 const BPMN_MESSAGE_SITE_TYPES = Object.freeze([...BPMN_EVENT_TYPES, 'bpmn:receiveTask', 'bpmn:sendTask']);
@@ -46,6 +47,7 @@ const REVIEW_RULE_GROUPS = freezeDeep([
     { id: 'routing', title: 'Routing' },
     { id: 'integrations', title: 'Integrations' },
     { id: 'events', title: 'Events' },
+    { id: 'execution', title: 'Execution' },
     { id: 'dmn', title: 'DMN' },
     { id: 'handlers', title: 'Handler code' },
     { id: 'other', title: 'Other' }
@@ -162,6 +164,28 @@ const REVIEW_RULES = freezeDeep([
         defaultLevel: 'critical',
         reason: 'May catch events of another activity instead of this one: the boundary event is attached elsewhere',
         match: { ownerType: ['bpmn:boundaryEvent'], field: ['attachedToRef'] } },
+    { id: 'execution.multi-instance', group: 'execution', analyzer: 'xml', title: 'Multi-instance loop',
+        defaultLevel: 'critical',
+        reason: 'May change how many times this activity runs, in which order or when it stops: the multi-instance loop, its mode or its completion condition changed',
+        match: [{ group: ['Multi-instance'], context: { loopOnBothSides: [false] } },
+            { ownerType: [BPMN_MULTI_INSTANCE], field: ['isSequential'] }, { ownerType: ['bpmn:completionCondition'] }] },
+    { id: 'execution.multi-instance-data', group: 'execution', analyzer: 'xml', title: 'Multi-instance data',
+        defaultLevel: 'warning',
+        reason: 'May iterate over other items or collect other results: the multi-instance collection, cardinality or element variables changed',
+        match: [{ ownerType: [BPMN_MULTI_INSTANCE], field: ['camunda:collection', 'camunda:elementVariable'] },
+            { ownerType: ['bpmn:loopCardinality'] }, { ownerType: ['zeebe:loopCharacteristics'] }] },
+    { id: 'execution.script', group: 'execution', analyzer: 'xml', title: 'Scripts', defaultLevel: 'warning',
+        reason: 'May compute something else: the script, its language or its result variable changed',
+        match: [{ ownerType: ['bpmn:scriptTask'], field: ['scriptFormat', 'camunda:resource'] }, { ownerType: ['bpmn:script'] },
+            { ownerType: ['zeebe:script'], field: ['expression', 'resultVariable'] }] },
+    { id: 'execution.async', group: 'execution', analyzer: 'xml', title: 'Asynchronous continuations and retries',
+        defaultLevel: 'warning',
+        reason: 'May change where instances wait, how they retry or whether their jobs run in parallel: an asynchronous continuation, job exclusivity or retry setting changed',
+        match: [{ ownerType: [...BPMN_FLOW_NODE_TYPES, BPMN_MULTI_INSTANCE],
+            field: ['camunda:asyncBefore', 'camunda:asyncAfter', 'camunda:async'] },
+        { ownerType: [...BPMN_FLOW_NODE_TYPES, BPMN_MULTI_INSTANCE], field: ['camunda:exclusive'],
+            context: { asynchronous: [true] } },
+        { ownerType: ['camunda:failedJobRetryTimeCycle'] }, { ownerType: ['zeebe:taskDefinition'], field: ['retries'] }] },
     { id: 'dmn.hit-policy', group: 'dmn', analyzer: 'xml', title: 'Hit policy', defaultLevel: 'critical',
         reason: 'May return different results: the hit policy or its aggregation changed',
         match: { ownerType: ['decisionTable'], field: ['hitPolicy', 'aggregation'] } },

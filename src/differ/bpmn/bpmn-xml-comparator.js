@@ -370,7 +370,24 @@ class BpmnXmlComparator {
             && [myNode, otherNode].some(node => node && BpmnXmlComparator.#isInterruptible(node))) {
             stamped.context = { ...record.context, interruptible: true };
         }
+        const loops = [myNode, otherNode].map(node => node && BpmnXmlComparator.#loopOf(node));
+        if (loops.some(Boolean)) {
+            stamped.context = { ...stamped.context, loopOnBothSides: loops.every(Boolean) };
+        }
+        if ([myNode, otherNode].some((node, index) => node && BpmnXmlComparator.#isAsynchronous(node, loops[index]))) {
+            stamped.context = { ...stamped.context, asynchronous: true };
+        }
         return stamped;
+    }
+
+    static #loopOf(node) {
+        return Array.from(node.children).find(child => child.tagName === 'bpmn:multiInstanceLoopCharacteristics') ?? null;
+    }
+
+    // The element or its multi-instance body continues asynchronously
+    static #isAsynchronous(node, loop) {
+        return [node, loop].some(holder => holder
+            && ['camunda:asyncBefore', 'camunda:asyncAfter', 'camunda:async'].some(name => holder.getAttribute(name) === 'true'));
     }
 
     // A boundary event or an event-subprocess start event whose trigger can be interrupting or not

@@ -32,7 +32,7 @@ const renamed = (xml, id, name) => xml.replace(new RegExp(`(id="${id}" name=")[^
 test.beforeEach(({ page }) => wireDiagnostics(page));
 
 test('shows a critical badge with its reasons on hover and on focus', async ({ page }) => {
-    await bootBpmnDiffer(page, { params: withProfile({}), fixtures: charge });
+    await bootBpmnDiffer(page, { params: withProfile({ execution: { enabled: false } }), fixtures: charge });
     const badge = page.locator('.djs-overlay .finding-badge-critical');
     await expect(badge).toHaveCount(1);
     await expect(page.locator('svg .djs-element[data-element-id="ChargeCustomer"]')).toBeVisible();
@@ -156,7 +156,7 @@ test('opens the collapsed subprocess of a flagged change', async ({ page }) => {
 });
 
 test('keeps one badge per element across re-renders', async ({ page }) => {
-    await bootBpmnDiffer(page, { params: withProfile({ 'integrations.mappings': { enabled: false } }), fixtures: charge });
+    await bootBpmnDiffer(page, { params: withProfile({ 'integrations.mappings': { enabled: false }, execution: { enabled: false } }), fixtures: charge });
     await page.getByRole('button', { name: 'Show changes' }).click();
     await expect(badges(page)).toHaveCount(1);
     await page.getByRole('button', { name: 'Switch branch' }).click();
