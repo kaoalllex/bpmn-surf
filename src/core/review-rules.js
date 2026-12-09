@@ -30,7 +30,7 @@ const BPMN_GATEWAY_TYPES = Object.freeze(['bpmn:exclusiveGateway', 'bpmn:inclusi
 const BPMN_FLOW_NODE_TYPES = Object.freeze([...BPMN_ACTIVITY_TYPES, ...BPMN_EVENT_TYPES, ...BPMN_GATEWAY_TYPES]);
 const BPMN_DEFAULT_FLOW_OWNERS = Object.freeze(['bpmn:exclusiveGateway', 'bpmn:inclusiveGateway',
     'bpmn:complexGateway', ...BPMN_ACTIVITY_TYPES]);
-const BPMN_MESSAGE_SITE_TYPES = Object.freeze([...BPMN_EVENT_TYPES, 'bpmn:receiveTask']);
+const BPMN_MESSAGE_SITE_TYPES = Object.freeze([...BPMN_EVENT_TYPES, 'bpmn:receiveTask', 'bpmn:sendTask']);
 
 function freezeDeep(value) {
     if (value && typeof value === 'object') {
@@ -128,7 +128,7 @@ const REVIEW_RULES = freezeDeep([
     { id: 'events.message', group: 'events', analyzer: 'xml', title: 'Message correlation', defaultLevel: 'critical',
         reason: 'Message correlation: may stop matching the messages it used to, because the message name or correlation key changed',
         match: [{ ownerType: ['bpmn:message'], field: ['name'] }, { ownerType: ['zeebe:subscription'], field: ['correlationKey'] },
-            { ownerType: ['bpmn:messageEventDefinition', 'bpmn:receiveTask'], field: ['messageRef'] }]
+            { ownerType: ['bpmn:messageEventDefinition', 'bpmn:receiveTask', 'bpmn:sendTask'], field: ['messageRef'] }]
             .map(matcher => ({ ...matcher, elementType: BPMN_MESSAGE_SITE_TYPES })) },
     { id: 'events.signal', group: 'events', analyzer: 'xml', title: 'Signal broadcast', defaultLevel: 'critical',
         reason: 'Signal broadcast: throws and catches may stop meeting, because the signal changed',
@@ -144,6 +144,24 @@ const REVIEW_RULES = freezeDeep([
         match: [{ ownerType: ['bpmn:escalation'], field: ['escalationCode'] },
             { ownerType: ['bpmn:escalationEventDefinition'], field: ['escalationRef'] }]
             .map(matcher => ({ ...matcher, elementType: BPMN_EVENT_TYPES })) },
+    { id: 'events.interrupting', group: 'events', analyzer: 'xml', title: 'Interrupting and non-interrupting events',
+        defaultLevel: 'critical',
+        reason: 'May cancel work it used to leave running, or the reverse: the event switched between interrupting and non-interrupting',
+        match: [{ ownerType: ['bpmn:boundaryEvent'], field: ['cancelActivity'], context: { interruptible: [true] } },
+            { ownerType: ['bpmn:startEvent'], field: ['isInterrupting'], context: { interruptible: [true] } }] },
+    { id: 'events.timer-date', group: 'events', analyzer: 'xml', title: 'Timer dates', defaultLevel: 'warning',
+        reason: 'May fire at another time: the timer date changed',
+        match: { elementType: BPMN_EVENT_TYPES, ownerType: ['bpmn:timeDate'] } },
+    { id: 'events.timer-duration', group: 'events', analyzer: 'xml', title: 'Timer durations', defaultLevel: 'warning',
+        reason: 'May fire at another time: the timer duration changed',
+        match: { elementType: BPMN_EVENT_TYPES, ownerType: ['bpmn:timeDuration'] } },
+    { id: 'events.timer-cycle', group: 'events', analyzer: 'xml', title: 'Timer cycles', defaultLevel: 'warning',
+        reason: 'May fire at other times: the timer cycle changed',
+        match: { elementType: BPMN_EVENT_TYPES, ownerType: ['bpmn:timeCycle'] } },
+    { id: 'events.attached-to', group: 'events', analyzer: 'xml', title: 'Boundary event attachment',
+        defaultLevel: 'critical',
+        reason: 'May catch events of another activity instead of this one: the boundary event is attached elsewhere',
+        match: { ownerType: ['bpmn:boundaryEvent'], field: ['attachedToRef'] } },
     { id: 'dmn.hit-policy', group: 'dmn', analyzer: 'xml', title: 'Hit policy', defaultLevel: 'critical',
         reason: 'May return different results: the hit policy or its aggregation changed',
         match: { ownerType: ['decisionTable'], field: ['hitPolicy', 'aggregation'] } },

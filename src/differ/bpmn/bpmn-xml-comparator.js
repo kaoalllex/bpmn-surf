@@ -365,8 +365,22 @@ class BpmnXmlComparator {
                 ?.tagName === 'bpmn:textAnnotation';
             stamped.context = { ...record.context, annotationLink: [myNode, otherNode].some(node => node
                 && (isAnnotation(node, 'sourceRef') || isAnnotation(node, 'targetRef'))) };
+        } else if ((elementType === 'bpmn:boundaryEvent' || elementType === 'bpmn:startEvent')
+            && [myNode, otherNode].some(node => node && BpmnXmlComparator.#isInterruptible(node))) {
+            stamped.context = { ...record.context, interruptible: true };
         }
         return stamped;
+    }
+
+    // A boundary event or an event-subprocess start event whose trigger can be interrupting or not
+    static #isInterruptible(node) {
+        const definitions = Array.from(node.children).map(child => child.tagName);
+        const has = names => names.some(name => definitions.includes(`bpmn:${name}EventDefinition`));
+        if (node.tagName === 'bpmn:boundaryEvent') {
+            return !has(['error', 'compensate', 'cancel']);
+        }
+        return node.parentNode?.tagName === 'bpmn:subProcess' && node.parentNode.getAttribute('triggeredByEvent') === 'true'
+            && !has(['error', 'compensate']);
     }
 
     // A CDATA section is text; comments and processing instructions carry no value

@@ -17,7 +17,12 @@ const REASON = {
     error: 'Error matching: may throw or catch a different error, because the error code or the referenced error changed',
     escalation: 'Escalation matching: may throw or catch a different escalation, because the escalation code or the referenced escalation changed',
     definitionName: 'Display name only: the engine matches the code, not the name',
-    other: 'Other change'
+    other: 'Other change',
+    interrupting: 'May cancel work it used to leave running, or the reverse: the event switched between interrupting and non-interrupting',
+    timerDuration: 'May fire at another time: the timer duration changed',
+    timerDate: 'May fire at another time: the timer date changed',
+    timerCycle: 'May fire at other times: the timer cycle changed',
+    attachedTo: 'May catch events of another activity instead of this one: the boundary event is attached elsewhere'
 };
 const critical = (ruleId, reason, values) => ({ ruleId, level: 'critical', reason, values });
 const message = values => critical('events.message', REASON.message, values);
@@ -138,5 +143,104 @@ describe('a same-named attribute elsewhere is not an event contract', () => {
             assert.equal(finding.ruleId, 'other.change');
             assert.equal(finding.level, 'normal');
         }
+    });
+});
+
+const warning = (ruleId, reason, values) => ({ ruleId, level: 'warning', reason, values });
+const timerBoundary = attributes => `<bpmn:boundaryEvent id="TimerBoundary_1" attachedToRef="UserTask_1"${attributes}>`
+    + '<bpmn:timerEventDefinition id="TimerBoundaryDef_1"><bpmn:timeDuration>PT1H</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>';
+const compensationBoundary = attributes => `<bpmn:boundaryEvent id="CompBoundary_1" attachedToRef="ServiceTask_1"${attributes}>`
+    + '<bpmn:compensateEventDefinition id="CompDef_1" /></bpmn:boundaryEvent>';
+const withBoundary = (xml, boundary) => replaceOnce(xml, '<bpmn:sequenceFlow id="Flow_start"', `${boundary}<bpmn:sequenceFlow id="Flow_start"`);
+const camundaWithTimerBoundary = attributes => withBoundary(replaceOnce(camunda, '<bpmn:serviceTask id="ExternalTask_1"',
+    '<bpmn:userTask id="UserTask_1" /><bpmn:serviceTask id="ExternalTask_1"'), timerBoundary(attributes));
+const zeebeWithTimerBoundary = attributes => replaceOnce(zeebe, '</bpmn:process>', `${timerBoundary(attributes)}</bpmn:process>`);
+const withTimer = (xml, definition) => replaceOnce(xml, /<bpmn:timerEventDefinition id="TimerEventDefinition_1">.*?<\/bpmn:timerEventDefinition>/s.exec(xml)[0],
+    `<bpmn:timerEventDefinition id="TimerEventDefinition_1">${definition}</bpmn:timerEventDefinition>`);
+
+describe('events.interrupting', () => {
+    it('an event subprocess start event switching to interrupting is critical', () => {
+        expectFinding(camunda, replaceOnce(camunda, ' isInterrupting="false">\n        <bpmn:outgoing>Flow_event_sub', '>\n        <bpmn:outgoing>Flow_event_sub'),
+            'EscalationStartEvent_1', critical('events.interrupting', REASON.interrupting, ['false', 'true']));
+    });
+
+    it('a timer boundary switching to non-interrupting is critical', () => {
+        expectFinding(camundaWithTimerBoundary(''), camundaWithTimerBoundary(' cancelActivity="false"'),
+            'TimerBoundary_1', critical('events.interrupting', REASON.interrupting, ['true', 'false']));
+    });
+
+    it('a C8 timer boundary switching to non-interrupting is critical', () => {
+        expectFinding(zeebeWithTimerBoundary(''), zeebeWithTimerBoundary(' cancelActivity="false"'),
+            'TimerBoundary_1', critical('events.interrupting', REASON.interrupting, ['true', 'false']));
+    });
+
+    it('an error or compensation boundary cannot be non-interrupting: a normal change', () => {
+        const other = { ruleId: 'other.change', level: 'normal', reason: REASON.other };
+        expectFinding(camunda, replaceOnce(camunda, '<bpmn:boundaryEvent id="ErrorBoundaryEvent_1"',
+            '<bpmn:boundaryEvent id="ErrorBoundaryEvent_1" cancelActivity="false"'), 'ErrorBoundaryEvent_1', other);
+        expectFinding(withBoundary(camunda, compensationBoundary('')), withBoundary(camunda, compensationBoundary(' cancelActivity="false"')),
+            'CompBoundary_1', other);
+    });
+
+    it('writing out the default cancelActivity is no change', () => {
+        const base = camundaWithTimerBoundary('');
+        assert.equal(findingsOf(base, camundaWithTimerBoundary(' cancelActivity="true"')).findingsFor('TimerBoundary_1').length, 0);
+    });
+});
+
+describe('events timers', () => {
+    it('a changed duration is a warning', () => {
+        expectFinding(camunda, replaceOnce(camunda, '>P5D<', '>P6D<'), 'TimerEvent_1',
+            warning('events.timer-duration', REASON.timerDuration, ['P5D', 'P6D']));
+    });
+
+    it('a changed date is a warning', () => {
+        const withDate = date => withTimer(camunda, `<bpmn:timeDate>${date}</bpmn:timeDate>`);
+        expectFinding(withDate('2030-01-01T00:00:00Z'), withDate('2031-01-01T00:00:00Z'), 'TimerEvent_1',
+            warning('events.timer-date', REASON.timerDate, ['2030-01-01T00:00:00Z', '2031-01-01T00:00:00Z']));
+    });
+
+    it('a changed C8 timer duration is a warning', () => {
+        const withCatch = duration => replaceOnce(zeebe, '</bpmn:process>', '<bpmn:intermediateCatchEvent id="TimerCatch_1">'
+            + `<bpmn:timerEventDefinition id="TimerCatchDef_1"><bpmn:timeDuration>${duration}</bpmn:timeDuration></bpmn:timerEventDefinition>`
+            + '</bpmn:intermediateCatchEvent></bpmn:process>');
+        expectFinding(withCatch('=PT5M'), withCatch('=PT10M'), 'TimerCatch_1',
+            warning('events.timer-duration', REASON.timerDuration, ['=PT5M', '=PT10M']));
+    });
+
+    it('changing the timer kind gives one finding per kind', () => {
+        const cycle = withTimer(camunda, '<bpmn:timeCycle>R3/PT1H</bpmn:timeCycle>');
+        for (const [from, to] of [[camunda, cycle], [cycle, camunda]]) {
+            const found = findingsOf(from, to).findingsFor('TimerEvent_1');
+            assert.equal(JSON.stringify(found.map(finding => [finding.ruleId, finding.level]).sort()),
+                JSON.stringify([['events.timer-cycle', 'warning'], ['events.timer-duration', 'warning']]));
+        }
+    });
+});
+
+describe('events.attached-to', () => {
+    it('a boundary event attached elsewhere is critical', () => {
+        expectFinding(camunda, replaceOnce(camunda, 'attachedToRef="ExternalTask_1"', 'attachedToRef="SendTask_1"'),
+            'ErrorBoundaryEvent_1', critical('events.attached-to', REASON.attachedTo, ['ExternalTask_1', 'SendTask_1']));
+    });
+});
+
+describe('message, escalation and error references at their sites', () => {
+    it('a send task\'s message is a correlation site', () => {
+        const withSend = name => replaceOnce(replaceOnce(camunda, '<bpmn:serviceTask id="ExternalTask_1"',
+            '<bpmn:sendTask id="SendMessage_1" messageRef="Message_1" /><bpmn:serviceTask id="ExternalTask_1"'),
+        'name="STATUS_CHANGED"', `name="${name}"`);
+        expectFinding(withSend('STATUS_CHANGED'), withSend('STATUS_UPDATED'), 'SendMessage_1', message(['STATUS_CHANGED', 'STATUS_UPDATED']));
+    });
+
+    it('a removed escalationRef (catch-all) is critical', () => {
+        expectFinding(camunda, replaceOnce(camunda, ' escalationRef="Escalation_2"', ''), 'EscalationStartEvent_1',
+            escalation(['Escalation_2', null]));
+    });
+
+    it('an added errorRef is critical', () => {
+        const head = camunda;
+        const base = replaceOnce(camunda, 'id="ErrorEventDefinition_1" errorRef="Error_1"', 'id="ErrorEventDefinition_1"');
+        expectFinding(base, head, 'ErrorBoundaryEvent_1', error([null, 'Error_1']));
     });
 });

@@ -212,6 +212,16 @@ describe('BpmnXmlComparator typed changes', () => {
         assert.equal(only(association, 'Association_1').context.annotationLink, true);
     });
 
+    it('marks the events that can be interrupting either way', () => {
+        const withMessageBoundary = replaceOnce(camunda, '<bpmn:sequenceFlow id="Flow_start"',
+            '<bpmn:boundaryEvent id="MessageBoundary_1" attachedToRef="ExternalTask_1"><bpmn:messageEventDefinition id="MsgDef_9" messageRef="Message_1" /></bpmn:boundaryEvent><bpmn:sequenceFlow id="Flow_start"');
+        const interruptible = (id, edited) => changesOf(compare(edited, camunda), id).map(c => c.context?.interruptible === true);
+        assert.equal(interruptible('MessageBoundary_1', withMessageBoundary).join(), 'true');
+        assert.equal(interruptible('ErrorBoundaryEvent_1', replaceOnce(camunda, 'attachedToRef="ExternalTask_1"', 'attachedToRef="SendTask_1"')).join(), 'false');
+        assert.equal(interruptible('EscalationStartEvent_1', replaceOnce(camunda, ' isInterrupting="false">\n        <bpmn:outgoing>Flow_event_sub', '>\n        <bpmn:outgoing>Flow_event_sub')).join(), 'true');
+        assert.equal(interruptible('StartEvent_1', replaceOnce(camunda, '<bpmn:startEvent id="StartEvent_1"', '<bpmn:startEvent id="StartEvent_1" name="X"')).join(), 'false');
+    });
+
     it('lists the differing ids under each subprocess', () => {
         const result = compare(replaceOnce(camunda, 'name="Inner task"', 'name="Renamed"'), camunda);
         assert.ok(result.subProcessChangedIds.get('SubProcess_1').has('SubTask_1'));
