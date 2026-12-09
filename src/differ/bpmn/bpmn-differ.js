@@ -563,14 +563,25 @@ class BpmnDiffer {
     // Repaints the side on screen (the import clears the old colouring); a side with
     // no diagram has nothing to repaint. Queued, so quick toggles never overlap imports.
     #reshowCurrentSide() {
-        this.#reshowing = this.#reshowing
-            .then(() => {
-                if (this.#branchIndicator.isTargetBranchShown()) {
-                    return this.#versions.branchXml && this.#showBranch();
+        this.#reshowing = this.#reshowing.then(() => this.#reshowSide());
+    }
+
+    async #reshowSide() {
+        // A load failure leaves no review (and nothing to repaint).
+        if (!this.#review) {
+            return;
+        }
+        try {
+            if (this.#branchIndicator.isTargetBranchShown()) {
+                if (this.#versions.branchXml) {
+                    await this.#showBranch();
                 }
-                return this.#versions.mrXml && this.#showMr();
-            })
-            .catch(error => console.error('cannot repaint the diagram', error));
+            } else if (this.#versions.mrXml) {
+                await this.#showMr();
+            }
+        } catch (error) {
+            console.error('cannot repaint the diagram', error);
+        }
     }
 
     // Switches to a side where the file does not exist: empties the canvas,

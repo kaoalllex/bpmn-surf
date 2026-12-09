@@ -24,6 +24,7 @@ class DmnDiffer {
     // FEAT-0040: the review of the decision on screen — both comparison directions
     // and the findings, computed once per decision id (Switch branch reuses them).
     #reviewed = null;
+    #showHidden = false;
     #decisionCallerLocator = null;
     #backNavigator = null;
     #tabNavigator = null;
@@ -108,6 +109,7 @@ class DmnDiffer {
             onSwitchBranch: () => this.#switchBranch(),
             onFeedback: () => this.#openFeedbackIssue(),
             onShowAll: () => {
+                this.#showHidden = true;
                 this.#reviewed.review.setShowHidden(true);
                 return this.#branchIndicator.isTargetBranchShown() ? this.#showBranch() : this.#showMr();
             }
@@ -295,6 +297,8 @@ class DmnDiffer {
             base: this.#xmlComparator.compare(branchXml, mrXml, decisionId)
         };
         const review = new ReviewFindings(this.#params.reviewProfile);
+        // "Show all" holds for every decision of the file, not only the one it was clicked on.
+        review.setShowHidden(this.#showHidden);
         try {
             const { claims, layoutChanged, order } = new DmnXmlAnalyzer(this.#xmlComparator).run({
                 baseXml: branchXml, headXml: mrXml, decisionId, headDiff: diffs.head, baseDiff: diffs.base
