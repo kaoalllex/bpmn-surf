@@ -26,6 +26,8 @@ element colours, the undo history or the clean XML download.
 
 ## Context
 
+GitHub: [#57](https://github.com/kaoalllex/bpmn-surf/issues/57)
+
 - [FEAT-0040] requirement 11 ("flags inside the editor are a follow-up") and requirement 10's
   exclusion of edit mode, which Plan A introduced for the notices and the ⚠ counter.
 - [FEAT-0031] (edit mode): the opened side's review levels are painted by `EditSession` /
