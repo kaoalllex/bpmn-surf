@@ -390,8 +390,9 @@ Older specs pinned with `reviewProfile: { <rule or group id>: { enabled: false }
 - Rewritten v1 unit tests: a user task becoming a service task (now the migration positive, with a fresh
   near miss), a changed C8 retries, `propagateAllChildVariables` and `resultVariable` (now the new
   positives, with fresh near misses), and `review-rules-labels.test.js` "an output name is a normal change"
-  (now "an output name is not a label", asserting `dmn.column-definition` Critical). Also adjusted: `options-review-rules` (the new group headings and
-  the "condition" search), `differ-review-panel` (the link text), `differ-review-privacy` (a wider head).
+  (now "an output name is not a label", asserting `dmn.column-definition` Critical). Also adjusted:
+  `options-review-rules` (the new group headings and the "condition" search), `differ-review-panel` (the
+  link text), `differ-review-privacy` (a wider head).
 
 Controller rulings recorded in the task reports: the root-reasons panel test uses a process-level
 execution listener, because an Other change shows no reason line at any level; the C8 "timer boundary

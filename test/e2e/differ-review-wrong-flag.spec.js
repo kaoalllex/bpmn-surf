@@ -66,7 +66,7 @@ test('opens GitHub with only the allowlisted fields and no referrer', async ({ p
     const body = url.searchParams.get('body').split('\n');
     expect(body).toContain('Camunda: c7');
     expect(body).toContain('Extension: 9.8.7');
-    expect(body.find((line) => line.startsWith('Element type: '))).not.toBe('Element type: unknown');
+    expect(body.some((line) => line.startsWith('Element type: ') && line !== 'Element type: unknown')).toBe(true);
     expect((await request.allHeaders()).referer).toBeUndefined();
 });
 
