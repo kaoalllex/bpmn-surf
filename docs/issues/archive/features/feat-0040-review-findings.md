@@ -2,7 +2,7 @@
 id: FEAT-0040
 title: Review findings — change levels, risk flags and a configurable rule profile
 priority: high
-status: open
+status: done
 ---
 
 ## Statement
@@ -314,9 +314,18 @@ No timeouts or scheduling beyond that: the network calls keep their existing err
 ### 2026-12-09 · claude-opus-5-5 · branch `feature/feat-0040-review-findings`
 
 Delivery step 5 shipped: the remaining built-in rules, the reasons in the properties panel and
-**Wrong flag?**. Steps 3–4 were recorded in the previous entry. Pending only the live check, so the task
-is not closed yet. GitHub #52 stays open until the PR (`Closes #52`). The flags inside the editor go to
-[FEAT-0046].
+**Wrong flag?**. Steps 3–4 were recorded in the previous entry. With the live check done the task is
+closed; GitHub #52 closes with the PR (`Closes #52`). The flags inside the editor go to [FEAT-0046].
+
+Live check on the sandbox (signed-in harness profile): a GitLab MR in the rapid and the legacy diffs UI,
+a GitHub PR in the classic (anonymous) and the new (signed-in) Files changed, a repository view with a
+dive-in, an edit tab, and a DMN MR. The ⚠ counter, badges, table reasons and the selected element's
+panel reasons showed on every review page; the edit tab showed the diff colours and no review. A rule
+re-levelled on the settings page (Critical → Minor) changed the next diff (⚠ 5 → ⚠ 4, the row moved
+below the flagged ones). Wrong flag? opened `issues/new` with only `title` and `body`; signed in to
+GitHub the form was filled with the rule, the element type, the dialect and the extension version only
+(signed out, GitHub keeps both in the login's `return_to`). A click on the element the navigator or
+the table already selected deselects it: diagram-js toggles the selection on a click, as before.
 
 Rules (`src/core/review-rules.js`; the catalogue is the reference):
 - Routing: added or removed flows, condition order. Integrations: variable mappings and result
@@ -400,11 +409,10 @@ inserted" case is a fixture insertion on both sides with `cancelActivity` added 
 retry-cycle-inside-a-loop case is critical only because it sits inside the loop; the symmetric directions
 of the carried near-miss tests are asserted by `expectFinding`, which runs both directions.
 
-Not checked: the live check (pending, with the human): the profile reaching the review from the settings
-page, the panel reasons and Wrong flag? opening a GitHub new-issue form with only the four fields, on a
-GitLab MR in the rapid and the legacy diffs UI, a GitHub PR, a repository view, a dive-in and an edit
-tab. The Layer-2 test `flags an added rule and an added column with the default profile` and the
-edit-mode panel test were not observed failing before the code (absence/positive written with it).
+Not checked: the demo projects (the live check ran on the sandbox, which carries the same kinds of
+change); a Firefox run. The Layer-2 test `flags an added rule and an added column with the default
+profile` and the edit-mode panel test were not observed failing before the code (absence/positive
+written with it).
 
 ### 2026-12-09 · claude-opus-5-5 · branch `feature/feat-0040-review-findings`
 
