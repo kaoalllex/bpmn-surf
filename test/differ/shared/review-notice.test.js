@@ -56,6 +56,20 @@ describe('ReviewNotice.linesFor', () => {
             { xml: 'Change review', handlers: 'Handler analysis' });
         assert.deepEqual(texts(lines), ['Handler analysis unavailable']);
     });
+
+    it('draws no conclusion while a background analyzer runs', () => {
+        const running = new Map([['xml', 'done'], ['handlers', 'running']]);
+        const titles = { xml: 'Change review', handlers: 'Handler analysis' };
+        for (const pending of [summary({ total: 0, visible: 0 }), summary({ total: 0, visible: 0, layoutChanged: true }),
+            summary({ total: 1, visible: 1, minorCount: 1, minorOnly: true })]) {
+            assert.deepEqual(texts(ReviewNotice.linesFor(pending, running, 'process', titles)), ['Handler analysis in progress…']);
+        }
+        const hidden = ReviewNotice.linesFor(summary({ total: 1, visible: 1, minorCount: 1, minorOnly: true, hidden: 1 }),
+            running, 'process', titles);
+        assert.deepEqual(texts(hidden), ['Handler analysis in progress…', '1 change hidden by your settings']);
+        // nothing would be concluded: nothing to defer
+        assert.deepEqual(texts(ReviewNotice.linesFor(summary(), running, 'process', titles)), []);
+    });
 });
 
 describe('ReviewNotice', () => {

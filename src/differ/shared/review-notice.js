@@ -22,10 +22,15 @@ class ReviewNotice {
             return [{ text: `${titles.xml} unavailable` }];
         }
         const lines = [];
-        if (summary.total === 0) {
-            lines.push({ text: summary.layoutChanged ? 'Only the drawing differs' : `No changes detected in the compared ${kind}` });
-        } else if (summary.minorOnly) {
-            lines.push({ text: `Only minor changes (${summary.minorCount})` });
+        const conclusion = summary.total === 0
+            ? (summary.layoutChanged ? 'Only the drawing differs' : `No changes detected in the compared ${kind}`)
+            : summary.minorOnly ? `Only minor changes (${summary.minorCount})` : null;
+        // A background analyzer still running may add findings: the conclusion waits for it.
+        const running = [...statuses].filter(([id, status]) => id !== 'xml' && status === 'running').map(([id]) => id);
+        if (conclusion && running.length > 0) {
+            running.forEach(id => lines.push({ text: `${titles[id] ?? id} in progress…` }));
+        } else if (conclusion) {
+            lines.push({ text: conclusion });
         }
         if (summary.hidden > 0) {
             lines.push({ text: `${plural(summary.hidden, 'change')} hidden by your settings`, action: 'Show all' });

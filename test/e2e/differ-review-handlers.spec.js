@@ -96,6 +96,18 @@ test('says the handler analysis is unavailable when the scan fails', async ({ pa
     expect(errors).toEqual([]);
 });
 
+test('concludes nothing until the scan resolves', async ({ page }) => {
+    await bootBpmnDiffer(page, {
+        params: params(), fixtures: handlerFixtures(HANDLER_BADGES_BPMN), beforeShow: delayScan
+    });
+    await expect(element(page, 'ClassTask')).toBeVisible();
+    await expect(notice(page)).toHaveText('Handler analysis in progress…');
+
+    await page.evaluate(() => window.__releaseScan());
+    await expect(badgeOn(page, 'ClassTask')).toHaveCount(1);
+    await expect(notice(page)).toBeHidden();
+});
+
 test('repaints in place when the scan resolves', async ({ page }) => {
     const errors = collectErrors(page);
     await bootBpmnDiffer(page, {
