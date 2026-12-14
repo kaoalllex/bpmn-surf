@@ -490,6 +490,10 @@ class BpmnXmlComparator {
         otherNodes.filter(other => unpaired.has(other)).forEach(other => this.#recordWholeNode(other, false));
     }
 
+    #holdsChangedRef(node) {
+        return [node, ...node.querySelectorAll('*')].some(each => Array.from(each.attributes).some(attr => this.#isChangedRef(attr)));
+    }
+
     #isChangedRef(attr) {
         const type = BpmnXmlComparator.#REFERENCED_DEFINITIONS.get(attr.name);
         return type !== undefined && this.#referencedChanges.get(attr.value)?.type === type;
@@ -1319,7 +1323,8 @@ class BpmnXmlComparator {
                     continue; // text has no markup to match against
                 }
                 const findWhereNodeText = this.#markupIgnoringId(findWhereNode);
-                if (findForNodeText === findWhereNodeText) {
+                // the same markup can still point at a definition that changed: compare such a pair
+                if (findForNodeText === findWhereNodeText && !this.#holdsChangedRef(findForNode)) {
                     found = true;
                     break;
                 }

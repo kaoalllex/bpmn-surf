@@ -314,6 +314,24 @@ describe('BpmnXmlComparator typed changes', () => {
         assert.equal(compare(commented, camunda).changes.length, 0);
     });
 
+    it('keeps a changed referenced definition when the reference sits in a set match', () => {
+        // no id on the event definition, so the set match finds it identical on both sides
+        const anonymous = replaceOnce(camunda, '<bpmn:messageEventDefinition id="MessageEventDefinition_1" messageRef="Message_1" />',
+            '<bpmn:messageEventDefinition messageRef="Message_1" />');
+        const documented = xml => replaceOnce(xml, '<bpmn:outgoing>Flow_message_sub</bpmn:outgoing>',
+            '<bpmn:documentation>doc</bpmn:documentation><bpmn:outgoing>Flow_message_sub</bpmn:outgoing>');
+        const renamed = replaceOnce(anonymous, 'name="STATUS_CHANGED"', 'name="STATUS_UPD"');
+        for (const [mine, other, [after, before]] of [[documented(renamed), anonymous, ['STATUS_UPD', 'STATUS_CHANGED']],
+            [anonymous, documented(renamed), ['STATUS_CHANGED', 'STATUS_UPD']]]) {
+            const result = compare(mine, other);
+            assertHas(only(result, 'MessageStartEvent_1', c => c.ownerType === 'bpmn:message'), {
+                field: 'name', op: 'changed', mine: after, other: before, ref: { type: 'bpmn:message', id: 'Message_1' } });
+            assert.equal(changesOf(result, 'MessageStartEvent_1').length, 2, JSON.stringify(changesOf(result, 'MessageStartEvent_1')));
+        }
+        const docOnly = compare(documented(anonymous), anonymous);
+        assertHas(only(docOnly, 'MessageStartEvent_1'), { ownerType: 'bpmn:documentation', field: 'text', op: 'added' });
+    });
+
     it('compares text split by CDATA or a comment as one value', () => {
         const split = text => replaceOnce(camunda, '${approved == true}', text);
         for (const changed of ['${approved <![CDATA[== false]]>}', '${approved <!--c-->== false}']) {
