@@ -34,12 +34,14 @@ class ReviewNavigator {
         return this.#group;
     }
 
-    // The place in the list survives a re-render; a list that no longer reaches it starts over.
+    // The current finding survives a re-render or a late analyzer result, wherever it moved
+    // (the same element and rule); a list without it starts over.
     setFlagged(findings) {
+        const current = this.#findings[this.#index];
+        this.#index = current
+            ? findings.findIndex(each => each.elementId === current.elementId && each.ruleId === current.ruleId)
+            : -1;
         this.#findings = findings;
-        if (this.#index >= findings.length) {
-            this.#index = -1;
-        }
         this.#refresh();
     }
 

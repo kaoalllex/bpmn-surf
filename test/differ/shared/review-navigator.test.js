@@ -75,4 +75,25 @@ describe('ReviewNavigator', () => {
         await navigator.next();
         assert.deepEqual(revealed, ['A', 'B']);
     });
+
+    it('follows the current finding when a late result moves it', async () => {
+        const flagged = (elementId, ruleId) => ({ ...finding(elementId, 'warning', ruleId), ruleId });
+        const { navigator, element, revealed } = build([flagged('A', 'r.a'), flagged('B', 'r.b')]);
+        await navigator.next();
+        await navigator.next();
+        const status = element.querySelector('[aria-live="polite"]');
+        assert.equal(status.textContent, '2/2 · Warning · r.b');
+
+        // a handler finding lands earlier in the list; fresh objects, as a rebuild makes them
+        navigator.setFlagged([flagged('X', 'r.x'), flagged('A', 'r.a'), flagged('B', 'r.b')]);
+        assert.equal(status.textContent, '3/3 · Warning · r.b');
+        await navigator.next();
+        assert.deepEqual(revealed, ['A', 'B', 'X']);
+
+        // the current finding is gone: start over
+        navigator.setFlagged([flagged('A', 'r.a'), flagged('B', 'r.b')]);
+        assert.equal(status.textContent, '');
+        await navigator.next();
+        assert.deepEqual(revealed, ['A', 'B', 'X', 'A']);
+    });
 });
