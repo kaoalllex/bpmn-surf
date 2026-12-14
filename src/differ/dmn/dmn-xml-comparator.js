@@ -1,6 +1,13 @@
 // Semantic comparison of two DMN decision table XML documents.
 // Produces a diff model that is painted by DmnDiffPainter.
 class DmnXmlComparator {
+    // The diff of a decision the other version has no table for: nothing of it to compare.
+    static emptyDiff() {
+        return { headerDiffSelectors: [], missingInputIds: [], changedInputIds: [], missingOutputLabels: [],
+            changedOutputLabels: [], missingOutputIds: [], changedOutputIds: [], missingRuleIds: [],
+            changedRuleIdToDiffsMap: new Map(), changedOtherDecisionIds: [], changes: [], counterpartId: null };
+    }
+
     // decisionId: the decision the viewer shows; defaults to the first one that has a table
     compare(myXml, otherXml, decisionId) {
         const myDoc = parseXml(myXml);
@@ -21,6 +28,8 @@ class DmnXmlComparator {
             ...this.#compareOutputs(myDecisionTableNode, otherDecisionTableNode, changes),
             ...this.#compareRules(myDecisionTableNode, otherDecisionTableNode, changes),
             changedOtherDecisionIds,
+            // the decision compared on the other side, if any: the reverse comparison starts from it
+            counterpartId: otherDecisionNode?.getAttribute('id') ?? null,
             changes: [...changes, ...changedOtherDecisionIds.map(id => ({
                 elementId: id, elementType: 'decision', ownerType: 'decision', field: null, key: null, group: null,
                 op: !otherDoc.getElementById(id) ? 'added' : !myDoc.getElementById(id) ? 'removed' : 'changed',

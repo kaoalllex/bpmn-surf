@@ -277,7 +277,8 @@ class DmnDiffer {
     #highlightDiffs(myXml, otherXml, diffTypeForMissing) {
         // console.debug('highlight diffs...');
         const view = this.#dmnJS.getActiveView();
-        const { diffs, review } = this.#reviewDecision(view?.type === 'decisionTable' ? view.element.id : undefined);
+        const { diffs, review } = this.#reviewDecision(view?.type === 'decisionTable' ? view.element.id : undefined,
+            diffTypeForMissing === DiffType.ADD ? 'head' : 'base');
         const diff = diffTypeForMissing === DiffType.ADD ? diffs.head : diffs.base;
         if (diff.changedOtherDecisionIds.length > 0) {
             console.info(`other decisions differ (not shown): ${diff.changedOtherDecisionIds.join(', ')}`);
@@ -290,15 +291,19 @@ class DmnDiffer {
 
     // Compares both directions and reviews the changes; a failed review leaves every
     // change at Normal and a visible 'failed' status, and the diff still renders.
-    #reviewDecision(decisionId) {
+    // decisionId is shown on shownSide; the reverse pass compares its counterpart, never
+    // another decision that happens to come first on the other side.
+    #reviewDecision(decisionId, shownSide) {
         if (this.#reviewed && this.#reviewed.decisionId === decisionId) {
             return this.#reviewed;
         }
         const { mrXml, branchXml } = this.#versions;
-        const diffs = {
-            head: this.#xmlComparator.compare(mrXml, branchXml, decisionId),
-            base: this.#xmlComparator.compare(branchXml, mrXml, decisionId)
-        };
+        const [shownXml, otherXml] = shownSide === 'head' ? [mrXml, branchXml] : [branchXml, mrXml];
+        const shown = this.#xmlComparator.compare(shownXml, otherXml, decisionId);
+        const reverse = shown.counterpartId
+            ? this.#xmlComparator.compare(otherXml, shownXml, shown.counterpartId)
+            : DmnXmlComparator.emptyDiff();
+        const diffs = shownSide === 'head' ? { head: shown, base: reverse } : { head: reverse, base: shown };
         this.#reviewDialects = [detectCamundaDialect(branchXml).id, detectCamundaDialect(mrXml).id];
         const review = new ReviewFindings(this.#params.reviewProfile);
         // "Show all" holds for every decision of the file, not only the one it was clicked on.

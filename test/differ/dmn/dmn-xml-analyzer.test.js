@@ -56,4 +56,13 @@ describe('DmnXmlAnalyzer', () => {
         const withC = two.replace('</definitions>', '<decision id="Decision_C" name="C"></decision></definitions>');
         assert.equal(run({ baseXml: withC, headXml: two, decisionId: 'Decision_A' }).claims.length, 0);
     });
+
+    it('never reviews another decision for one the base version lacks', () => {
+        const two = fixture('two-decisions.dmn');
+        const decisionA = two.slice(two.indexOf('<decision id="Decision_A"'), two.indexOf('<decision id="Decision_B"'));
+        const baseB = two.replace(decisionA, '').replace('<rule id="Rule_B1">', '<rule id="Rule_B0"></rule><rule id="Rule_B1">');
+        const ids = run({ baseXml: baseB, headXml: two, decisionId: 'Decision_A' }).claims.map(claim => claim.change.elementId);
+        assert.ok(ids.includes('Rule_A1'), ids);
+        assert.ok(!ids.includes('Rule_B0'), ids);
+    });
 });

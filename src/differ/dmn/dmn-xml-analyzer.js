@@ -11,7 +11,8 @@ class DmnXmlAnalyzer {
 
     run({ baseXml, headXml, decisionId, headDiff, baseDiff }) {
         headDiff ??= this.#comparator.compare(headXml, baseXml, decisionId);
-        baseDiff ??= this.#comparator.compare(baseXml, headXml, decisionId);
+        baseDiff ??= headDiff.counterpartId
+            ? this.#comparator.compare(baseXml, headXml, headDiff.counterpartId) : DmnXmlComparator.emptyDiff();
         const removedIds = new Set([...baseDiff.missingInputIds, ...baseDiff.missingOutputIds, ...baseDiff.missingRuleIds]);
         const addedIds = new Set([...headDiff.missingInputIds, ...headDiff.missingOutputIds, ...headDiff.missingRuleIds]);
         const dialects = { base: detectCamundaDialect(baseXml).id, head: detectCamundaDialect(headXml).id };

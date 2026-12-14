@@ -95,3 +95,34 @@ test('flags an added rule and an added column with the default profile', async (
     await boot(page, BASE_DMN, ADDED_INPUT_COLUMN_DMN);
     await expect(page.locator('.input-cell[data-col-id="Input_2"] .finding-badge-critical').first()).toBeVisible();
 });
+
+test('reviews a table whose base decision is a literal expression', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    const table = BASE_DMN.slice(BASE_DMN.indexOf('<decisionTable'), BASE_DMN.indexOf('</decisionTable>') + '</decisionTable>'.length);
+    const literal = '<literalExpression id="Literal_1"><text>0</text></literalExpression>';
+    for (const base of [BASE_DMN.replace(table, literal),
+        BASE_DMN.replace(table, literal).replace('id="Decision_1"', 'id="Decision_9"')]) {
+        await boot(page, base, BASE_DMN);
+        await expect(rowOf(page, 'Rule_1')).toHaveCSS('background-color', 'rgb(136, 255, 136)');
+        await expect(rowOf(page, 'Rule_2')).toHaveCSS('background-color', 'rgb(136, 255, 136)');
+        await expect(counter(page)).toHaveText(`⚠ ${await page.locator('.finding-badge').count()}`);
+    }
+    expect(errors).toEqual([]);
+});
+
+test('reviews an added decision without the changes of another one', async ({ page }) => {
+    const decisionA = TWO_DECISIONS_DMN.slice(TWO_DECISIONS_DMN.indexOf('<decision id="Decision_A"'),
+        TWO_DECISIONS_DMN.indexOf('<decision id="Decision_B"'));
+    const secondRow = '<rule id="Rule_B2"><inputEntry id="B2_in"><text>&gt;= 10</text></inputEntry>'
+        + '<outputEntry id="B2_out"><text>"high"</text></outputEntry></rule>';
+    const base = TWO_DECISIONS_DMN.replace(decisionA, '').replace('</rule>\n    </decisionTable>\n  </decision>\n</definitions>',
+        `</rule>${secondRow}\n    </decisionTable>\n  </decision>\n</definitions>`);
+    expect(base).toContain('Rule_B2');
+    expect(base).not.toContain('Decision_A');
+    await boot(page, base, TWO_DECISIONS_DMN);
+    await expect(rowOf(page, 'Rule_A1')).toBeVisible();
+    // Decision A is new: its two rules and two columns, nothing from Decision B
+    await expect(page.locator('.finding-badge')).toHaveCount(4);
+    await expect(counter(page)).toHaveText('⚠ 4');
+});
