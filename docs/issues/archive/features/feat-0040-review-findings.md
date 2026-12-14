@@ -311,6 +311,42 @@ No timeouts or scheduling beyond that: the network calls keep their existing err
 <!-- Each AI session on the task — a separate entry by the template below.
      Add new entries on top (freshest first). -->
 
+### 2026-12-14 · claude-opus-5-5 · branch `feature/feat-0040-review-findings`
+
+An independent review of the branch reported 17 findings; all were confirmed, each by a test that failed
+before its fix, and fixed in separate commits (one `test:`, one `perf:`, the rest `fix:`):
+- The handler analysis rejects a parse error with `ConsoleLog.describeImportError`, so the document text never
+  reaches the feedback report's log tail.
+- Comparator: text split by CDATA or a comment (or present on one side only) is compared as one value — a
+  changed condition no longer reads as "No changes detected"; a set-matched child pointing at a changed
+  message (error, escalation, signal, category value) is compared with its pair; a called element's variable
+  propagation keeps its own panel group inside a set match or a paired container.
+- DMN: the reverse direction is compared from the shown decision's counterpart only (`counterpartId`, else an
+  empty diff): no crash on a base without a table, no other decision's rows counted; output headers are
+  found by position (`outputIds`) — dmn-js gives them no id, so the ⚠ marker used to sit in rule 1's cell.
+- Settings: every save goes through one strict read (`updateSettings`), so a failed read writes nothing; an
+  import is one write (`saveImportedSettings`); the options page follows `chrome.storage.onChanged`.
+- Review display: an element with a hidden finding next to a shown one counts as hidden (Show all offered,
+  its group left out of the table row); a renamed pool-less process, DMN table or decision keeps its review
+  on the base side (`pairedIds` → `aliases`, `ReviewFindings#idOnSide`); the ⚠ navigator keeps its finding
+  when a late result reorders the list; a handler finding without a shape goes to the shape that shows it;
+  while the handler scan runs, "No changes / Only the drawing / Only minor" reads "Handler analysis in
+  progress…" (no timeout); a hidden condition change is drawn unchanged; a joining gateway's incoming flows
+  are counted once per comparison.
+- `differ-review-levels` "does not paint a panel group whose changes are all hidden" hid `other.change` while
+  the async edit is claimed by `execution.async`; it now hides that rule after a positive run. The DMN
+  "marks and reveals flagged column headers" spec asserted the body cell and now asserts the header.
+
+Known limits: the handler analysis keys a renamed pool-less process's own listeners by each side's id (two
+one-sided findings).
+
+Live check on the sandbox: the handler finding row (`badges.mjs --mr` on the C7 model-changes MR) — ⚠ beside
+the changed listener badges of `ValidateOrder` and the pool, no "unavailable" or stuck "in progress" notice.
+The rest of the changes take nothing from the platform but the two files and are covered by Layer 2.
+
+Not checked: the same diagram from the GitHub PR by hand; Firefox. `npm test` 2411 passed; the full
+`npm run test:e2e` 446 passed, none flaky or skipped.
+
 ### 2026-12-09 · claude-opus-5-5 · branch `feature/feat-0040-review-findings`
 
 Delivery step 5 shipped: the remaining built-in rules, the reasons in the properties panel and
