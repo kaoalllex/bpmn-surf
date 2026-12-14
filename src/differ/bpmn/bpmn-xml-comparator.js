@@ -971,7 +971,7 @@ class BpmnXmlComparator {
 
         if (this.#isText(nodeA)) {
             if (this.#isText(nodeB)) {
-                if (this.#isTextContentEqual(parentNode, nodeA, nodeB)) {
+                if (this.#isTextContentEqual(parentNode, nodeA.textContent, nodeB.textContent)) {
                     return null;
                 } else {
                     const key = this.#diffNameOf(parentNode);
@@ -1020,6 +1020,19 @@ class BpmnXmlComparator {
 
         const childrenA = this.#significantChildren(nodeA);
         const childrenB = this.#significantChildren(nodeB);
+        if ((childrenA.length !== 1 || childrenB.length !== 1) && childrenA.length + childrenB.length > 0
+                && [...childrenA, ...childrenB].every(child => this.#isText(child))) {
+            // Text split by CDATA or a comment, or present on one side only, is one value: the
+            // positional walk would compare the pieces, and the set match below skips text.
+            const [textA, textB] = [nodeA, nodeB].map(node => Array.from(node.childNodes)
+                .filter(child => this.#isText(child)).map(child => child.nodeValue).join(''));
+            if (this.#isTextContentEqual(nodeA, textA, textB)) {
+                return diffs;
+            }
+            const key = this.#diffNameOf(nodeA);
+            this.#record({ ownerType: nodeA.tagName, field: 'text', key, op: 'changed', mine: textA, other: textB });
+            return this.#concatDiffs(diffs, [key]);
+        }
         if (childrenA.length !== childrenB.length) {
             const childrenDiffs = this.#findChildrenDiffs(nodeA, nodeB);
             diffs = this.#concatDiffs(diffs, childrenDiffs);
@@ -1092,14 +1105,14 @@ class BpmnXmlComparator {
             && this.#significantChildren(node).length === 0;
     }
 
-    #isTextContentEqual(parentNode, nodeA, nodeB) {
-        if (nodeA.textContent === nodeB.textContent) {
+    #isTextContentEqual(parentNode, textA, textB) {
+        if (textA === textB) {
             return true;
         }
         // Script conditions (language="groovy", "python", ...) keep whitespace significant
         if (parentNode && !parentNode.hasAttribute('language') &&
             BpmnXmlComparator.#EXPRESSION_TAG_NAMES.includes(parentNode.tagName)) {
-            return this.#normalizeExpression(nodeA.textContent) === this.#normalizeExpression(nodeB.textContent);
+            return this.#normalizeExpression(textA) === this.#normalizeExpression(textB);
         }
         return false;
     }

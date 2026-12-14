@@ -314,6 +314,25 @@ describe('BpmnXmlComparator typed changes', () => {
         assert.equal(compare(commented, camunda).changes.length, 0);
     });
 
+    it('compares text split by CDATA or a comment as one value', () => {
+        const split = text => replaceOnce(camunda, '${approved == true}', text);
+        for (const changed of ['${approved <![CDATA[== false]]>}', '${approved <!--c-->== false}']) {
+            assertHas(only(compare(split(changed), camunda), 'Flow_yes'), { ownerType: 'bpmn:conditionExpression',
+                field: 'text', op: 'changed', mine: '${approved == false}', other: '${approved == true}' });
+            assertHas(only(compare(camunda, split(changed)), 'Flow_yes'), { ownerType: 'bpmn:conditionExpression',
+                field: 'text', op: 'changed', mine: '${approved == true}', other: '${approved == false}' });
+            assert.ok(compare(split(changed), camunda).nodeIdToDiffsMap.get('Flow_yes').includes('Condition'));
+        }
+        for (const same of ['${approved <![CDATA[== true]]>}', '${approved <!--c-->== true}']) {
+            assert.equal(compare(split(same), camunda).changes.length, 0);
+            assert.equal(compare(camunda, split(same)).changes.length, 0);
+        }
+        assertHas(only(compare(split(''), camunda), 'Flow_yes'), { ownerType: 'bpmn:conditionExpression',
+            field: 'text', op: 'changed', mine: '', other: '${approved == true}' });
+        assertHas(only(compare(camunda, split('')), 'Flow_yes'), { ownerType: 'bpmn:conditionExpression',
+            field: 'text', op: 'changed', mine: '${approved == true}', other: '' });
+    });
+
     it('keys an entry of a paired container by its whole node', () => {
         const mine = replaceOnce(replaceOnce(camunda, 'name="messageTemplate"', 'name="tpl"'),
             '<bpmn:extensionElements>\n        <camunda:inputOutput>',
