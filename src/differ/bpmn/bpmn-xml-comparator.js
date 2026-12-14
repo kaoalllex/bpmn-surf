@@ -479,8 +479,7 @@ class BpmnXmlComparator {
             }
             const container = BpmnXmlComparator.#CONTAINER_TAG_NAMES.includes(mine.tagName);
             if (!container) {
-                const wholeKey = this.#nodeToDiffs(mine)[0];
-                this.#pending.slice(from).forEach(record => { record.key = wholeKey; });
+                this.#keyByEntry(this.#pending.slice(from), mine);
             }
             if (this.#pending.length === from) {
                 this.#record({ ownerType: mine.tagName, field: null, key: this.#nodeToDiffs(mine)[0], op: 'changed',
@@ -488,6 +487,21 @@ class BpmnXmlComparator {
             }
         }
         otherNodes.filter(other => unpaired.has(other)).forEach(other => this.#recordWholeNode(other, false));
+    }
+
+    // An entry's records take its whole-node key, except an attribute of the entry itself that the
+    // panel shows in a group of its own (a called element's variable propagation).
+    #keyByEntry(records, entry) {
+        const entryKey = this.#nodeToDiffs(entry)[0];
+        const entryGroup = this.#findDiffPropertyGroup(entryKey);
+        for (const record of records) {
+            const own = record.key === `${entry.tagName}/${record.field}`
+                && BpmnXmlComparator.#DIFF_TO_PROPERTY_GROUP_MAP.has(record.key)
+                && this.#findDiffPropertyGroup(record.key) !== entryGroup;
+            if (!own) {
+                record.key = entryKey;
+            }
+        }
     }
 
     #holdsChangedRef(node) {
@@ -1048,8 +1062,7 @@ class BpmnXmlComparator {
                 if (this.#keyEntries && this.#pending && BpmnXmlComparator.#CONTAINER_TAG_NAMES.includes(nodeA.tagName)
                     && childrenA[i].nodeType === Node.ELEMENT_NODE
                     && !BpmnXmlComparator.#CONTAINER_TAG_NAMES.includes(childrenA[i].tagName)) {
-                    const entryKey = this.#nodeToDiffs(childrenA[i])[0];
-                    this.#pending.slice(from).forEach(record => { record.key = entryKey; });
+                    this.#keyByEntry(this.#pending.slice(from), childrenA[i]);
                 }
             }
         }

@@ -332,6 +332,24 @@ describe('BpmnXmlComparator typed changes', () => {
         assertHas(only(docOnly, 'MessageStartEvent_1'), { ownerType: 'bpmn:documentation', field: 'text', op: 'added' });
     });
 
+    it('keeps the propagation group of a called element paired in a set match', () => {
+        const element = '<zeebe:calledElement processId="PaymentC8" propagateAllChildVariables="false" />';
+        const propagating = replaceOnce(zeebe, element, element.replace('"false"', '"true"'));
+        const withProperty = xml => xml.replace(/<zeebe:calledElement [^>]*\/>/,
+            match => `${match}<zeebe:properties><zeebe:property name="a" value="b" /></zeebe:properties>`);
+        const documented = xml => replaceOnce(xml, '<bpmn:callActivity id="CallActivity_1" name="Payment">',
+            '<bpmn:callActivity id="CallActivity_1" name="Payment"><bpmn:documentation>d</bpmn:documentation>');
+        for (const head of [withProperty(propagating), documented(propagating)]) {
+            for (const [mine, other] of [[head, zeebe], [zeebe, head]]) {
+                assertHas(only(compare(mine, other), 'CallActivity_1', c => c.field === 'propagateAllChildVariables'),
+                    { key: 'zeebe:calledElement/propagateAllChildVariables', group: 'Output propagation' });
+            }
+        }
+        const retargeted = withProperty(replaceOnce(zeebe, element, element.replace('PaymentC8', 'Other')));
+        assertHas(only(compare(retargeted, zeebe), 'CallActivity_1', c => c.field === 'processId'),
+            { key: 'zeebe:calledElement', group: 'Called element' });
+    });
+
     it('compares text split by CDATA or a comment as one value', () => {
         const split = text => replaceOnce(camunda, '${approved == true}', text);
         for (const changed of ['${approved <![CDATA[== false]]>}', '${approved <!--c-->== false}']) {
