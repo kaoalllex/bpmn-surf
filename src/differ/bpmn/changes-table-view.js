@@ -217,8 +217,8 @@ class ChangesTableView {
     }
 
     // The changed property groups of an element, as the properties panel names them
-    static whatChanged(elemId, nodeIdToDiffsMap, typeChangedIds) {
-        const items = new Set(nodeIdToDiffsMap.get(elemId) ?? []);
+    static whatChanged(elemId, nodeIdToDiffsMap, typeChangedIds, hiddenGroups = []) {
+        const items = new Set((nodeIdToDiffsMap.get(elemId) ?? []).filter(group => !hiddenGroups.includes(group)));
         return [...(typeChangedIds.includes(elemId) ? ['Type'] : []), ...items].join(', ');
     }
 
@@ -346,7 +346,8 @@ class ChangesTableView {
         row.appendChild(cellElement);
 
         const own = diffType === DiffType.CHANGE
-            ? ChangesTableView.whatChanged(elem.id, this.#diff.nodeIdToDiffsMap, this.#diff.typeChangedIds)
+            ? ChangesTableView.whatChanged(elem.id, this.#diff.nodeIdToDiffsMap, this.#diff.typeChangedIds,
+                this.#review.hiddenGroupsOf(elem.id))
             : '';
         const cellChanged = document.createElement('td');
         cellChanged.textContent = [own, ChangesTableView.insideText(inside)].filter(Boolean).join(' · ');

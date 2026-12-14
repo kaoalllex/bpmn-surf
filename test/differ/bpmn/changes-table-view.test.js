@@ -63,6 +63,11 @@ describe('ChangesTableView.whatChanged', () => {
         assert.equal(ChangesTableView.whatChanged('Task_1', map, ['Task_1']), 'Type, Implementation, Inputs');
     });
 
+    it('leaves out a group whose changes are all hidden', () => {
+        const map = new Map([['Task_1', ['General', 'Implementation']]]);
+        assert.equal(ChangesTableView.whatChanged('Task_1', map, [], ['Implementation']), 'General');
+    });
+
     it('is empty for an element with no named change', () => {
         assert.equal(ChangesTableView.whatChanged('Task_1', new Map(), []), '');
     });

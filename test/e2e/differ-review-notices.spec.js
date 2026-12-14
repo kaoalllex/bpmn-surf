@@ -2,7 +2,7 @@
 
 const { test, expect } = require('@playwright/test');
 const {
-    bootBpmnDiffer, wireDiagnostics, defaultBpmnParams, BASE_BPMN, ADDED_TASK_BPMN, CHANGED_TASK_NAME_BPMN
+    bootBpmnDiffer, wireDiagnostics, defaultBpmnParams, BASE_BPMN, ADDED_TASK_BPMN, CHANGED_TASK_NAME_BPMN, HANDLER_BADGES_BPMN
 } = require('./support/boot-differ');
 
 // FEAT-0040: the notice over the canvas when the colours alone would mislead.
@@ -43,6 +43,24 @@ test('offers Show all for hidden changes', async ({ page }) => {
     await notice(page).getByRole('button', { name: 'Show all' }).click();
     await expect(visual(page, 'Task_1')).toHaveCSS('fill', MINOR);
     await expect(notice(page)).toHaveText('Only minor changes (1)');
+});
+
+test('offers Show all for a hidden change next to a shown one', async ({ page }) => {
+    const changed = HANDLER_BADGES_BPMN.replace('name="Score the Car"', 'name="Score the car"')
+        .replace('camunda:topic="scoreCar"', 'camunda:topic="rescoreCar"');
+    expect(changed).toContain('camunda:topic="rescoreCar"');
+    await bootBpmnDiffer(page, {
+        params: defaultBpmnParams({ reviewProfile: { 'integrations.implementation': { level: 'hidden' } } }),
+        fixtures: pair(HANDLER_BADGES_BPMN, changed)
+    });
+    const row = page.locator('table.changes-table tr[data-element-id="ExternalTask"]');
+    await expect(notice(page)).toHaveText('Only minor changes (1)1 change hidden by your settings Show all');
+    await expect(row).toContainText('General');
+    await expect(row).not.toContainText('Implementation');
+
+    await notice(page).getByRole('button', { name: 'Show all' }).click();
+    await expect(notice(page)).toBeHidden();
+    await expect(row).toContainText('Implementation');
 });
 
 test('says nothing for an ordinary diff', async ({ page }) => {

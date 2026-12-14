@@ -212,19 +212,25 @@ class ReviewFindings {
 
     // Per element, the highest level among the findings that touch each panel group (key null: no group); a group whose findings are all hidden is 'hidden'.
     groupLevels() {
-        const result = new Map();
-        for (const [id, all] of this.#byElement) {
-            for (const finding of all) {
-                for (const { group = null } of finding.changes) {
-                    const groups = result.get(id) ?? new Map();
-                    result.set(id, groups);
-                    if (!groups.has(group) || reviewLevelRank(finding.level) > reviewLevelRank(groups.get(group))) {
-                        groups.set(group, finding.level);
-                    }
+        return new Map([...this.#byElement].map(([id, all]) => [id, ReviewFindings.#groupLevelsOf(all)]));
+    }
+
+    // The panel groups of an element whose findings are all hidden.
+    hiddenGroupsOf(id) {
+        return [...ReviewFindings.#groupLevelsOf(this.#byElement.get(id) ?? [])]
+            .filter(([group, level]) => group !== null && level === 'hidden').map(([group]) => group);
+    }
+
+    static #groupLevelsOf(findings) {
+        const groups = new Map();
+        for (const finding of findings) {
+            for (const { group = null } of finding.changes) {
+                if (!groups.has(group) || reviewLevelRank(finding.level) > reviewLevelRank(groups.get(group))) {
+                    groups.set(group, finding.level);
                 }
             }
         }
-        return result;
+        return groups;
     }
 
     flagged() {
@@ -233,16 +239,18 @@ class ReviewFindings {
             .sort(ReviewFindings.compareReviewOrder);
     }
 
-    // Distinct elements: an element with minor and normal findings counts once, as normal.
+    // Distinct elements: an element with minor and normal findings counts once, as normal. An
+    // element counts as hidden when any of its changes is, even if another one shows.
     summary() {
         let hidden = 0;
         let minorCount = 0;
         let visible = 0;
-        for (const id of this.#byElement.keys()) {
+        for (const [id, findings] of this.#byElement) {
             const level = this.levelOf(id);
-            if (level === null) {
+            if (this.#survives(id) && findings.some(finding => finding.level === 'hidden')) {
                 hidden++;
-            } else {
+            }
+            if (level !== null) {
                 visible++;
                 minorCount += level === 'minor' ? 1 : 0;
             }

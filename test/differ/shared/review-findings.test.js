@@ -152,6 +152,27 @@ describe('ReviewFindings summary', () => {
         assert.equal(new ReviewFindings({}, RULES).summary().total, 0);
     });
 
+    it('counts an element whose hidden finding sits next to a visible one', () => {
+        const f = build([claim('A', ['labels.name']), claim('A', ['routing.cond'])], { 'routing.cond': { level: 'hidden' } });
+        assert.deepEqual(plain(f.summary()),
+            { total: 1, visible: 1, hidden: 1, minorCount: 1, minorOnly: true, layoutChanged: false });
+        f.setShowHidden(true);
+        assert.equal(f.summary().hidden, 0);
+        // an added element shows whatever its findings: nothing of it is hidden
+        const added = build([claim('B', ['routing.cond'], { side: 'head' })], { 'routing.cond': { level: 'hidden' } });
+        assert.equal(added.summary().hidden, 0);
+    });
+
+    it('names the groups whose findings are all hidden', () => {
+        const f = build([claim('A', ['labels.name'], { group: 'General' }), claim('A', ['routing.cond'], { group: 'Implementation' }),
+            claim('A', ['labels.doc'], { group: 'Implementation' })], { 'routing.cond': { level: 'hidden' } });
+        assert.deepEqual(plain(f.hiddenGroupsOf('A')), []);
+        const g = build([claim('A', ['labels.name'], { group: 'General' }), claim('A', ['routing.cond'], { group: 'Implementation' })],
+            { 'routing.cond': { level: 'hidden' } });
+        assert.deepEqual(plain(g.hiddenGroupsOf('A')), ['Implementation']);
+        assert.deepEqual(plain(g.hiddenGroupsOf('Z')), []);
+    });
+
     it('Show all re-picks the winner', () => {
         const f = build([claim('A', ['routing.cond', 'labels.name'])], { 'routing.cond': { level: 'hidden' } });
         assert.equal(f.findingsFor('A')[0].ruleId, 'labels.name');
