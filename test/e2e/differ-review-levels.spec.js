@@ -54,18 +54,25 @@ test('keeps the direction colour of an added element whatever its level', async 
 
 test('does not paint a panel group whose changes are all hidden', async ({ page }) => {
     wireDiagnostics(page);
-    // Task_1 is renamed (minor) and made asynchronous (other change, hidden here).
+    // Task_1 is renamed (minor) and made asynchronous (execution.async, a warning).
     const asyncTask = CHANGED_TASK_NAME_BPMN.replace('<bpmn:userTask id="Task_1"', '<bpmn:userTask id="Task_1" camunda:asyncBefore="true"');
     expect(asyncTask).not.toBe(CHANGED_TASK_NAME_BPMN);
-    await bootBpmnDiffer(page, {
-        params: withProfile({ 'other.change': { level: 'hidden' } }),
-        fixtures: { xmlByRef: { 'base-sha': BASE_BPMN, 'mr-sha': asyncTask } }
-    });
-    await element(page, 'Task_1').click();
     const header = (name) => page.locator('.bio-properties-panel-group-header').filter({
         has: page.locator('.bio-properties-panel-group-header-title', { hasText: new RegExp(`^${name}$`) })
     });
+    const fixtures = { xmlByRef: { 'base-sha': BASE_BPMN, 'mr-sha': asyncTask } };
+
+    // shown: the group is painted, so the hidden run below has something to miss
+    await bootBpmnDiffer(page, { fixtures });
+    await element(page, 'Task_1').click();
+    await expect(header('Asynchronous continuations')).toHaveCSS('background-color', CHANGED);
+
+    await bootBpmnDiffer(page, { params: withProfile({ 'execution.async': { level: 'hidden' } }), fixtures });
+    await expect(page.locator('.finding-badge')).toHaveCount(0);
+    await expect(page.locator('table.changes-table tr[data-element-id="Task_1"] .changes-table-level')).toHaveText('Minor');
+    await element(page, 'Task_1').click();
     await expect(header('General')).toHaveCSS('background-color', MINOR);
+    await expect(header('Asynchronous continuations')).toBeVisible();
     await expect(header('Asynchronous continuations')).not.toHaveCSS('background-color', MINOR);
     await expect(header('Asynchronous continuations')).not.toHaveCSS('background-color', CHANGED);
 });
