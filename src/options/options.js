@@ -37,12 +37,13 @@ function toggleBox(label, onChange) {
     return checkbox;
 }
 
-// Saves `next` (the stored profile with one change) and shows what was stored.
-async function save(next) {
+// Runs `write` (resolves to the stored profile) and shows what was stored; on a failure,
+// the error and what storage still holds.
+async function save(write) {
     // Cleared first so the live region announces every save, not only the first.
     els.status.textContent = '';
     try {
-        refresh(await saveReviewProfile(next));
+        refresh(await write());
         els.status.textContent = 'Saved';
     } catch (error) {
         els.status.textContent = String((error && error.message) || error);
@@ -55,12 +56,10 @@ let saving = Promise.resolve();
 
 // Applies `change(entry, profile)` to the overrides of one id of the stored profile.
 function update(id, change) {
-    saving = saving.then(async () => {
-        const next = await loadReviewProfile();
-        next[id] = { ...next[id] };
-        change(next[id], next);
-        await save(next);
-    });
+    saving = saving.then(() => save(() => updateReviewProfile(profile => {
+        profile[id] = { ...profile[id] };
+        change(profile[id], profile);
+    })));
     return saving;
 }
 
@@ -150,7 +149,7 @@ function applySearch() {
 els.search.addEventListener('input', applySearch);
 
 els.resetBtn.addEventListener('click', () => {
-    saving = saving.then(() => save({}));
+    saving = saving.then(() => save(() => saveReviewProfile({})));
 });
 
 for (const group of REVIEW_RULE_GROUPS) {

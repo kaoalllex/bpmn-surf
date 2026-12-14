@@ -90,3 +90,27 @@ test('keeps rules it does not know when saving', async ({ page }) => {
     await expect.poll(() => storedProfile(page))
         .toEqual({ 'future.rule': { level: 'warning' }, 'labels.name': { level: 'critical' } });
 });
+
+test('keeps the stored settings when they cannot be read, and saves the next change', async ({ page }) => {
+    await installChromeStub(page, { seed: { sync: { settings: {
+        reviewProfile: { 'future.rule': { level: 'warning' } }, colorScheme: 'blue-orange'
+    } } } });
+    await page.goto('/src/options/options.html');
+    await expect(control(page, 'Names level')).toBeVisible();
+    await page.evaluate(() => {
+        const get = chrome.storage.sync.get;
+        let failures = 1;
+        chrome.storage.sync.get = (...args) => (failures-- > 0 ? Promise.reject(new Error('sync read failed')) : get(...args));
+    });
+    await control(page, 'Names level').selectOption({ label: 'Hidden' });
+    await expect(page.locator('#status')).toHaveText('sync read failed');
+    expect((await stubState(page)).sync.settings).toEqual({
+        reviewProfile: { 'future.rule': { level: 'warning' } }, colorScheme: 'blue-orange'
+    });
+
+    await control(page, 'Names level').selectOption({ label: 'Critical' });
+    await expect(page.locator('#status')).toHaveText('Saved');
+    expect((await stubState(page)).sync.settings).toEqual({
+        reviewProfile: { 'future.rule': { level: 'warning' }, 'labels.name': { level: 'critical' } }, colorScheme: 'blue-orange'
+    });
+});

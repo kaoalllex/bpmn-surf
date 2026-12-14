@@ -29,15 +29,23 @@ async function loadSettings() {
     }
 }
 
+// Every write reads, changes and writes the whole object; its read is strict: a read that
+// fails throws, so a write never replaces settings it could not see. A stored value that is
+// not a settings object holds nothing to keep.
+async function updateSettings(change) {
+    const stored = (await chrome.storage.sync.get(SETTINGS_STORAGE_KEY))?.[SETTINGS_STORAGE_KEY];
+    const settings = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+    change(settings);
+    await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
+}
+
 async function loadHandlerAnnotations() {
     return normalizeHandlerAnnotations((await loadSettings()).handlerAnnotations);
 }
 
 async function saveHandlerAnnotations(annotations) {
     const normalized = normalizeHandlerAnnotations(annotations);
-    const settings = await loadSettings();
-    settings.handlerAnnotations = normalized;
-    await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
+    await updateSettings(settings => { settings.handlerAnnotations = normalized; });
     return normalized;
 }
 
@@ -47,9 +55,7 @@ async function loadColorScheme() {
 
 async function saveColorScheme(id) {
     const normalized = normalizeDiffColorScheme(id);
-    const settings = await loadSettings();
-    settings.colorScheme = normalized;
-    await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
+    await updateSettings(settings => { settings.colorScheme = normalized; });
     return normalized;
 }
 
@@ -58,10 +64,17 @@ async function loadReviewProfile() {
 }
 
 async function saveReviewProfile(profile) {
-    const normalized = normalizeReviewProfile(profile);
-    const settings = await loadSettings();
-    settings.reviewProfile = normalized;
-    await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
+    return updateReviewProfile(() => profile);
+}
+
+// change(profile) edits the stored profile in place or returns a replacement.
+async function updateReviewProfile(change) {
+    let normalized;
+    await updateSettings(settings => {
+        const profile = normalizeReviewProfile(settings.reviewProfile);
+        normalized = normalizeReviewProfile(change(profile) ?? profile);
+        settings.reviewProfile = normalized;
+    });
     return normalized;
 }
 
@@ -88,17 +101,28 @@ async function loadSiteKinds() {
  *        non-kind) forgets the site's choice
  */
 async function saveSiteKinds(changes) {
-    const settings = await loadSettings();
-    const kinds = normalizeSiteKinds(settings.siteKinds);
-    for (const [host, kind] of Object.entries(changes)) {
-        if (SITE_KINDS.includes(kind)) {
-            kinds[host] = kind;
-        } else {
-            delete kinds[host];
+    await updateSettings(settings => {
+        const kinds = normalizeSiteKinds(settings.siteKinds);
+        for (const [host, kind] of Object.entries(changes)) {
+            if (SITE_KINDS.includes(kind)) {
+                kinds[host] = kind;
+            } else {
+                delete kinds[host];
+            }
         }
-    }
-    settings.siteKinds = kinds;
-    await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
+        settings.siteKinds = kinds;
+    });
+}
+
+// What parseSettingsExport read, in one write: a rejected write (the sync quota) applies none
+// of it. The file's site types are added to the stored ones.
+async function saveImportedSettings({ handlerAnnotations, siteKinds, colorScheme, reviewProfile }) {
+    await updateSettings(settings => {
+        settings.reviewProfile = normalizeReviewProfile(reviewProfile);
+        settings.handlerAnnotations = normalizeHandlerAnnotations(handlerAnnotations);
+        settings.siteKinds = { ...normalizeSiteKinds(settings.siteKinds), ...normalizeSiteKinds(siteKinds) };
+        settings.colorScheme = normalizeDiffColorScheme(colorScheme);
+    });
 }
 
 async function loadUndetectedSites() {

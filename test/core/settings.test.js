@@ -153,6 +153,89 @@ describe('review profile', () => {
         assert.deepEqual(JSON.parse(JSON.stringify(parseSettingsExport(file()).reviewProfile)), {});
     });
 
+    const storage = (initial) => {
+        const state = { settings: initial, writes: 0, failGets: 0, failSet: false };
+        return { state, sync: {
+            get: async () => {
+                if (state.failGets > 0) {
+                    state.failGets--;
+                    throw new Error('sync read failed');
+                }
+                return JSON.parse(JSON.stringify({ settings: state.settings }));
+            },
+            set: async (items) => {
+                if (state.failSet) {
+                    throw new Error('QUOTA_BYTES_PER_ITEM quota exceeded');
+                }
+                state.writes++;
+                state.settings = JSON.parse(JSON.stringify(items.settings));
+            }
+        } };
+    };
+    const existing = { colorScheme: 'blue-orange', handlerAnnotations: { topic: ['T'], className: ['C'] },
+        siteKinds: { 'gitlab.example.com': 'gitlab' }, reviewProfile: { 'future.rule': { level: 'warning' } } };
+
+    it('writes nothing when the settings cannot be read', async () => {
+        const writes = [
+            scope => scope.saveReviewProfile({ 'labels.name': { level: 'hidden' } }),
+            scope => scope.updateReviewProfile(profile => { profile['labels.name'] = { level: 'hidden' }; }),
+            scope => scope.saveHandlerAnnotations({ topic: ['X'] }),
+            scope => scope.saveColorScheme('default'),
+            scope => scope.saveSiteKinds({ 'github.com': 'github' }),
+            scope => scope.saveImportedSettings({ handlerAnnotations: {}, siteKinds: {}, colorScheme: 'default', reviewProfile: {} })
+        ];
+        for (const write of writes) {
+            const scope = createScope();
+            const { state, sync } = storage(JSON.parse(JSON.stringify(existing)));
+            state.failGets = 1;
+            scope.window.chrome = { storage: { sync } };
+            await assert.rejects(write(scope), /sync read failed/);
+            assert.equal(state.writes, 0);
+            assert.deepEqual(state.settings, existing);
+        }
+    });
+
+    it('edits the stored profile in one read and one write', async () => {
+        const scope = createScope();
+        const { state, sync } = storage(JSON.parse(JSON.stringify(existing)));
+        scope.window.chrome = { storage: { sync } };
+        const saved = await scope.updateReviewProfile(profile => { profile['labels.name'] = { level: 'critical' }; });
+        const expected = { 'future.rule': { level: 'warning' }, 'labels.name': { level: 'critical' } };
+        assert.deepEqual(JSON.parse(JSON.stringify(saved)), expected);
+        assert.deepEqual(state.settings, { ...existing, reviewProfile: expected });
+        assert.equal(state.writes, 1);
+    });
+
+    it('replaces a stored value that is not a settings object', async () => {
+        for (const malformed of ['x', [], 5]) {
+            const scope = createScope();
+            const { state, sync } = storage(malformed);
+            scope.window.chrome = { storage: { sync } };
+            await scope.saveReviewProfile({ 'labels.name': { level: 'hidden' } });
+            assert.deepEqual(state.settings, { reviewProfile: { 'labels.name': { level: 'hidden' } } });
+        }
+    });
+
+    it('imports every field in one write, merging the site types', async () => {
+        const scope = createScope();
+        const { state, sync } = storage(JSON.parse(JSON.stringify(existing)));
+        scope.window.chrome = { storage: { sync } };
+        await scope.saveImportedSettings({ handlerAnnotations: { topic: ['N'] }, siteKinds: { 'github.com': 'github' },
+            colorScheme: 'default', reviewProfile: { 'labels.name': { level: 'hidden' } } });
+        assert.equal(state.writes, 1);
+        assert.deepEqual(state.settings, {
+            colorScheme: 'default', handlerAnnotations: { topic: ['N'], className: [] },
+            siteKinds: { 'gitlab.example.com': 'gitlab', 'github.com': 'github' },
+            reviewProfile: { 'labels.name': { level: 'hidden' } }
+        });
+
+        state.failSet = true;
+        const before = JSON.parse(JSON.stringify(state.settings));
+        await assert.rejects(scope.saveImportedSettings({ handlerAnnotations: {}, siteKinds: {}, colorScheme: 'blue-orange',
+            reviewProfile: {} }), /quota/);
+        assert.deepEqual(state.settings, before);
+    });
+
     it('imports the rest of a file whose profile is malformed', () => {
         const parsed = parseSettingsExport(file({ reviewProfile: [] }));
         assert.deepEqual(JSON.parse(JSON.stringify(parsed.reviewProfile)), {});
