@@ -21,7 +21,7 @@ class BpmnXmlAnalyzer {
         const addedIds = new Set([...headDiff.missingShapeIds, ...headDiff.missingRowIds]);
         const dialects = { base: detectCamundaDialect(baseXml).id, head: detectCamundaDialect(headXml).id };
         const order = BpmnXmlAnalyzer.mergedOrder(baseDoc, headDoc);
-        const displayable = [baseDoc, headDoc].map(doc => BpmnXmlAnalyzer.#displayedIds(doc));
+        const displayable = [baseDoc, headDoc].map(doc => BpmnXmlAnalyzer.displayedIds(doc));
 
         const records = [
             ...headDiff.changes.map(change => ({ change, flipped: false, doc: headDoc, displayed: displayable[1] })),
@@ -127,7 +127,7 @@ class BpmnXmlAnalyzer {
     }
 
     // null: the document has no diagram section, every id counts as displayed
-    static #displayedIds(doc) {
+    static displayedIds(doc) {
         const shapes = Array.from(doc.querySelectorAll('BPMNShape, BPMNEdge'));
         return shapes.length === 0 ? null
             : new Set(shapes.map(shape => shape.getAttribute('bpmnElement')));

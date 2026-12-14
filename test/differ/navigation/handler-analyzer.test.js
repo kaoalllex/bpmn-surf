@@ -98,6 +98,26 @@ describe('HandlerAnalyzer', () => {
         assert.deepEqual(claimsFor(sub(), sub(), changed('topic:charge')).map(claim => claim.change.elementId), ['Task_9']);
     });
 
+    it('puts a handler without a shape on the shape that shows it', async () => {
+        const deep = () => definitions(bpmnProcess('Process_1', [
+            bo({ $type: 'bpmn:SubProcess', id: 'Sub_1', flowElements: [externalTask('Task_9', 'charge')] })]));
+        const di = shapes => `<bpmndi:BPMNDiagram xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"><bpmndi:BPMNPlane>${
+            shapes.map(id => `<bpmndi:BPMNShape bpmnElement="${id}"/>`).join('')}</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>`;
+        const xml = shapes => '<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="Process_1">'
+            + `<subProcess id="Sub_1"><serviceTask id="Task_9"/></subProcess></process>${di(shapes)}</definitions>`;
+        const moddle = { fromXML: async () => ({ rootElement: deep() }) };
+        const run = (baseXml, headXml) => HandlerAnalyzer.run({ moddle, baseXml, headXml,
+            changedHandlers: changed('topic:charge'), dialect: CAMUNDA_DIALECT.C7 });
+
+        const collapsed = await run(xml(['Sub_1']), xml(['Sub_1']));
+        assert.deepEqual(plain(collapsed.claims.map(claim => [claim.change.elementId, claim.change.elementType, claim.change.side])),
+            [['Sub_1', 'bpmn:subProcess', 'both']]);
+        const added = await run(null, xml(['Sub_1']));
+        assert.deepEqual(plain(added.claims.map(claim => [claim.change.elementId, claim.change.side])), [['Sub_1', 'head']]);
+        const ownPlane = await run(xml(['Sub_1', 'Task_9']), xml(['Sub_1', 'Task_9']));
+        assert.deepEqual(plain(ownPlane.claims.map(claim => claim.change.elementId)), ['Task_9']);
+    });
+
     // The rejection is logged, and the log ships with a feedback report.
     it('rejects an unparsable version without quoting the document', async () => {
         const parseError = new Error('unparsable content Pay supplier PRIVATE-MARKER-42 detected\n'

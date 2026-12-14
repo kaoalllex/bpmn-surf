@@ -26,7 +26,7 @@ class HandlerAnalyzer {
         for (const side of ['base', 'head']) {
             for (const { id, type, keys } of elements[side] ?? []) {
                 const known = byId.get(id);
-                byId.set(id, { type, sides: [...(known?.sides ?? []), side],
+                byId.set(id, { type, sides: [...new Set([...(known?.sides ?? []), side])],
                     changed: known?.changed || keys.some(key => changedHandlers.has(key)) });
             }
         }
@@ -48,8 +48,21 @@ class HandlerAnalyzer {
             (xml ? HandlerAnalyzer.elementsOf((await parse(xml)).rootElement, dialect) : []);
         const [base, head] = await Promise.all([elementsOf(baseXml), elementsOf(headXml)]);
         const dialects = { base: detectCamundaDialect(baseXml).id, head: detectCamundaDialect(headXml).id };
-        const order = BpmnXmlAnalyzer.mergedOrder(parseXml(baseXml), parseXml(headXml));
-        return { claims: HandlerAnalyzer.claims(changedHandlers, { base, head }, dialects, order) };
+        const [baseDoc, headDoc] = [parseXml(baseXml), parseXml(headXml)];
+        const order = BpmnXmlAnalyzer.mergedOrder(baseDoc, headDoc);
+        const elements = { base: HandlerAnalyzer.#onShapes(baseDoc, base), head: HandlerAnalyzer.#onShapes(headDoc, head) };
+        return { claims: HandlerAnalyzer.claims(changedHandlers, elements, dialects, order) };
+    }
+
+    // An element without a shape (inside a collapsed subprocess drawn without its own plane)
+    // goes to the nearest one that shows it, as the XML analyzer does.
+    static #onShapes(doc, elements) {
+        const displayed = BpmnXmlAnalyzer.displayedIds(doc);
+        const typeOf = new Map(elements.map(({ id, type }) => [id, type]));
+        return elements.map(element => {
+            const id = BpmnXmlAnalyzer.displayedOwner(doc, displayed, element.id);
+            return id === element.id ? element : { ...element, id, type: typeOf.get(id) ?? element.type };
+        });
     }
 
     // moddle names types like 'bpmn:ServiceTask'; the review vocabulary uses the XML tag 'bpmn:serviceTask'
