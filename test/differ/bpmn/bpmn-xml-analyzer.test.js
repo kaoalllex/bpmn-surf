@@ -208,6 +208,34 @@ describe('BpmnXmlAnalyzer.baseWaitOf', () => {
     });
 });
 
+describe('BpmnXmlAnalyzer joining gateways', () => {
+    it('counts the incoming flows once per comparison, not once per gateway', () => {
+        const doc = body => '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL">'
+            + `<bpmn:process id="P" isExecutable="true"><bpmn:startEvent id="S" />${body}</bpmn:process></bpmn:definitions>`;
+        const joins = Array.from({ length: 5 }, (_, i) => `<bpmn:parallelGateway id="J${i}" />`
+            + `<bpmn:sequenceFlow id="A${i}" sourceRef="S" targetRef="J${i}" /><bpmn:sequenceFlow id="B${i}" sourceRef="S" targetRef="J${i}" />`).join('');
+        const [baseXml, headXml] = [doc(joins), doc('')];
+        const diffs = { headDiff: comparator().compare(headXml, baseXml), baseDiff: comparator().compare(baseXml, headXml) };
+        const proto = window.Document.prototype;
+        const original = proto.getElementsByTagName;
+        let scans = 0;
+        proto.getElementsByTagName = function (name) {
+            scans += name === 'bpmn:sequenceFlow' ? 1 : 0;
+            return original.call(this, name);
+        };
+        let result;
+        try {
+            result = run({ baseXml, headXml, ...diffs });
+        } finally {
+            proto.getElementsByTagName = original;
+        }
+        assert.equal(scans, 1);
+        for (let i = 0; i < 5; i++) {
+            assert.ok(claimsOn(result, `J${i}`).some(claim => claim.ruleIds.includes('migration.wait-state')), `J${i}`);
+        }
+    });
+});
+
 describe('BpmnXmlAnalyzer coverage over the fixture pairs', () => {
     const names = fs.readdirSync(E2E).filter(f => f.endsWith('.bpmn')).sort();
     const pairs = [];

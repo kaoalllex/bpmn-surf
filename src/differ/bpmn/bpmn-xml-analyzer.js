@@ -30,6 +30,12 @@ class BpmnXmlAnalyzer {
         ];
         const seen = new Set();
         const baseWaits = new Map();
+        // counted on the first joining gateway, then reused: one scan of the flows per comparison
+        let incoming = null;
+        const incomingOf = id => {
+            incoming ??= BpmnXmlAnalyzer.#incomingCounts(baseDoc);
+            return incoming.get(id) ?? 0;
+        };
         const claims = [];
         for (const { change, flipped, doc, displayed } of records) {
             const elementId = BpmnXmlAnalyzer.displayedOwner(doc, displayed, change.elementId);
@@ -38,7 +44,7 @@ class BpmnXmlAnalyzer {
                 : doc.getElementById(elementId)?.tagName ?? change.elementType;
             const reviewChange = BpmnXmlAnalyzer.toReviewChange({ ...change, elementId, elementType }, flipped, side, dialects);
             if (!baseWaits.has(change.elementId)) {
-                baseWaits.set(change.elementId, BpmnXmlAnalyzer.baseWaitOf(baseDoc, change.elementId, dialects.base));
+                baseWaits.set(change.elementId, BpmnXmlAnalyzer.baseWaitOf(baseDoc, change.elementId, dialects.base, incomingOf));
             }
             const baseWait = baseWaits.get(change.elementId);
             if (baseWait) {
@@ -70,7 +76,8 @@ class BpmnXmlAnalyzer {
 
     // Where instances wait on this element of the base document: 'state' (they sit on it),
     // 'subscription' (an event subscription they hold) or null.
-    static baseWaitOf(doc, id, dialect) {
+    // incomingOf(id): the number of sequence flows into id.
+    static baseWaitOf(doc, id, dialect, incomingOf = each => BpmnXmlAnalyzer.#incomingCounts(doc).get(each) ?? 0) {
         const node = doc.getElementById(id);
         let process = node;
         while (process && process.tagName !== 'bpmn:process') {
@@ -91,9 +98,7 @@ class BpmnXmlAnalyzer {
             return 'state';
         }
         if (tag === 'bpmn:parallelGateway') {
-            const incoming = Array.from(doc.getElementsByTagName('bpmn:sequenceFlow'))
-                .filter(flow => flow.getAttribute('targetRef') === id).length;
-            return incoming >= 2 ? 'state' : null;
+            return incomingOf(id) >= 2 ? 'state' : null;
         }
         if (dialect === 'c7') {
             const isAsync = each => ['asyncBefore', 'asyncAfter', 'async'].some(name => each?.getAttribute(`camunda:${name}`) === 'true');
@@ -102,6 +107,15 @@ class BpmnXmlAnalyzer {
         }
         return dialect === 'c8' && Array.from(child('bpmn:extensionElements')?.children ?? [])
             .some(each => each.tagName === 'zeebe:taskDefinition') ? 'state' : null;
+    }
+
+    static #incomingCounts(doc) {
+        const counts = new Map();
+        for (const flow of doc.getElementsByTagName('bpmn:sequenceFlow')) {
+            const target = flow.getAttribute('targetRef');
+            counts.set(target, (counts.get(target) ?? 0) + 1);
+        }
+        return counts;
     }
 
     // One merged document order of every id: the head ids in head order; an id only the base has
