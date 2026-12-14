@@ -65,14 +65,26 @@ describe('DmnDiffPainter.paint', () => {
         assert.equal(inputCell.style.backgroundColor, colorOf(document, '#8888ff'));
     });
 
-    it('paints output cell parent by label text', () => {
+    it('paints an output header by its position, not its label', () => {
         const { DmnDiffPainter, DiffType, document } = createPaintedScope();
+        // a second output with the same label; dmn-js gives the header cells no id
+        document.querySelector('th.output-cell').insertAdjacentHTML('afterend',
+            '<th class="output-cell"><span class="output-label">Discount</span></th>');
+        const outputIds = ['Output_1', 'Output_2'];
+        const [first, second] = document.querySelectorAll('th.output-cell');
         new DmnDiffPainter(DIFF_COLOR_SCHEMES.default).paint(
-            { ...emptyDiff, changedOutputLabels: ['Discount'] },
+            { ...emptyDiff, changedOutputLabels: ['Discount'], changedOutputIds: ['Output_2'], outputIds },
             DiffType.ADD
         );
-        const outputHeader = document.querySelector('.output-label').parentElement;
-        assert.equal(outputHeader.style.backgroundColor, colorOf(document, '#8888ff'));
+        assert.equal(second.style.backgroundColor, colorOf(document, '#8888ff'));
+        assert.equal(first.style.backgroundColor, '');
+
+        new DmnDiffPainter(DIFF_COLOR_SCHEMES.default).paint(
+            { ...emptyDiff, missingOutputLabels: ['Discount'], missingOutputIds: ['Output_2'], outputIds },
+            DiffType.REMOVE
+        );
+        assert.equal(second.style.backgroundColor, colorOf(document, '#ff8888'));
+        assert.equal(first.style.backgroundColor, '');
     });
 
     it('paints the whole row of a missing rule', () => {

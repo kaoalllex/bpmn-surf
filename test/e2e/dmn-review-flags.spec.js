@@ -73,10 +73,32 @@ test('marks and reveals flagged column headers', async ({ page }) => {
     await counter(page).click();
     await expect(page.locator('.input-cell[data-col-id="Input_1"]').first()).toHaveClass(/review-reveal/);
 
+    // dmn-js gives an output's header no id; its body cells have one and must not carry the marker
     await boot(page, BASE_DMN, CHANGED_OUTPUT_LABEL_DMN, flagged);
-    await expect(page.locator('.output-cell[data-col-id="Output_1"] .finding-badge-warning').first()).toBeVisible();
+    await expect(page.locator('th.output-cell .finding-badge-warning')).toHaveCount(1);
+    await expect(page.locator('td.output-cell .finding-badge')).toHaveCount(0);
     await counter(page).click();
-    await expect(page.locator('.output-cell[data-col-id="Output_1"]').first()).toHaveClass(/review-reveal/);
+    await expect(page.locator('th.output-cell')).toHaveClass(/review-reveal/);
+});
+
+test('marks and paints the changed one of two outputs with the same label, on both sides', async ({ page }) => {
+    const second = '<output id="Output_2" label="Discount" name="rate" typeRef="double" />';
+    const entry = n => `<outputEntry id="Rate_${n}"><text>0</text></outputEntry>`;
+    const withSecond = name => BASE_DMN.replace('<output id="Output_1" label="Discount" name="discount" typeRef="double" />',
+        `<output id="Output_1" label="Discount" name="discount" typeRef="double" />${second.replace('rate', name)}`)
+        .replace('<text>0</text>\n        </outputEntry>', `<text>0</text>\n        </outputEntry>${entry(1)}`)
+        .replace('<text>0.1</text>\n        </outputEntry>', `<text>0.1</text>\n        </outputEntry>${entry(2)}`);
+    expect(withSecond('rate')).toContain('Rate_2');
+    await boot(page, withSecond('rate'), withSecond('ratio'));
+    for (const label of ['Changed · feature', 'Original · master']) {
+        await expect(page.locator('span', { hasText: label })).toBeVisible();
+        const [first, other] = [page.locator('th.output-cell').nth(0), page.locator('th.output-cell').nth(1)];
+        await expect(other.locator('.finding-badge-critical')).toHaveCount(1);
+        await expect(other).toHaveCSS('background-color', 'rgb(136, 136, 255)');
+        await expect(first.locator('.finding-badge')).toHaveCount(0);
+        await expect(first).not.toHaveCSS('background-color', 'rgb(136, 136, 255)');
+        await page.getByRole('button', { name: 'Switch branch' }).click();
+    }
 });
 
 // The other decisions of the file are only logged (FEAT-0045): no counter, no marker on the shown one.

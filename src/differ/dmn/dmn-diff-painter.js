@@ -7,6 +7,7 @@ class DmnDiffPainter {
     #colors;
     // elementType by element id of the last painted diff: tells a table from a decision
     #typeById = new Map();
+    #outputIds = [];
     #revealTimer = null;
 
     constructor(colors) {
@@ -18,14 +19,14 @@ class DmnDiffPainter {
     // ids keep the direction colour.
     paint(diff, diffTypeForMissing, levelOf = () => 'normal') {
         this.#typeById = new Map((diff.changes ?? []).map(change => [change.elementId, change.elementType]));
+        this.#outputIds = diff.outputIds ?? [];
         const fillOf = (id) => {
             const level = levelOf(id);
             return level === null ? null : this.#colors.categories[level === 'minor' ? 'minor' : 'changed'].fill;
         };
         this.#paintHeaderDiffs(diff.headerDiffSelectors, diff.changes ?? [], fillOf);
         this.#paintInputDiffs(diffTypeForMissing, diff.missingInputIds, diff.changedInputIds, fillOf);
-        this.#paintOutputDiffs(diffTypeForMissing, diff.missingOutputLabels, diff.changedOutputLabels,
-            diff.changedOutputIds ?? [], fillOf);
+        this.#paintOutputDiffs(diffTypeForMissing, diff.missingOutputIds ?? [], diff.changedOutputIds ?? [], fillOf);
         this.#paintRulesDiffs(diffTypeForMissing, diff.missingRuleIds, diff.changedRuleIdToDiffsMap, fillOf);
     }
 
@@ -74,7 +75,7 @@ class DmnDiffPainter {
             case 'input':
                 return document.querySelector(`.input-cell[data-col-id="${elementId}"]`);
             case 'output':
-                return document.querySelector(`.output-cell[data-col-id="${elementId}"]`);
+                return this.#outputHeader(elementId);
             default:
                 return null;
         }
@@ -123,27 +124,24 @@ class DmnDiffPainter {
         }
     }
 
-    #paintOutputDiffs(diffTypeForMissing, missingOutputLabels, changedOutputLabels, changedOutputIds, fillOf) {
-        const outputLabelElems = Array.from(document.querySelectorAll('.output-label'));
+    // dmn-js gives an output's header cell no id (its body cells have one), and two outputs can
+    // share a label: the header is found by the output's position among the table's outputs.
+    #outputHeader(id) {
+        return document.querySelectorAll('th.output-cell')[this.#outputIds.indexOf(id)] ?? null;
+    }
 
-        if (missingOutputLabels.length > 0) {
-            // console.debug('missingOutputLabels', missingOutputLabels);
-            for (const missingOutputLabel of missingOutputLabels) {
-                const cell = outputLabelElems.find(e => e.textContent === missingOutputLabel);
-                if (cell && cell.parentElement) {
-                    cell.parentElement.style.backgroundColor = this.#colors.categories[diffTypeForMissing.name].fill;
-                }
+    #paintOutputDiffs(diffTypeForMissing, missingOutputIds, changedOutputIds, fillOf) {
+        for (const id of missingOutputIds) {
+            const cell = this.#outputHeader(id);
+            if (cell) {
+                cell.style.backgroundColor = this.#colors.categories[diffTypeForMissing.name].fill;
             }
         }
-
-        if (changedOutputLabels.length > 0) {
-            // console.debug('changedOutputLabels', changedOutputLabels);
-            for (const [index, changedOutputLabel] of changedOutputLabels.entries()) {
-                const cell = outputLabelElems.find(e => e.textContent === changedOutputLabel);
-                const fill = fillOf(changedOutputIds[index]);
-                if (cell && cell.parentElement && fill) {
-                    cell.parentElement.style.backgroundColor = fill;
-                }
+        for (const id of changedOutputIds) {
+            const cell = this.#outputHeader(id);
+            const fill = fillOf(id);
+            if (cell && fill) {
+                cell.style.backgroundColor = fill;
             }
         }
     }

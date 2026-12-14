@@ -4,7 +4,7 @@ class DmnXmlComparator {
     // The diff of a decision the other version has no table for: nothing of it to compare.
     static emptyDiff() {
         return { headerDiffSelectors: [], missingInputIds: [], changedInputIds: [], missingOutputLabels: [],
-            changedOutputLabels: [], missingOutputIds: [], changedOutputIds: [], missingRuleIds: [],
+            changedOutputLabels: [], missingOutputIds: [], changedOutputIds: [], outputIds: [], missingRuleIds: [],
             changedRuleIdToDiffsMap: new Map(), changedOtherDecisionIds: [], changes: [], counterpartId: null };
     }
 
@@ -212,7 +212,9 @@ class DmnXmlComparator {
                 }
             }
         }
-        return { missingOutputLabels, changedOutputLabels, missingOutputIds, changedOutputIds };
+        // dmn-js gives an output's header cell no id: the painter finds it by position
+        const outputIds = Array.from(myOutputNodes, node => node.getAttribute('id'));
+        return { missingOutputLabels, changedOutputLabels, missingOutputIds, changedOutputIds, outputIds };
     }
 
     #compareRules(myDecisionTableNode, otherTable, changes) {
