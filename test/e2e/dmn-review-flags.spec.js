@@ -2,7 +2,7 @@
 
 const { test, expect } = require('@playwright/test');
 const {
-    bootDmnDiffer, wireDiagnostics, defaultDmnParams, BASE_DMN, ADDED_RULE_DMN, ADDED_INPUT_COLUMN_DMN, CHANGED_INPUT_DMN, CHANGED_OUTPUT_LABEL_DMN,
+    bootDmnDiffer, wireDiagnostics, defaultDmnParams, BASE_DMN, ADDED_RULE_DMN, ADDED_INPUT_COLUMN_DMN, CHANGED_INPUT_DMN, CHANGED_OUTPUT_LABEL_DMN, CHANGED_HEADER_DMN,
     TWO_DECISIONS_DMN, TWO_DECISIONS_CHANGED_DMN
 } = require('./support/boot-differ');
 
@@ -116,6 +116,25 @@ test('flags an added rule and an added column with the default profile', async (
 
     await boot(page, BASE_DMN, ADDED_INPUT_COLUMN_DMN);
     await expect(page.locator('.input-cell[data-col-id="Input_2"] .finding-badge-critical').first()).toBeVisible();
+});
+
+test('keeps a renamed table\'s level and marker on both sides', async ({ page }) => {
+    const head = CHANGED_HEADER_DMN.replace('id="DecisionTable_1"', 'id="DecisionTable_9"');
+    expect(head).toContain('DecisionTable_9');
+    await boot(page, BASE_DMN, head);
+    for (const label of ['Changed · feature', 'Original · master']) {
+        await expect(page.locator('span', { hasText: label })).toBeVisible();
+        await expect(page.locator('.hit-policy .finding-badge-critical')).toHaveCount(1);
+        await expect(counter(page)).toHaveText('⚠ 1');
+        await page.getByRole('button', { name: 'Switch branch' }).click();
+    }
+
+    await boot(page, BASE_DMN, head, { 'dmn.hit-policy': { level: 'hidden' } });
+    for (const label of ['Changed · feature', 'Original · master']) {
+        await expect(page.locator('span', { hasText: label })).toBeVisible();
+        await expect(page.locator('span.hit-policy-value')).not.toHaveCSS('background-color', 'rgb(136, 136, 255)');
+        await page.getByRole('button', { name: 'Switch branch' }).click();
+    }
 });
 
 test('reviews a table whose base decision is a literal expression', async ({ page }) => {

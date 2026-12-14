@@ -18,6 +18,9 @@ class ReviewFindings {
     #listeners = [];
     #findings = [];
     #byElement = new Map();
+    // A paired element whose id differs between the versions (a renamed pool-less process,
+    // DMN table or decision) has its findings under the head id: base id -> head id.
+    #aliases = new Map();
 
     constructor(profile = {}, rules = REVIEW_RULES) {
         this.#profile = normalizeReviewProfile(profile);
@@ -27,9 +30,26 @@ class ReviewFindings {
         }
     }
 
-    add(analyzerId, claims, { layoutChanged = false, order = new Map() } = {}) {
+    add(analyzerId, claims, { layoutChanged = false, order = new Map(), aliases = new Map() } = {}) {
         this.#ingest(analyzerId, claims, layoutChanged, order);
+        aliases.forEach((headId, baseId) => this.#aliases.set(baseId, headId));
         this.#notify();
+    }
+
+    // The id an element has on a side ('base' | 'head'), given the id its findings carry.
+    idOnSide(id, side) {
+        if (side === 'base') {
+            for (const [baseId, headId] of this.#aliases) {
+                if (headId === id) {
+                    return baseId;
+                }
+            }
+        }
+        return id;
+    }
+
+    #canonical(id) {
+        return this.#aliases.get(id) ?? id;
     }
 
     // All or nothing: a malformed result throws before any field is touched.
@@ -48,7 +68,7 @@ class ReviewFindings {
     }
 
     orderOf(id) {
-        return this.#orders.get(id);
+        return this.#orders.get(this.#canonical(id));
     }
 
     // Critical, then warning, then everything else; each band in document order.
@@ -159,7 +179,7 @@ class ReviewFindings {
 
     // Non-hidden findings of an element, highest level first.
     findingsFor(id) {
-        return this.#visible(this.#byElement.get(id) ?? []);
+        return this.#visible(this.#byElement.get(this.#canonical(id)) ?? []);
     }
 
     findingsOnSide(side) {
@@ -167,7 +187,7 @@ class ReviewFindings {
         for (const id of this.#byElement.keys()) {
             const findings = this.findingsFor(id).filter(finding => finding.side === 'both' || finding.side === side);
             if (findings.length > 0) {
-                result.set(id, findings);
+                result.set(this.idOnSide(id, side), findings);
             }
         }
         return result;
@@ -176,7 +196,7 @@ class ReviewFindings {
     // The highest non-hidden level. An element whose findings are all hidden has none
     // (null) — unless it was added or removed: that always shows, at Normal.
     levelOf(id) {
-        const all = this.#byElement.get(id) ?? [];
+        const all = this.#byElement.get(this.#canonical(id)) ?? [];
         const shown = this.findingsFor(id);
         if (shown.length > 0) {
             return shown[0].level;
@@ -185,7 +205,7 @@ class ReviewFindings {
     }
 
     #survives(id) {
-        return (this.#byElement.get(id)?.[0].side ?? 'both') === 'both';
+        return (this.#byElement.get(this.#canonical(id))?.[0].side ?? 'both') === 'both';
     }
 
     isShown(id, hideMinor) {
@@ -212,12 +232,14 @@ class ReviewFindings {
 
     // Per element, the highest level among the findings that touch each panel group (key null: no group); a group whose findings are all hidden is 'hidden'.
     groupLevels() {
-        return new Map([...this.#byElement].map(([id, all]) => [id, ReviewFindings.#groupLevelsOf(all)]));
+        const result = new Map([...this.#byElement].map(([id, all]) => [id, ReviewFindings.#groupLevelsOf(all)]));
+        this.#aliases.forEach((headId, baseId) => result.has(headId) && result.set(baseId, result.get(headId)));
+        return result;
     }
 
     // The panel groups of an element whose findings are all hidden.
     hiddenGroupsOf(id) {
-        return [...ReviewFindings.#groupLevelsOf(this.#byElement.get(id) ?? [])]
+        return [...ReviewFindings.#groupLevelsOf(this.#byElement.get(this.#canonical(id)) ?? [])]
             .filter(([group, level]) => group !== null && level === 'hidden').map(([group]) => group);
     }
 

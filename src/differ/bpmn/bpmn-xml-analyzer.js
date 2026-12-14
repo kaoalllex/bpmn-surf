@@ -60,7 +60,12 @@ class BpmnXmlAnalyzer {
             claims.push({ change: reviewChange, ruleIds,
                 order: order.get(elementId) ?? Number.MAX_SAFE_INTEGER });
         }
-        return { claims, layoutChanged: headDiff.layoutChanged, order };
+        return { claims, layoutChanged: headDiff.layoutChanged, order, aliases: BpmnXmlAnalyzer.aliasesOf(headDiff) };
+    }
+
+    // base id -> head id of the elements the head diff paired under another id
+    static aliasesOf(headDiff) {
+        return new Map([...(headDiff.pairedIds ?? [])].map(([headId, baseId]) => [baseId, headId]));
     }
 
     // flipped: the record is oriented base -> mine, so before = mine and added <-> removed

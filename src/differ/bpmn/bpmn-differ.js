@@ -826,10 +826,10 @@ class BpmnDiffer {
                 head: this.#xmlComparator.compare(mrXml, branchXml),
                 base: this.#xmlComparator.compare(branchXml, mrXml)
             };
-            const { claims, layoutChanged, order } = new BpmnXmlAnalyzer(this.#xmlComparator).run({
+            const { claims, layoutChanged, order, aliases } = new BpmnXmlAnalyzer(this.#xmlComparator).run({
                 baseXml: branchXml, headXml: mrXml, headDiff: this.#diffs.head, baseDiff: this.#diffs.base
             });
-            this.#review.add(BpmnXmlAnalyzer.ID, claims, { layoutChanged, order });
+            this.#review.add(BpmnXmlAnalyzer.ID, claims, { layoutChanged, order, aliases });
             this.#review.setStatus(BpmnXmlAnalyzer.ID, 'done');
         } catch (error) {
             console.warn('cannot review the changes', error);
@@ -892,7 +892,7 @@ class BpmnDiffer {
         if (finding.side !== 'both' && finding.side !== this.#shownSide()) {
             await (finding.side === 'base' ? this.#showBranch() : this.#showMr());
         }
-        this.#changesTableView.revealElement(finding.elementId);
+        this.#changesTableView.revealElement(this.#review.idOnSide(finding.elementId, this.#shownSide()));
     }
 
     async #onSelectedElementChanged(elemId) {

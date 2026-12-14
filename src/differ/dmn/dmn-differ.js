@@ -309,10 +309,10 @@ class DmnDiffer {
         // "Show all" holds for every decision of the file, not only the one it was clicked on.
         review.setShowHidden(this.#showHidden);
         try {
-            const { claims, layoutChanged, order } = new DmnXmlAnalyzer(this.#xmlComparator).run({
+            const { claims, layoutChanged, order, aliases } = new DmnXmlAnalyzer(this.#xmlComparator).run({
                 baseXml: branchXml, headXml: mrXml, decisionId, headDiff: diffs.head, baseDiff: diffs.base
             });
-            review.add(DmnXmlAnalyzer.ID, claims, { layoutChanged, order });
+            review.add(DmnXmlAnalyzer.ID, claims, { layoutChanged, order, aliases });
             review.setStatus(DmnXmlAnalyzer.ID, 'done');
         } catch (error) {
             console.warn('cannot review the changes', error);
@@ -336,7 +336,7 @@ class DmnDiffer {
         if (finding.side !== 'both' && finding.side !== this.#shownSide()) {
             await (finding.side === 'base' ? this.#showBranch() : this.#showMr());
         }
-        this.#diffPainter.reveal(finding.elementId);
+        this.#diffPainter.reveal(this.#reviewed?.review.idOnSide(finding.elementId, this.#shownSide()) ?? finding.elementId);
     }
 
     // Header file descriptor for a side (FEAT-0026): its path + display name plus

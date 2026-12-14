@@ -140,6 +140,27 @@ describe('ReviewFindings order', () => {
     });
 });
 
+describe('ReviewFindings paired ids', () => {
+    it('answers for a paired element under its id on either side, counted once', () => {
+        const f = new ReviewFindings({}, RULES);
+        f.add('xml', [claim('Head_1', ['events.msg'], { group: 'Message' })],
+            { order: new Map([['Head_1', 3]]), aliases: new Map([['Base_1', 'Head_1']]) });
+        for (const id of ['Head_1', 'Base_1']) {
+            assert.equal(f.levelOf(id), 'warning', id);
+            assert.equal(f.findingsFor(id)[0].ruleId, 'events.msg', id);
+            assert.equal(f.groupLevels().get(id).get('Message'), 'warning', id);
+            assert.equal(f.orderOf(id), 3, id);
+        }
+        assert.deepEqual([...f.findingsOnSide('head').keys()], ['Head_1']);
+        assert.deepEqual([...f.findingsOnSide('base').keys()], ['Base_1']);
+        assert.equal(f.idOnSide('Head_1', 'base'), 'Base_1');
+        assert.equal(f.idOnSide('Head_1', 'head'), 'Head_1');
+        assert.equal(f.idOnSide('Other', 'base'), 'Other');
+        assert.equal(f.summary().total, 1);
+        assert.equal(f.flagged().length, 1);
+    });
+});
+
 describe('ReviewFindings summary', () => {
     it('summarizes for the notice', () => {
         const f = build([claim('A', ['labels.name']), claim('A', ['other.change']), claim('B', ['labels.name']),

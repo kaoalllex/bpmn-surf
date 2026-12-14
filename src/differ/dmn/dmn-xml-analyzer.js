@@ -30,6 +30,6 @@ class DmnXmlAnalyzer {
             return { change: reviewChange, ruleIds: matchingReviewRuleIds(reviewChange, DmnXmlAnalyzer.ID),
                 order: order.get(change.elementId) ?? order.get(change.elementId.split('/')[0]) ?? Number.MAX_SAFE_INTEGER };
         });
-        return { claims, layoutChanged: false, order };
+        return { claims, layoutChanged: false, order, aliases: BpmnXmlAnalyzer.aliasesOf(headDiff) };
     }
 }

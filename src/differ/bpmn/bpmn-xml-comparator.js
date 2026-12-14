@@ -540,7 +540,8 @@ class BpmnXmlComparator {
      *     or whose panel header text changes for another reason, e.g. cancelActivity
      *     or isInterrupting),
      *   subProcessWithChangesIds (subprocesses that are not changed themselves
-     *     but contain an added, removed or changed element at any depth)
+     *     but contain an added, removed or changed element at any depth),
+     *   pairedIds (my process id -> the other version's, for a process paired under another id)
      * }
      */
     compare(myXml, otherXml) {
@@ -673,6 +674,10 @@ class BpmnXmlComparator {
             }
         }
 
+        // a process paired under another id (renamed): my id -> the other version's
+        result.pairedIds = new Map([...processPairs]
+            .filter(([mine, other]) => other && other.getAttribute('id') !== mine.getAttribute('id'))
+            .map(([mine, other]) => [mine.getAttribute('id'), other.getAttribute('id')]));
         result.subProcessChangedIds = this.#findSubProcessesWithChanges(myDoc, otherDoc, result);
         result.subProcessWithChangesIds = Array.from(result.subProcessChangedIds.keys());
 

@@ -57,6 +57,13 @@ describe('DmnXmlAnalyzer', () => {
         assert.equal(run({ baseXml: withC, headXml: two, decisionId: 'Decision_A' }).claims.length, 0);
     });
 
+    it('maps a renamed decision and table to their head ids', () => {
+        const head = base.replace('id="Decision_1"', 'id="Decision_9"').replace('id="DecisionTable_1"', 'id="DecisionTable_9"');
+        const { aliases, claims } = run({ baseXml: base, headXml: head.replace('hitPolicy="FIRST"', 'hitPolicy="UNIQUE"') });
+        assert.deepEqual(JSON.parse(JSON.stringify([...aliases])), [['Decision_1', 'Decision_9'], ['DecisionTable_1', 'DecisionTable_9']]);
+        assert.ok(claims.some(claim => claim.change.elementId === 'DecisionTable_9'));
+    });
+
     it('never reviews another decision for one the base version lacks', () => {
         const two = fixture('two-decisions.dmn');
         const decisionA = two.slice(two.indexOf('<decision id="Decision_A"'), two.indexOf('<decision id="Decision_B"'));

@@ -104,6 +104,20 @@ test('shows the root\'s reasons with nothing selected', async ({ page }) => {
     ]);
 });
 
+test('keeps the root\'s reasons on both sides of a renamed process', async ({ page }) => {
+    const head = BASE_BPMN.replace('<bpmn:process id="Process_1" isExecutable="true">',
+        '<bpmn:process id="Process_9" isExecutable="true"><bpmn:extensionElements>'
+        + '<camunda:executionListener class="a.B" event="start" /></bpmn:extensionElements>')
+        .replace('bpmnElement="Process_1"', 'bpmnElement="Process_9"');
+    expect(head).not.toContain('"Process_1"');
+    await open(page, { fixtures: { xmlByRef: { 'base-sha': BASE_BPMN, 'mr-sha': head } } });
+    const listener = /^Warning: May run different code, or run it at another point: a listener changed/;
+    await expect(lines(page).filter({ hasText: listener })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Switch branch' }).click();
+    await expect(page.locator('span', { hasText: 'Original · master' })).toBeVisible();
+    await expect(lines(page).filter({ hasText: listener })).toHaveCount(1);
+});
+
 test('renders values literally in the panel', async ({ page }) => {
     const head = BASE_BPMN.replace('name="Review request"', 'name="&lt;img src=x onerror=window.__x=1&gt;"');
     await open(page, {

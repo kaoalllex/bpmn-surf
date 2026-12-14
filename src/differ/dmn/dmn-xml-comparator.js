@@ -5,7 +5,8 @@ class DmnXmlComparator {
     static emptyDiff() {
         return { headerDiffSelectors: [], missingInputIds: [], changedInputIds: [], missingOutputLabels: [],
             changedOutputLabels: [], missingOutputIds: [], changedOutputIds: [], outputIds: [], missingRuleIds: [],
-            changedRuleIdToDiffsMap: new Map(), changedOtherDecisionIds: [], changes: [], counterpartId: null };
+            changedRuleIdToDiffsMap: new Map(), changedOtherDecisionIds: [], changes: [], counterpartId: null,
+            pairedIds: new Map() };
     }
 
     // decisionId: the decision the viewer shows; defaults to the first one that has a table
@@ -30,12 +31,24 @@ class DmnXmlComparator {
             changedOtherDecisionIds,
             // the decision compared on the other side, if any: the reverse comparison starts from it
             counterpartId: otherDecisionNode?.getAttribute('id') ?? null,
+            pairedIds: this.#pairedIds(myDecisionNode, myDecisionTableNode, otherDecisionNode, otherDecisionTableNode),
             changes: [...changes, ...changedOtherDecisionIds.map(id => ({
                 elementId: id, elementType: 'decision', ownerType: 'decision', field: null, key: null, group: null,
                 op: !otherDoc.getElementById(id) ? 'added' : !myDoc.getElementById(id) ? 'removed' : 'changed',
                 mine: null, other: null
             }))]
         };
+    }
+
+    // The decision and its table paired under another id (renamed): my id -> the other version's
+    #pairedIds(myDecisionNode, myTableNode, otherDecisionNode, otherTableNode) {
+        if (!otherDecisionNode) {
+            return new Map();
+        }
+        return new Map([
+            [myDecisionNode.getAttribute('id'), otherDecisionNode.getAttribute('id')],
+            [this.#tableId(myDecisionNode, myTableNode), this.#tableId(otherDecisionNode, otherTableNode)]
+        ].filter(([mine, other]) => mine !== other));
     }
 
     #tableDecisions(doc) {

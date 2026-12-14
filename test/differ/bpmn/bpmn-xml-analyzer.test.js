@@ -208,6 +208,16 @@ describe('BpmnXmlAnalyzer.baseWaitOf', () => {
     });
 });
 
+describe('BpmnXmlAnalyzer paired ids', () => {
+    it('maps a renamed pool-less process to its head id', () => {
+        const base = e2e('base.bpmn');
+        const head = base.replace('<bpmn:process id="Process_1"', '<bpmn:process id="Process_9"')
+            .replace('bpmnElement="Process_1"', 'bpmnElement="Process_9"');
+        assert.deepEqual(plain([...run({ baseXml: base, headXml: head }).aliases]), [['Process_1', 'Process_9']]);
+        assert.deepEqual(plain([...run({ baseXml: base, headXml: base }).aliases]), []);
+    });
+});
+
 describe('BpmnXmlAnalyzer joining gateways', () => {
     it('counts the incoming flows once per comparison, not once per gateway', () => {
         const doc = body => '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL">'
