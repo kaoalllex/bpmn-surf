@@ -212,7 +212,8 @@ class PropertiesPanelHighlighter {
     }
 
     #drawFormattedCondition(parentElem, conditionExpressionElem, elementId) {
-        const conditions = this.#nodeIdToConditions.get(elementId);
+        // A condition change the profile hides is drawn as an unchanged one.
+        const conditions = this.#fillFor(elementId, 'Condition') === null ? null : this.#nodeIdToConditions.get(elementId);
         if (conditions) { // When comparing target branch and mr branches
             const myCondParts = this.#conditionFormatter.format(conditions[0]);
             const otherCondParts = this.#conditionFormatter.format(conditions[1]);

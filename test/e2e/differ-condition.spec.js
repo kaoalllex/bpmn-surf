@@ -55,3 +55,21 @@ test('colours the tokens of a changed condition line over its diff background', 
     await expect(line.locator('span.cond-name')).toHaveText('approved');
     await expect(line).toHaveText(/^\s*approved == false$/);
 });
+
+// A condition change hidden by the profile keeps its syntax colours but no diff background, on both sides.
+test('leaves a hidden condition change without a diff background', async ({ page }) => {
+    wireDiagnostics(page);
+    const { defaultBpmnParams } = require('./support/boot-differ');
+    await bootBpmnDiffer(page, {
+        params: defaultBpmnParams({ reviewProfile: { 'routing.condition': { level: 'hidden' } } }),
+        fixtures: { xmlByRef: { 'base-sha': BASE_BPMN, 'mr-sha': CHANGED_FLOW_CONDITION_BPMN } }
+    });
+    // the selection survives Switch branch, and a second click would deselect
+    await page.locator('svg .djs-element[data-element-id="Flow_2"] .djs-hit').click({ force: true });
+    for (const keyword of ['false', 'true']) {
+        const line = page.locator('div.properties-condition div', { hasText: 'approved' });
+        await expect(line.locator('span.cond-keyword')).toHaveText(keyword);
+        await expect(line).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await page.getByRole('button', { name: 'Switch branch' }).click();
+    }
+});
