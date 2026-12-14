@@ -371,11 +371,7 @@ els.importInput.addEventListener('change', async event => {
     els.grantImportedBtn.classList.add('hidden');
     try {
         const imported = parseSettingsExport(await file.text());
-        // The profile first: it is the part that can outgrow the sync quota, and then nothing is applied.
-        await saveReviewProfile(imported.reviewProfile);
-        await saveHandlerAnnotations(imported.handlerAnnotations);
-        await saveSiteKinds(imported.siteKinds);
-        await saveColorScheme(imported.colorScheme);
+        await saveImportedSettings(imported);
         for (const host of Object.keys(imported.siteKinds)) {
             await clearUndetectedSite(host);
         }
