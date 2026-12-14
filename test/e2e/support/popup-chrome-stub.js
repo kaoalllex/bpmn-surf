@@ -5,7 +5,8 @@
 // the runtime.openOptionsPage calls — lives in sessionStorage, so it survives a
 // reload of the page the way the browser's own would; `seed` is applied only on the
 // first load. `granted` answers
-// permissions.request.
+// permissions.request. storage.onChanged fires for this page's own writes (the browser
+// fires it in every extension page, so a test writes from the page to stand for another).
 function installedStub({ seed, granted }) {
     const KEY = '__chromeStub';
     if (!sessionStorage.getItem(KEY)) {
@@ -26,9 +27,16 @@ function installedStub({ seed, granted }) {
         }
         return Object.fromEntries([].concat(key).filter(k => k in stored).map(k => [k, stored[k]]));
     };
+    const listeners = [];
     const area = (name) => ({
         get: async (key) => pick(name, key),
-        set: async (items) => update(state => Object.assign(state[name], items)),
+        set: async (items) => {
+            const before = load()[name];
+            update(state => Object.assign(state[name], items));
+            const changes = Object.fromEntries(Object.entries(items)
+                .map(([key, value]) => [key, { oldValue: before[key], newValue: value }]));
+            listeners.forEach(listener => listener(JSON.parse(JSON.stringify(changes)), name));
+        },
         remove: async (keys) => update(state => [].concat(keys).forEach(k => delete state[name][k]))
     });
     window.chrome = {
@@ -55,7 +63,7 @@ function installedStub({ seed, granted }) {
                 return true;
             }
         },
-        storage: { sync: area('sync'), local: area('local') }
+        storage: { sync: area('sync'), local: area('local'), onChanged: { addListener: fn => listeners.push(fn) } }
     };
 }
 

@@ -155,6 +155,13 @@ els.resetBtn.addEventListener('click', () => {
 for (const group of REVIEW_RULE_GROUPS) {
     els.groups.appendChild(buildGroup(group));
 }
+// An import in the popup, or another options tab, changes the profile under this page.
+chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === 'sync' && changes[SETTINGS_STORAGE_KEY]) {
+        refresh(normalizeReviewProfile(changes[SETTINGS_STORAGE_KEY].newValue?.reviewProfile));
+    }
+});
+
 async function init() {
     refresh(await loadReviewProfile());
 }

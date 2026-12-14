@@ -114,3 +114,11 @@ test('keeps the stored settings when they cannot be read, and saves the next cha
         reviewProfile: { 'future.rule': { level: 'warning' }, 'labels.name': { level: 'critical' } }, colorScheme: 'blue-orange'
     });
 });
+
+test('shows a profile that changed elsewhere', async ({ page }) => {
+    await openPage(page, { 'labels.name': { level: 'hidden' } });
+    await expect(control(page, 'Names level')).toHaveValue('hidden');
+    // what an import in the popup writes
+    await page.evaluate(() => chrome.storage.sync.set({ settings: { reviewProfile: { 'labels.name': { level: 'critical' } } } }));
+    await expect(control(page, 'Names level')).toHaveValue('critical');
+});
