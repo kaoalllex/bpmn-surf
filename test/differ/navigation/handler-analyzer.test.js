@@ -97,4 +97,26 @@ describe('HandlerAnalyzer', () => {
             bo({ $type: 'bpmn:SubProcess', id: 'Sub_1', flowElements: [externalTask('Task_9', 'charge')] })]));
         assert.deepEqual(claimsFor(sub(), sub(), changed('topic:charge')).map(claim => claim.change.elementId), ['Task_9']);
     });
+
+    // The rejection is logged, and the log ships with a feedback report.
+    it('rejects an unparsable version without quoting the document', async () => {
+        const parseError = new Error('unparsable content Pay supplier PRIVATE-MARKER-42 detected\n'
+            + '\tline: 3\n\tcolumn: 17\n\tnested error: unexpected end of file');
+        const xml = '<definitions><process id="Process_1"/></definitions>';
+        for (const side of ['baseXml', 'headXml']) {
+            const moddle = { fromXML: async source => {
+                if (source === 'broken') {
+                    throw parseError;
+                }
+                return { rootElement: definitions(bpmnProcess('Process_1', [])) };
+            } };
+            await assert.rejects(HandlerAnalyzer.run({ moddle, baseXml: xml, headXml: xml, [side]: 'broken',
+                changedHandlers: changed('topic:charge'), dialect: CAMUNDA_DIALECT.C7 }), error => {
+                assert.ok(!String(error.message).includes('PRIVATE-MARKER-42'), error.message);
+                assert.ok(!String(error.stack).includes('PRIVATE-MARKER-42'), error.stack);
+                assert.equal(error.message, 'Error: line 3, column 17 — unexpected end of file');
+                return true;
+            });
+        }
+    });
 });

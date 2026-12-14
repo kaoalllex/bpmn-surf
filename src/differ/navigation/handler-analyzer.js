@@ -40,8 +40,12 @@ class HandlerAnalyzer {
     }
 
     static async run({ moddle, baseXml, headXml, changedHandlers, dialect }) {
+        // A parse error can quote the document, and this rejection is logged: keep only what is safe.
+        const parse = xml => moddle.fromXML(xml).catch(error => {
+            throw new Error(ConsoleLog.describeImportError(error));
+        });
         const elementsOf = async xml =>
-            (xml ? HandlerAnalyzer.elementsOf((await moddle.fromXML(xml)).rootElement, dialect) : []);
+            (xml ? HandlerAnalyzer.elementsOf((await parse(xml)).rootElement, dialect) : []);
         const [base, head] = await Promise.all([elementsOf(baseXml), elementsOf(headXml)]);
         const dialects = { base: detectCamundaDialect(baseXml).id, head: detectCamundaDialect(headXml).id };
         const order = BpmnXmlAnalyzer.mergedOrder(parseXml(baseXml), parseXml(headXml));
