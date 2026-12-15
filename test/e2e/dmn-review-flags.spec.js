@@ -167,3 +167,26 @@ test('reviews an added decision without the changes of another one', async ({ pa
     await expect(page.locator('.finding-badge')).toHaveCount(4);
     await expect(counter(page)).toHaveText('⚠ 4');
 });
+
+// Every corner and the centre of an open tooltip is the tooltip itself, not a cell drawn over it
+// or the page behind a clipping container.
+const coveredPoints = tooltip => tooltip.evaluate(tip => {
+    const r = tip.getBoundingClientRect();
+    const points = [[r.left + 3, r.top + 3], [r.right - 3, r.top + 3], [r.left + 3, r.bottom - 3],
+        [r.right - 3, r.bottom - 3], [(r.left + r.right) / 2, (r.top + r.bottom) / 2]];
+    return points.filter(([x, y]) => !tip.contains(document.elementFromPoint(x, y))).map(p => p.map(Math.round));
+});
+
+test('shows a DMN badge\'s tooltip whole: a rule on hover, a column header on focus', async ({ page }) => {
+    await boot(page, BASE_DMN, ADDED_RULE_DMN);
+    const rule = rowOf(page, 'Rule_3').locator('.finding-badge-warning');
+    await rule.hover();
+    await expect(rule.locator('.finding-tooltip')).toBeVisible();
+    expect(await coveredPoints(rule.locator('.finding-tooltip'))).toEqual([]);
+
+    await boot(page, BASE_DMN, ADDED_INPUT_COLUMN_DMN);
+    const header = page.locator('.input-cell[data-col-id="Input_2"] .finding-badge-critical').first();
+    await header.focus();
+    await expect(header.locator('.finding-tooltip')).toBeVisible();
+    expect(await coveredPoints(header.locator('.finding-tooltip'))).toEqual([]);
+});

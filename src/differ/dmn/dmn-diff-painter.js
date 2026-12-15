@@ -39,6 +39,17 @@ class DmnDiffPainter {
             if (host) {
                 const badge = FindingBadges.createBadge(findings);
                 badge.classList.add('finding-badge-inline');
+                const tooltip = badge.querySelector('.finding-tooltip');
+                // The table scrolls in its own container, which clips anything below it: the
+                // tooltip is placed on the viewport, under the badge, or above it near the bottom.
+                const place = () => {
+                    const at = badge.getBoundingClientRect(), size = tooltip.getBoundingClientRect();
+                    const below = at.bottom + 4 + size.height <= window.innerHeight;
+                    tooltip.style.top = `${below ? at.bottom + 4 : Math.max(4, at.top - 4 - size.height)}px`;
+                    tooltip.style.left = `${Math.max(4, Math.min(at.left, window.innerWidth - size.width - 4))}px`;
+                };
+                badge.addEventListener('mouseenter', place);
+                badge.addEventListener('focusin', place);
                 host.appendChild(badge);
             }
         }

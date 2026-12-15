@@ -992,6 +992,14 @@ th {
     margin-left: 4px;
     vertical-align: middle;
 }
+/* A DMN cell's tooltip sits on the viewport (placed by the painter), and its cell, sticky
+   like the rule numbers and headers, rises above the cells drawn after it. */
+.finding-badge-inline .finding-tooltip {
+    position: fixed;
+}
+:is(td, th):has(.finding-badge-inline:hover, .finding-badge-inline:focus-within) {
+    z-index: 10;
+}
 
 /* What the review says about the shown diff (FEAT-0040): a strip at the top of the
    canvas cell; only the strip itself takes the pointer. */
