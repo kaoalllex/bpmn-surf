@@ -35,6 +35,24 @@ Claude Code and Codex must both be able to play any of these roles, from one har
 <!-- Each AI session on the task — a separate entry by the template below.
      Add new entries on top (freshest first). -->
 
+### 2026-12-15 · claude-opus-5-5 · `d62bb03` (branch `feature/feat-0040-review-findings`)
+
+The FEAT-0040 pilot, author's part: eleven scenarios (the happy path on GitLab C7, its GitHub C8
+twin, the legacy diffs UI, the notices, the corner cases of the second review, the handler-scan
+statuses, edit mode, the profile's reach and its settings file), approved by the human; their
+material on both sandboxes (branches `accept/feat-0040-*`, corner cases on a base branch the MRs
+target, so the sandbox's own files stay untouched), checked offline through the real comparator and
+analyzer before publishing; one run script, dry-run end to end in 3.5 minutes. What the dry run
+taught went into the skill ("Technique"): `page.route` with the extension loaded blanks the differ
+tab, so a platform answer is stubbed by wrapping `fetch` in the differ tab; `FAST=1` needs polling
+waits; GitHub's file header needs a real `click()`. Three must-sees were reworded before any real
+run, each against the code's history or the review's own words (the changes table never listed
+associations; the four added elements of a re-keyed DMN table; a live edit is visible only on an
+element that is not already painted as changed).
+
+Remains: the tester's run and the judge's verdict on S1, then on all scenarios; fixes; the video;
+the skills corrected once more.
+
 ### 2026-12-15 · claude-opus-5-5 · branch `feature/feat-0040-review-findings`
 
 - One harness for both agents: `AGENTS.md` holds the instructions and `CLAUDE.md` imports it;
