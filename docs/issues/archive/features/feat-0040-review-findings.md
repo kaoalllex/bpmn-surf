@@ -311,6 +311,45 @@ No timeouts or scheduling beyond that: the network calls keep their existing err
 <!-- Each AI session on the task — a separate entry by the template below.
      Add new entries on top (freshest first). -->
 
+### 2026-12-15 · claude-opus-5-5 · branch `feature/feat-0040-review-findings`
+
+A second independent review of `master..HEAD` reported 12 findings and two observations; all 12 were
+confirmed, each by a test that failed before its fix, and fixed in separate commits (one `perf:`, the rest `fix:`):
+- A compensation association turned into a note link is no longer Minor: `annotationLink` needs every
+  existing version of the association to touch a text annotation.
+- DMN: a renamed single table is paired by the fallback only when neither id is a decision on the other side;
+  an entry dropped from a rule under a column that stays is recorded (from either side's comparison, so the
+  head-oriented analyzer sees both directions); each changed rule cell is painted at the level of the findings
+  whose changes carry its key (`ReviewFindings#levelOf(id, key)`), so a hidden entry stays unpainted next to a
+  shown description.
+- Comparator: in the unordered child match each counterpart matches once, so a second identical listener is a
+  change (a reorder of two listeners stays a Warning, as before); a subprocess's own `bpmn:documentation` is
+  compared; an exclusive gateway's outgoing flows come from a per-scope index (one `sourceRef` read per flow
+  and side instead of one per gateway and flow).
+- Handler scan: an unavailable GitLab change list rejects (status `failed`); a list the platform cut
+  (GitLab `overflow`, GitHub's page cap) or a changed handler file that could not be read keeps its findings
+  and sets status `incomplete` ("Handler analysis incomplete: some changed files could not be read"); a failed
+  or incomplete background analyzer suppresses the clean conclusion line.
+- A change inside a collapsed subprocess without its own plane: the analyzer returns `owners` (element id →
+  displayed owner) and `baseIds` (head owner → the base's owner when only the head has the plane);
+  `ReviewFindings` reads them in the subprocess stroke filter (view and edit mode), `idOnSide` and
+  `findingsOnSide`, which merges two elements shown on one shape.
+- A filled subprocess that also takes the container stroke keeps its label in the fill's text colour
+  (`DiffHighlighter.FILLED_LABEL_MARKERS`); edit mode was not affected (a fill layer wins over stroke-only).
+- The changes table leaves Type out of a row when the changes with no group are all hidden
+  (`hiddenGroupsOf` now names `null`).
+- Settings writes run under the Web Lock `settings`, so the popup and the options page cannot overwrite each
+  other's change; the test harness installs a `navigator.locks` shim (`createLockManager`).
+
+Observations: the DMN viewer threw when a literal-expression decision came first in a file without a DRD
+(pre-existing) — it now opens the first table view, a separate `fix:` commit. Whitespace inside CDATA at a
+text boundary was left as is: the review itself asked to settle the expected treatment per field first.
+
+Not checked: a live run on the sandboxes (the GitLab change-list rejection and the incomplete status are
+covered by unit tests over the production client with stubbed responses), the GitHub PR by hand, Firefox
+(Web Locks are available from Firefox 96; the AMO build requires 140). `npm test` 2430 passed; the full
+`npm run test:e2e` 454 passed, none flaky or skipped.
+
 ### 2026-12-14 · claude-opus-5-5 · branch `feature/feat-0040-review-findings`
 
 An independent review of the branch reported 17 findings; all were confirmed, each by a test that failed
