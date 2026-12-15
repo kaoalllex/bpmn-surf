@@ -272,9 +272,16 @@ class DmnXmlComparator {
                 continue;
             }
             const entryB = this.#counterpartEntry(entryA, ruleNodeB);
-            if (entryB && this.#entryMarkup(entryA) !== this.#entryMarkup(entryB)) {
+            if (entryB !== undefined && (entryB === null || this.#entryMarkup(entryA) !== this.#entryMarkup(entryB))) {
                 diffs.push(entryA.getAttribute('id'));
                 this.#recordNodeChanges(changes, ruleId, 'rule', entryA, entryB, entryA.getAttribute('id'));
+            }
+        }
+        // an entry only the other rule has under a column both share: recorded, nothing of mine to paint
+        for (const entryB of ruleNodeB.children) {
+            if ((entryB.tagName === 'inputEntry' || entryB.tagName === 'outputEntry')
+                    && this.#counterpartEntry(entryB, ruleNodeA) === null) {
+                this.#recordNodeChanges(changes, ruleId, 'rule', null, entryB, entryB.getAttribute('id'));
             }
         }
         const annotations = rule => Array.from(rule.children)
@@ -299,8 +306,8 @@ class DmnXmlComparator {
         return description ? description.textContent : '';
     }
 
-    // The entry of the same column in the other rule; null when the column is absent there
-    // (the column reports it, the rows stay quiet)
+    // The entry of the same column in the other rule; undefined when the column is absent there
+    // (the column reports it, the rows stay quiet), null when the column is there but the rule lacks the entry
     #counterpartEntry(entry, otherRule) {
         const columnTag = entry.tagName.replace('Entry', '');
         const columnIds = rule => Array.from(rule.parentNode.children)
@@ -308,7 +315,7 @@ class DmnXmlComparator {
         const entries = rule => Array.from(rule.children).filter(child => child.tagName === entry.tagName);
         const index = entries(entry.parentNode).indexOf(entry);
         const otherIndex = columnIds(otherRule).indexOf(columnIds(entry.parentNode)[index]);
-        return otherIndex < 0 ? null : entries(otherRule)[otherIndex] ?? null;
+        return otherIndex < 0 ? undefined : entries(otherRule)[otherIndex] ?? null;
     }
 
     // A regenerated id with the same content is no change

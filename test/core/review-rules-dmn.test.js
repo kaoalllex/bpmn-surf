@@ -143,6 +143,14 @@ describe('dmn.entry', () => {
     it('an input entry is a warning', () => entry('&lt; 100', '&lt; 200', 'Rule_1', ['&lt; 100', '&lt; 200'].map(v => v.replace('&lt;', '<'))));
     it('an output entry is a warning', () => entry('<text>0.1</text>', '<text>0.2</text>', 'Rule_2', ['0.1', '0.2']));
 
+    it('an entry dropped from a rule while its column stays is a warning, in both directions', () => {
+        const incomplete = replaceOnce(base, base.match(/ *<inputEntry id="UnaryTests_1">[\s\S]*?<\/inputEntry>\n/)[0], '');
+        for (const findings of [findingsOf(base, incomplete), findingsOf(incomplete, base)]) {
+            assert.ok(findings.findingsFor('Rule_1').some(finding => finding.ruleId === 'dmn.entry' && finding.level === 'warning'),
+                JSON.stringify(findings.findingsFor('Rule_1').map(f => f.ruleId)));
+        }
+    });
+
     it('an entry that now sits under another column is a warning', () => {
         const [first, second] = ['Input_1', 'Input_2'].map(id =>
             addedInput.slice(addedInput.indexOf(`      <input id="${id}"`), addedInput.indexOf('      </input>', addedInput.indexOf(`<input id="${id}"`)) + '      </input>\n'.length - 1));
