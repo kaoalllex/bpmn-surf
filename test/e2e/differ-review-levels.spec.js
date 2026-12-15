@@ -103,6 +103,18 @@ test('keeps the subprocess stroke only for shown changes', async ({ page }) => {
     await expect(visual(page, 'SubProcess_1')).not.toHaveCSS('stroke', CHANGED_STROKE);
 });
 
+test('strokes a collapsed subprocess without its own plane only for a shown change inside', async ({ page }) => {
+    wireDiagnostics(page);
+    const noPlane = xml => xml.replace(/<bpmndi:BPMNDiagram id="BPMNDiagram_CollapsedSub_1">[\s\S]*?<\/bpmndi:BPMNDiagram>/, '');
+    const fixtures = { xmlByRef: { 'base-sha': noPlane(SUBPROCESS_BASE_BPMN), 'mr-sha': noPlane(SUBPROCESS_CHANGED_CHILD_BPMN) } };
+    await bootBpmnDiffer(page, { fixtures });
+    await expect(visual(page, 'CollapsedSub_1')).toHaveCSS('stroke', CHANGED_STROKE);
+
+    await bootBpmnDiffer(page, { fixtures, params: withProfile({ labels: { level: 'hidden' } }) });
+    await expect(visual(page, 'CollapsedSub_1')).toHaveCount(1);
+    await expect(visual(page, 'CollapsedSub_1')).not.toHaveCSS('stroke', CHANGED_STROKE);
+});
+
 test('renders the diff at normal when the review fails', async ({ page }) => {
     const warnings = [];
     const pageErrors = [];

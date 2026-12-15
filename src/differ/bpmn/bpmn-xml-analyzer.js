@@ -37,8 +37,19 @@ class BpmnXmlAnalyzer {
             return incoming.get(id) ?? 0;
         };
         const claims = [];
+        // an element drawn on no plane: its id -> the owner its findings sit on
+        const owners = new Map();
+        // a head owner the base draws elsewhere (a plane only one version has) -> the base's owner
+        const baseIds = new Map();
         for (const { change, flipped, doc, displayed } of records) {
             const elementId = BpmnXmlAnalyzer.displayedOwner(doc, displayed, change.elementId);
+            if (elementId !== change.elementId) {
+                owners.set(change.elementId, elementId);
+            }
+            const baseId = flipped ? elementId : BpmnXmlAnalyzer.displayedOwner(baseDoc, displayable[0], elementId);
+            if (baseId !== elementId) {
+                baseIds.set(elementId, baseId);
+            }
             const side = removedIds.has(elementId) ? 'base' : addedIds.has(elementId) ? 'head' : 'both';
             const elementType = elementId === change.elementId ? change.elementType
                 : doc.getElementById(elementId)?.tagName ?? change.elementType;
@@ -60,7 +71,8 @@ class BpmnXmlAnalyzer {
             claims.push({ change: reviewChange, ruleIds,
                 order: order.get(elementId) ?? Number.MAX_SAFE_INTEGER });
         }
-        return { claims, layoutChanged: headDiff.layoutChanged, order, aliases: BpmnXmlAnalyzer.aliasesOf(headDiff) };
+        return { claims, layoutChanged: headDiff.layoutChanged, order, aliases: BpmnXmlAnalyzer.aliasesOf(headDiff),
+            owners, baseIds };
     }
 
     // base id -> head id of the elements the head diff paired under another id

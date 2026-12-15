@@ -21,6 +21,11 @@ class ReviewFindings {
     // A paired element whose id differs between the versions (a renamed pool-less process,
     // DMN table or decision) has its findings under the head id: base id -> head id.
     #aliases = new Map();
+    // A BPMN element drawn on no plane (a collapsed subprocess without its own) has its findings
+    // on the displayed owner: element id -> owner id. A lookup by the element's id answers for it.
+    #owners = new Map();
+    // An owner the base version draws as another element (a plane only one version has): owner -> base id.
+    #baseIds = new Map();
 
     constructor(profile = {}, rules = REVIEW_RULES) {
         this.#profile = normalizeReviewProfile(profile);
@@ -30,9 +35,12 @@ class ReviewFindings {
         }
     }
 
-    add(analyzerId, claims, { layoutChanged = false, order = new Map(), aliases = new Map() } = {}) {
+    add(analyzerId, claims, { layoutChanged = false, order = new Map(), aliases = new Map(), owners = new Map(),
+        baseIds = new Map() } = {}) {
         this.#ingest(analyzerId, claims, layoutChanged, order);
         aliases.forEach((headId, baseId) => this.#aliases.set(baseId, headId));
+        owners.forEach((ownerId, id) => this.#owners.set(id, ownerId));
+        baseIds.forEach((baseId, id) => this.#baseIds.set(id, baseId));
         this.#notify();
     }
 
@@ -44,12 +52,13 @@ class ReviewFindings {
                     return baseId;
                 }
             }
+            return this.#baseIds.get(id) ?? id;
         }
         return id;
     }
 
     #canonical(id) {
-        return this.#aliases.get(id) ?? id;
+        return this.#aliases.get(id) ?? this.#owners.get(id) ?? id;
     }
 
     // All or nothing: a malformed result throws before any field is touched.
@@ -188,7 +197,9 @@ class ReviewFindings {
         for (const id of this.#byElement.keys()) {
             const findings = this.findingsFor(id).filter(finding => finding.side === 'both' || finding.side === side);
             if (findings.length > 0) {
-                result.set(this.idOnSide(id, side), findings);
+                // two elements can show on one shape of a side: their findings share it
+                const shownOn = this.idOnSide(id, side);
+                result.set(shownOn, this.#visible([...(result.get(shownOn) ?? []), ...findings]));
             }
         }
         return result;

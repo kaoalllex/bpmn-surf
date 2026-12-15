@@ -161,6 +161,25 @@ describe('ReviewFindings paired ids', () => {
     });
 });
 
+describe('ReviewFindings displayed owners', () => {
+    it('answers for an element drawn on no plane through its owner', () => {
+        const f = build([claim('Sub', ['quiet.rule'])], {}, { owners: new Map([['Child', 'Sub']]) });
+        assert.equal(f.isShown('Child', false), false);
+        assert.deepEqual(plain(f.shownSubProcessIds(new Map([['Sub', new Set(['Child'])]]), false)), []);
+        const shown = build([claim('Sub', ['labels.name'])], {}, { owners: new Map([['Child', 'Sub']]) });
+        assert.deepEqual(plain(shown.shownSubProcessIds(new Map([['Sub', new Set(['Child'])]]), false)), ['Sub']);
+    });
+
+    it('puts a finding on the shape the base side draws it as, sharing it with that shape\'s own', () => {
+        const f = build([claim('Child', ['routing.cond']), claim('Sub', ['labels.name'])], {}, { baseIds: new Map([['Child', 'Sub']]) });
+        assert.equal(f.idOnSide('Child', 'base'), 'Sub');
+        assert.equal(f.idOnSide('Child', 'head'), 'Child');
+        assert.deepEqual(plain([...f.findingsOnSide('base')].map(([id, list]) => [id, list.map(x => x.ruleId)])),
+            [['Sub', ['routing.cond', 'labels.name']]]);
+        assert.deepEqual(plain([...f.findingsOnSide('head').keys()]), ['Child', 'Sub']);
+    });
+});
+
 describe('ReviewFindings summary', () => {
     it('summarizes for the notice', () => {
         const f = build([claim('A', ['labels.name']), claim('A', ['other.change']), claim('B', ['labels.name']),

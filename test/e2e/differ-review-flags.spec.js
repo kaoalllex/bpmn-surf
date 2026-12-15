@@ -155,6 +155,20 @@ test('opens the collapsed subprocess of a flagged change', async ({ page }) => {
     await expect(page.locator('svg .djs-element[data-element-id="DeepTask_1"]')).toBeVisible();
 });
 
+test('reveals a finding on the base side where only a collapsed subprocess draws it', async ({ page }) => {
+    const noPlane = xml => xml.replace(/<bpmndi:BPMNDiagram id="BPMNDiagram_CollapsedSub_1">[\s\S]*?<\/bpmndi:BPMNDiagram>/, '');
+    await bootBpmnDiffer(page, {
+        params: withProfile({ labels: { level: 'critical' } }),
+        fixtures: { xmlByRef: { 'base-sha': noPlane(SUBPROCESS_BASE_BPMN), 'mr-sha': SUBPROCESS_CHANGED_CHILD_BPMN } }
+    });
+    await page.getByRole('button', { name: 'Switch branch' }).click();
+    await expect(page.locator('span', { hasText: 'Original · master' })).toBeVisible();
+    await expect(page.locator('.djs-overlays[data-container-id="CollapsedSub_1"] .finding-badge-critical')).toHaveCount(1);
+    await next(page).click();
+    expect(await selectedId(page)).toBe('CollapsedSub_1');
+    await expect(page.locator('.review-navigator-status')).toHaveText(/^1\/1 · Critical/);
+});
+
 test('keeps one badge per element across re-renders', async ({ page }) => {
     await bootBpmnDiffer(page, { params: withProfile({ 'integrations.mappings': { enabled: false }, execution: { enabled: false } }), fixtures: charge });
     await page.getByRole('button', { name: 'Show changes' }).click();

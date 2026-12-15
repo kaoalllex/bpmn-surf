@@ -77,6 +77,18 @@ describe('BpmnXmlAnalyzer', () => {
             result.claims.forEach(claim => assert.equal(claim.change.elementType, tags[claim.change.elementId]));
         });
 
+        it('names the owner of a moved id, and the base owner of an element only the head draws', () => {
+            const sub = e2e('subprocess-base.bpmn');
+            const noPlane = xml => xml.replace(/<bpmndi:BPMNDiagram id="BPMNDiagram_CollapsedSub_1">[\s\S]*?<\/bpmndi:BPMNDiagram>/, '');
+            const rename = xml => xml.replace('name="Sign document"', 'name="Sign document v2"');
+            const hidden = run({ baseXml: noPlane(sub), headXml: noPlane(rename(sub)) });
+            assert.deepEqual(plain([...hidden.owners]), [['DeepTask_1', 'CollapsedSub_1']]);
+            assert.deepEqual(plain([...hidden.baseIds]), []);
+            const headOnly = run({ baseXml: noPlane(sub), headXml: rename(sub) });
+            assert.deepEqual(plain([...headOnly.owners]), []);
+            assert.deepEqual(plain([...headOnly.baseIds]), [['DeepTask_1', 'CollapsedSub_1']]);
+        });
+
         it('moves a removed shapeless child onto its surviving owner', () => {
             const head = camunda.replace(/<bpmn:errorEventDefinition id="ErrorEventDefinition_1"[^>]*\/>/, '');
             assert.notEqual(head, camunda);
