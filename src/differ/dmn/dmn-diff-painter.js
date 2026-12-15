@@ -48,8 +48,20 @@ class DmnDiffPainter {
                     tooltip.style.top = `${below ? at.bottom + 4 : Math.max(4, at.top - 4 - size.height)}px`;
                     tooltip.style.left = `${Math.max(4, Math.min(at.left, window.innerWidth - size.width - 4))}px`;
                 };
-                badge.addEventListener('mouseenter', place);
-                badge.addEventListener('focusin', place);
+                // An open tooltip follows its badge while the table or the page scrolls.
+                const follow = () => {
+                    place();
+                    document.addEventListener('scroll', place, true);
+                };
+                const unfollow = () => setTimeout(() => {
+                    if (!badge.matches(':hover, :focus-within')) {
+                        document.removeEventListener('scroll', place, true);
+                    }
+                });
+                badge.addEventListener('mouseenter', follow);
+                badge.addEventListener('focusin', follow);
+                badge.addEventListener('mouseleave', unfollow);
+                badge.addEventListener('focusout', unfollow);
                 host.appendChild(badge);
             }
         }

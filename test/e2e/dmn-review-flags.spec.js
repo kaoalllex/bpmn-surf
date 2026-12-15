@@ -191,3 +191,25 @@ test('shows a DMN badge\'s tooltip whole: a rule on hover, a column header on fo
     await expect(header.locator('.finding-tooltip')).toBeVisible();
     expect(await coveredPoints(header.locator('.finding-tooltip'))).toEqual([]);
 });
+
+test('keeps a focused DMN badge\'s tooltip under its badge while the table scrolls', async ({ page }) => {
+    await page.setViewportSize({ width: 600, height: 260 });
+    await boot(page, BASE_DMN, BASE_DMN.replace('<text>0</text>', '<text>0.05</text>'));
+    const badge = rowOf(page, 'Rule_1').locator('.finding-badge-warning');
+    await badge.focus();
+    const tooltip = badge.locator('.finding-tooltip');
+    await expect(tooltip).toBeVisible();
+    const moved = await badge.evaluate(b => {
+        const before = b.getBoundingClientRect().top;
+        for (let box = b.parentElement; box; box = box.parentElement) {
+            if (box.scrollHeight > box.clientHeight) { box.scrollTop += 15; }
+        }
+        scrollBy(0, 15);
+        return before - b.getBoundingClientRect().top;
+    });
+    expect(moved).toBeGreaterThan(0);
+    await expect.poll(async () => {
+        const [at, tip] = await Promise.all([badge.boundingBox(), tooltip.boundingBox()]);
+        return Math.min(Math.abs(tip.y - (at.y + at.height + 4)), Math.abs(tip.y + tip.height - (at.y - 4)));
+    }).toBeLessThan(2);
+});
