@@ -49,6 +49,12 @@ function assertNoDiffs(result) {
     assert.equal(result.nodeIdToDiffsMap.size, 0);
 }
 
+const twoPools = (xml, two, secondId = 'Process_two') => xml.replace('<bpmn:process ',
+    '<bpmn:collaboration id="Collab_1"><bpmn:participant id="Pool_1" processRef="Process_camunda" />'
+    + `<bpmn:participant id="Pool_2" processRef="${secondId}" /></bpmn:collaboration>`
+    + `<bpmn:process id="${secondId}" isExecutable="false">${two}</bpmn:process><bpmn:process `);
+const TWO = (name) => `<bpmn:task id="Two_1" name="${name}" />`;
+
 describe('BpmnXmlComparator camunda fixture sanity', () => {
     it('finds no diffs for identical documents', () => {
         assertNoDiffs(compare(base, base));
@@ -72,6 +78,15 @@ describe('BpmnXmlComparator indentation of extension elements', () => {
         const result = compare(compact(changed), base);
         assert.deepEqual(Array.from(result.changedShapeIds), ['CallActivity_1']);
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { CallActivity_1: ['In mappings'] });
+    });
+});
+
+describe('BpmnXmlComparator property group: Implementation', () => {
+    it('maps a changed camunda:class to Implementation', () => {
+        const withClass = name => variant('camunda:delegateExpression="${serviceOneDelegate}"', `camunda:class="${name}"`);
+        const result = compare(withClass('com.acme.One'), withClass('com.acme.Two'));
+        assert.deepEqual(Array.from(result.changedShapeIds), ['ServiceTask_1']);
+        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { ServiceTask_1: ['Implementation'] });
     });
 });
 
@@ -148,7 +163,7 @@ describe('BpmnXmlComparator property group: Implementation', () => {
         const result = compare(changed, base);
         assert.deepEqual(Array.from(result.changedShapeIds), ['ServiceTask_1']);
         // Both the added and the removed attribute map to the same group (no dedup)
-        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { ServiceTask_1: ['Implementation', 'Implementation'] });
+        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { ServiceTask_1: ['Implementation'] });
     });
 });
 
@@ -160,6 +175,15 @@ describe('BpmnXmlComparator property group: Documentation', () => {
         const result = compare(changed, base);
         assert.deepEqual(Array.from(result.changedShapeIds), ['ServiceTask_1']);
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { ServiceTask_1: ['Documentation'] });
+    });
+
+    it('detects a changed text that merely contains an id attribute', () => {
+        const io = (text, extra = '') => variant(
+            '<camunda:in sourceExpression="${item.id}" target="itemId" />',
+            `<camunda:inputOutput><camunda:inputParameter name="P"><camunda:script scriptFormat="js">see id="${text}"</camunda:script></camunda:inputParameter></camunda:inputOutput>${extra}`);
+        // the extra sibling makes the children be matched by markup, not by position
+        const result = compare(io('x', '<camunda:out source="a" target="b" />'), io('y'));
+        assert.deepEqual([...result.nodeIdToDiffsMap.get('CallActivity_1')].sort(), ['Inputs', 'Out mappings']);
     });
 });
 
@@ -186,7 +210,7 @@ describe('BpmnXmlComparator property group: Multi-instance', () => {
             '      </bpmn:multiInstanceLoopCharacteristics>');
         const result = compare(changed, base);
         assert.deepEqual(Array.from(result.changedShapeIds), ['MultiTask_1']);
-        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { MultiTask_1: ['Multi-instance', 'Multi-instance'] });
+        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { MultiTask_1: ['Multi-instance'] });
     });
 
     // The multi-instance body's own async flags sit in the Multi-instance group,
@@ -197,7 +221,7 @@ describe('BpmnXmlComparator property group: Multi-instance', () => {
             '<bpmn:multiInstanceLoopCharacteristics camunda:asyncAfter="true" camunda:exclusive="false" camunda:collection="items"');
         const result = compare(changed, base);
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), {
-            MultiTask_1: ['Multi-instance', 'Multi-instance', 'Multi-instance']
+            MultiTask_1: ['Multi-instance']
         });
     });
 
@@ -531,8 +555,8 @@ describe('BpmnXmlComparator property group: Timer', () => {
             const result = compare(changed, base);
             // One diff for the removed timeDuration, one for the added element
             assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), {
-                TimerEvent_1: ['Timer', 'Timer'],
-                TimerEventDefinition_1: ['Timer', 'Timer']
+                TimerEvent_1: ['Timer'],
+                TimerEventDefinition_1: ['Timer']
             });
         });
     }
@@ -550,7 +574,7 @@ describe('BpmnXmlComparator property group: Timer', () => {
             '        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P10D</bpmn:timeDuration>');
         const result = compare(changed, base);
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), {
-            TimerEvent_1: ['Documentation', 'Timer', 'Timer'],
+            TimerEvent_1: ['Documentation', 'Timer'],
             TimerEventDefinition_1: ['Timer']
         });
     });
@@ -701,8 +725,8 @@ describe('BpmnXmlComparator property groups: Error / Errors', () => {
             '<bpmn:errorEventDefinition id="ErrorEventDefinition_1" errorRef="Error_1" ' +
             'camunda:errorCodeVariable="code" camunda:errorMessageVariable="message" />');
         assert.deepEqual(mapToObject(compare(changed, base).nodeIdToDiffsMap), {
-            ErrorBoundaryEvent_1: ['Error', 'Error'],
-            ErrorEventDefinition_1: ['Error', 'Error']
+            ErrorBoundaryEvent_1: ['Error'],
+            ErrorEventDefinition_1: ['Error']
         });
     });
 
@@ -785,11 +809,45 @@ describe('BpmnXmlComparator complex sequence flow condition', () => {
     });
 });
 
-describe('BpmnXmlComparator blind zones (documented current behavior)', () => {
-    it('ignores sequence flow retargeting (targetRef is deliberately skipped)', () => {
-        const changed = variant('targetRef="MultiTask_1"', 'targetRef="SendTask_1"');
-        assertNoDiffs(compare(changed, base));
-        assertNoDiffs(compare(base, changed));
+describe('BpmnXmlComparator flow endpoints and default flow', () => {
+    const retargeted = variant('targetRef="MultiTask_1"', 'targetRef="SendTask_1"');
+    const ids = (list) => Array.from(list).sort();
+
+    it('reports a retargeted sequence flow as one changed row', () => {
+        for (const [a, b] of [[retargeted, base], [base, retargeted]]) {
+            const result = compare(a, b);
+            assert.deepEqual(ids(result.changedRowIds), ['Flow_no']);
+            assert.deepEqual(ids(result.changedShapeIds), []);
+            assert.equal(result.nodeIdToDiffsMap.size, 0);
+        }
+    });
+
+    it('reports a changed flow source', () => {
+        const changed = variant('<bpmn:sequenceFlow id="Flow_from_multi" sourceRef="MultiTask_1"',
+            '<bpmn:sequenceFlow id="Flow_from_multi" sourceRef="CallActivity_1"');
+        assert.deepEqual(ids(compare(changed, base).changedRowIds), ['Flow_from_multi']);
+        assert.deepEqual(ids(compare(base, changed).changedRowIds), ['Flow_from_multi']);
+    });
+
+    it('keeps one row per flow when the end element was replaced', () => {
+        const replaced = variant('<bpmn:serviceTask id="MultiTask_1"', '<bpmn:serviceTask id="NewTask_1"')
+            .replace('targetRef="MultiTask_1"', 'targetRef="NewTask_1"')
+            .replace('sourceRef="MultiTask_1"', 'sourceRef="NewTask_1"');
+        const forward = compare(replaced, base);
+        assert.deepEqual(ids(forward.missingShapeIds), ['NewTask_1']);
+        assert.deepEqual(ids(forward.changedRowIds), ['Flow_from_multi', 'Flow_no']);
+        assert.deepEqual(ids(forward.changedShapeIds), []);
+        const backward = compare(base, replaced);
+        assert.deepEqual(ids(backward.missingShapeIds), ['MultiTask_1']);
+        assert.deepEqual(ids(backward.changedRowIds), ['Flow_from_multi', 'Flow_no']);
+        assert.deepEqual(ids(backward.changedShapeIds), []);
+    });
+
+    it('treats a waypoint-only edit as no change', () => {
+        const withEdge = (xml, y) => xml.replace('</bpmn:definitions>',
+            `<bpmndi:BPMNDiagram id="Diagram_1" xmlns:di="http://www.omg.org/spec/DD/20100524/DI"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_camunda"><bpmndi:BPMNEdge id="Flow_no_di" bpmnElement="Flow_no"><di:waypoint x="10" y="${y}" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>`);
+        assert.deepEqual(ids(compare(withEdge(retargeted, 1), withEdge(base, 2)).changedRowIds), ['Flow_no']);
+        assertNoDiffs(compare(withEdge(base, 1), withEdge(base, 2)));
     });
 
     it('ignores gateway incoming/outgoing rewiring (connectors are derived from flows)', () => {
@@ -797,9 +855,72 @@ describe('BpmnXmlComparator blind zones (documented current behavior)', () => {
         assertNoDiffs(compare(changed, base));
     });
 
-    it('ignores changed default flow of a gateway (the default attribute is skipped)', () => {
+    it('reports a changed default flow on the gateway', () => {
         const changed = variant('default="Flow_no"', 'default="Flow_yes"');
-        assertNoDiffs(compare(changed, base));
+        for (const [a, b] of [[changed, base], [base, changed]]) {
+            const result = compare(a, b);
+            assert.deepEqual(ids(result.changedShapeIds), ['Gateway_1']);
+            assert.deepEqual(ids(result.changedRowIds), []);
+            assert.equal(result.nodeIdToDiffsMap.size, 0);
+            assert.deepEqual(ids(result.typeChangedIds), []);
+        }
+    });
+
+    it('reports a default flow set on one side only', () => {
+        const changed = variant(' default="Flow_no"', '');
+        assert.deepEqual(ids(compare(changed, base).changedShapeIds), ['Gateway_1']);
+        assert.deepEqual(ids(compare(base, changed).changedShapeIds), ['Gateway_1']);
+    });
+
+    it('does not flag the gateway when only its default flow changed', () => {
+        const result = compare(variant('name="No"', 'name="Nope"'), base);
+        assert.deepEqual(ids(result.changedRowIds), ['Flow_no']);
+        assert.deepEqual(ids(result.changedShapeIds), []);
+    });
+});
+
+describe('BpmnXmlComparator exclusive gateway outgoing order', () => {
+    const FLOW_NO = '    <bpmn:sequenceFlow id="Flow_no" name="No" sourceRef="Gateway_1" targetRef="MultiTask_1" />\n';
+    const FLOW_YES_OPEN = '    <bpmn:sequenceFlow id="Flow_yes" ';
+    const noFirst = variant(FLOW_NO, '').replace(FLOW_YES_OPEN, FLOW_NO + FLOW_YES_OPEN);
+
+    it('reports the gateway when its outgoing flows swap places', () => {
+        for (const [a, b] of [[noFirst, base], [base, noFirst]]) {
+            const result = compare(a, b);
+            assert.deepEqual(Array.from(result.changedShapeIds), ['Gateway_1']);
+            assert.deepEqual(Array.from(result.changedRowIds), []);
+            assert.equal(result.nodeIdToDiffsMap.size, 0);
+        }
+    });
+
+    it('ignores swapped <bpmn:outgoing> children', () => {
+        assertNoDiffs(compare(variant('<bpmn:outgoing>Flow_yes</bpmn:outgoing>\n      <bpmn:outgoing>Flow_no</bpmn:outgoing>',
+            '<bpmn:outgoing>Flow_no</bpmn:outgoing>\n      <bpmn:outgoing>Flow_yes</bpmn:outgoing>'), base));
+    });
+
+    it('reports a flow added between the surviving ones as added, not as a reorder', () => {
+        const FLOW_MAYBE = '    <bpmn:sequenceFlow id="Flow_maybe" sourceRef="Gateway_1" targetRef="SendTask_1" />\n';
+        const withMaybe = variant(FLOW_NO, FLOW_MAYBE + FLOW_NO);
+        const forward = compare(withMaybe, base);
+        assert.deepEqual(Array.from(forward.missingRowIds), ['Flow_maybe']);
+        assert.deepEqual(Array.from(forward.changedShapeIds), []);
+        const backward = compare(base, withMaybe);
+        assert.deepEqual(Array.from(backward.changedShapeIds), []);
+    });
+
+    it('ignores the order under an inclusive gateway', () => {
+        const inclusive = (xml) => xml.replace(/bpmn:exclusiveGateway/g, 'bpmn:inclusiveGateway');
+        assert.deepEqual(Array.from(compare(noFirst, base).changedShapeIds), ['Gateway_1']);
+        assertNoDiffs(compare(inclusive(noFirst), inclusive(base)));
+    });
+
+    it('ignores a reorder of unrelated flows', () => {
+        const START = '    <bpmn:sequenceFlow id="Flow_start" sourceRef="StartEvent_1" targetRef="ServiceTask_1" />\n';
+        assertNoDiffs(compare(variant(START, '').replace('  </bpmn:process>', START + '  </bpmn:process>'), base));
+    });
+
+    it('finds the order change between a compact document and its indented twin', () => {
+        assert.deepEqual(Array.from(compare(compact(noFirst), base).changedShapeIds), ['Gateway_1']);
     });
 });
 
@@ -857,7 +978,7 @@ describe('BpmnXmlComparator property groups: listeners, forms, field injections,
         assert.deepEqual(groupsOf(task('camunda:formKey="embedded:a.html"'), task('camunda:formKey="embedded:b.html"')),
             { UserTask_9: ['Forms'] });
         assert.deepEqual(groupsOf(task('camunda:formRef="a" camunda:formRefBinding="latest"'), task('camunda:formRef="b" camunda:formRefBinding="deployment"')),
-            { UserTask_9: ['Forms', 'Forms'] });
+            { UserTask_9: ['Forms'] });
         assert.deepEqual(groupsOf(task('camunda:formRef="a" camunda:formRefBinding="version" camunda:formRefVersion="1"'),
             task('camunda:formRef="a" camunda:formRefBinding="version" camunda:formRefVersion="2"')),
         { UserTask_9: ['Forms'] });
@@ -871,7 +992,7 @@ describe('BpmnXmlComparator property groups: listeners, forms, field injections,
             { Delegate_9: ['Field injections'] });
         const attrField = (attrs) => delegateTask(`<camunda:field ${attrs} />`);
         assert.deepEqual(groupsOf(attrField('name="a" stringValue="x"'), attrField('name="b" stringValue="y"')),
-            { Delegate_9: ['Field injections', 'Field injections'] });
+            { Delegate_9: ['Field injections'] });
         assert.deepEqual(groupsOf(attrField('name="a" expression="${x}"'), attrField('name="a" expression="${y}"')),
             { Delegate_9: ['Field injections'] });
         assert.deepEqual(groupsOf(attrField('name="a" stringValue="x"'), delegateTask('')),
@@ -935,6 +1056,7 @@ describe('BpmnXmlComparator process-level changes', () => {
         const result = compare(changed, base);
         assert.deepEqual(Array.from(result.changedProcessIds), ['Process_renamed']);
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { Process_renamed: ['General'] });
+        assert.deepEqual(Array.from(result.changedShapeIds), []);
     });
 
     it('puts the process changes on the pool that holds it', () => {
@@ -955,11 +1077,74 @@ describe('BpmnXmlComparator process-level changes', () => {
             .replace(PROCESS_OPEN, `<bpmn:process id="Process_camunda" isExecutable="${!executable}">`)
             .replace('<bpmn:process ', `<bpmn:process id="Process_other" name="Other" isExecutable="${executable}" /><bpmn:process `);
         const result = compare(withSecond(base, false), withSecond(base, true));
-        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { Process_camunda: ['General'] });
+        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { Process_camunda: ['General'], Process_other: ['General'] });
     });
 
     it('finds no diffs for an identical pool', () => {
         assertNoDiffs(compare(withPool(base), withPool(base)));
+    });
+});
+
+describe('BpmnXmlComparator every process of a collaboration', () => {
+    const ids = (list) => Array.from(list);
+
+    it('reports a changed element in the second process', () => {
+        for (const [a, b] of [['Two renamed', 'Two'], ['Two', 'Two renamed']]) {
+            const result = compare(twoPools(base, TWO(a)), twoPools(base, TWO(b)));
+            assert.deepEqual(ids(result.changedShapeIds), ['Two_1']);
+            assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { Two_1: ['General'] });
+        }
+    });
+
+    it('reports an element added to the second process', () => {
+        const withExtra = twoPools(base, TWO('Two') + '<bpmn:task id="Two_2" />');
+        const without = twoPools(base, TWO('Two'));
+        assert.deepEqual(ids(compare(withExtra, without).missingShapeIds), ['Two_2']);
+        const reverse = compare(without, withExtra);
+        assert.deepEqual(ids(reverse.missingShapeIds), []);
+        assert.deepEqual(ids(reverse.changedShapeIds), []);
+    });
+
+    it('marks a subprocess of the second process that lost a child', () => {
+        const result = compare(twoPools(base, '<bpmn:subProcess id="TwoSub_1" />'),
+            twoPools(base, '<bpmn:subProcess id="TwoSub_1"><bpmn:task id="TwoSubTask_1" /></bpmn:subProcess>'));
+        assert.deepEqual(ids(result.subProcessWithChangesIds), ['TwoSub_1']);
+    });
+
+    it('puts the second process\'s own changes on its pool', () => {
+        const changed = twoPools(base, TWO('Two')).replace('<bpmn:process id="Process_two" isExecutable="false">',
+            '<bpmn:process id="Process_two" isExecutable="false" camunda:historyTimeToLive="180">');
+        const result = compare(changed, twoPools(base, TWO('Two')));
+        assert.deepEqual(ids(result.changedShapeIds), ['Pool_2']);
+        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { Pool_2: ['History cleanup'] });
+    });
+
+    it('pairs a renamed second process through its pool', () => {
+        const renamed = twoPools(base, TWO('Two'), 'Process_two_renamed');
+        const original = twoPools(base, TWO('Two'));
+        for (const [a, b] of [[renamed, original], [original, renamed]]) {
+            const result = compare(a, b);
+            assert.deepEqual(ids(result.changedShapeIds), ['Pool_2']);
+            assert.deepEqual([...result.nodeIdToDiffsMap.get('Pool_2')], ['General']);
+        }
+    });
+
+    it('does not let the main-process fallback claim a process already paired by id', () => {
+        const defs = (content) => '<?xml version="1.0" encoding="UTF-8"?>'
+            + '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs_1">'
+            + `${content}</bpmn:definitions>`;
+        const task = '<bpmn:task id="Task_1" />';
+        const mine = defs('<bpmn:collaboration id="Collab_1"><bpmn:participant id="Pool_A" processRef="Process_A" />'
+            + '<bpmn:participant id="Pool_B" processRef="Process_B" /></bpmn:collaboration>'
+            + `<bpmn:process id="Process_A" isExecutable="true">${task}</bpmn:process>`
+            + '<bpmn:process id="Process_B" isExecutable="false" />');
+        const other = defs(`<bpmn:process id="Process_B" isExecutable="true">${task}</bpmn:process>`);
+        assert.ok(ids(compare(mine, other).changedShapeIds).includes('Task_1'));
+        assert.ok(ids(compare(other, mine).changedShapeIds).includes('Task_1'));
+    });
+
+    it('finds no diffs for identical collaborations', () => {
+        assertNoDiffs(compare(twoPools(base, TWO('Two')), twoPools(base, TWO('Two'))));
     });
 });
 
@@ -975,6 +1160,20 @@ describe('BpmnXmlComparator collaboration changes', () => {
         const result = compare(collab(base, CRM + flow('name="Order"')), collab(base, CRM + flow()));
         assert.deepEqual(Array.from(result.changedRowIds), ['MFlow_1']);
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { MFlow_1: ['General'] });
+    });
+
+    it('reports a retargeted message flow', () => {
+        const retargeted = collab(base, CRM + '<bpmn:messageFlow id="MFlow_1" sourceRef="Pool_CRM" targetRef="ServiceTask_1" />');
+        const original = collab(base, CRM + flow());
+        assert.deepEqual(Array.from(compare(retargeted, original).changedRowIds), ['MFlow_1']);
+        assert.deepEqual(Array.from(compare(original, retargeted).changedRowIds), ['MFlow_1']);
+    });
+
+    it('reports a retargeted association', () => {
+        const withAssoc = (source) => base.replace('  </bpmn:process>',
+            `<bpmn:textAnnotation id="Note_1"><bpmn:text>n</bpmn:text></bpmn:textAnnotation><bpmn:association id="Assoc_1" sourceRef="${source}" targetRef="Note_1" />\n  </bpmn:process>`);
+        assert.deepEqual(Array.from(compare(withAssoc('Gateway_1'), withAssoc('ServiceTask_1')).changedRowIds), ['Assoc_1']);
+        assert.deepEqual(Array.from(compare(withAssoc('ServiceTask_1'), withAssoc('Gateway_1')).changedRowIds), ['Assoc_1']);
     });
 
     it('reports an added message flow and an added black-box pool', () => {
@@ -997,5 +1196,90 @@ describe('BpmnXmlComparator collaboration changes', () => {
         assert.deepEqual(Array.from(result.changedShapeIds), []);
         assert.deepEqual(Array.from(result.changedProcessIds), []);
         assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { Pool_1: ['History cleanup'] });
+    });
+});
+
+describe('BpmnXmlComparator element moved to another parent', () => {
+    const LOOSE = '<bpmn:task id="Loose_1" name="Loose" />';
+    const SUB_END = '      <bpmn:sequenceFlow id="Flow_sub_end" sourceRef="SubTask_1" targetRef="SubEndEvent_1" />\n';
+    const atTop = variant('    <bpmn:sendTask id="SendTask_1"', `    ${LOOSE}\n    <bpmn:sendTask id="SendTask_1"`);
+    const inSub = variant(SUB_END, `${SUB_END}      ${LOOSE}\n`);
+
+    it('reports an element moved into a subprocess', () => {
+        const result = compare(inSub, atTop);
+        assert.deepEqual(Array.from(result.changedShapeIds), ['Loose_1']);
+        assert.equal(result.nodeIdToDiffsMap.has('Loose_1'), false);
+        assert.deepEqual(Array.from(result.subProcessWithChangesIds), ['SubProcess_1']);
+        assert.deepEqual(Array.from(compare(atTop, inSub).changedShapeIds), ['Loose_1']);
+    });
+
+    it('reports an element moved to the other pool\'s process', () => {
+        assert.deepEqual(Array.from(compare(twoPools(base, LOOSE), twoPools(atTop, '')).changedShapeIds), ['Loose_1']);
+        assert.deepEqual(Array.from(compare(twoPools(atTop, ''), twoPools(base, LOOSE)).changedShapeIds), ['Loose_1']);
+    });
+
+    it('does not move the children of a renamed subprocess', () => {
+        const renamed = base.replace(/SubProcess_1(?!\w)/g, 'SubProcess_X');
+        for (const [a, b] of [[renamed, base], [base, renamed]]) {
+            const result = compare(a, b);
+            const differing = [...result.changedShapeIds, ...result.changedRowIds];
+            for (const child of ['SubTask_1', 'SubEndEvent_1', 'Flow_sub_end']) {
+                assert.ok(!differing.includes(child), child);
+            }
+        }
+        assert.ok(Array.from(compare(renamed, base).missingShapeIds).includes('SubProcess_X'));
+    });
+
+    it('does not report an element that only changed lanes', () => {
+        const PROCESS_OPEN = '<bpmn:process id="Process_camunda" isExecutable="true">';
+        const REF = '<bpmn:flowNodeRef>ServiceTask_1</bpmn:flowNodeRef>';
+        const withLanes = (refA, refB) => variant(PROCESS_OPEN, PROCESS_OPEN
+            + `<bpmn:laneSet id="LaneSet_1"><bpmn:lane id="Lane_A">${refA}</bpmn:lane><bpmn:lane id="Lane_B">${refB}</bpmn:lane></bpmn:laneSet>`);
+        const result = compare(withLanes('', REF), withLanes(REF, ''));
+        assert.ok(!Array.from(result.changedShapeIds).includes('ServiceTask_1'));
+    });
+});
+
+describe('BpmnXmlComparator property groups: a renamed parameter', () => {
+    it('maps a renamed input parameter to Inputs', () => {
+        const result = compare(variant('name="messageTemplate"', 'name="tpl"'), base);
+        assert.deepEqual(mapToObject(result.nodeIdToDiffsMap), { SendTask_1: ['Inputs'] });
+    });
+});
+
+describe('BpmnXmlComparator property groups: values nested in a parameter or a listener', () => {
+    const task = '<bpmn:serviceTask id="ServiceTask_1" name="Service task one" camunda:asyncBefore="true" camunda:delegateExpression="${serviceOneDelegate}">';
+    const withExtension = extension => variant(task, `${task}<bpmn:extensionElements>${extension}</bpmn:extensionElements>`);
+    const param = body => withExtension(`<camunda:inputOutput><camunda:inputParameter name="a">${body}</camunda:inputParameter></camunda:inputOutput>`);
+    const records = (a, b) => compare(a, b).changes.filter(c => c.elementId === 'ServiceTask_1');
+
+    it('a value nested in an input parameter paints its entry\'s group', () => {
+        const script = value => param(`<camunda:script scriptFormat="groovy">${value}</camunda:script>`);
+        const result = compare(script('1'), script('2'));
+        assert.ok(result.nodeIdToDiffsMap.get('ServiceTask_1').includes('Inputs'));
+        const [text] = records(script('1'), script('2')).filter(c => c.field === 'text');
+        assert.equal(text.key, 'camunda:inputParameter');
+        assert.equal(text.group, 'Inputs');
+    });
+
+    it('a list value in an input parameter paints Inputs', () => {
+        const list = value => param(`<camunda:list><camunda:value>${value}</camunda:value></camunda:list>`);
+        const [text] = records(list('1'), list('2')).filter(c => c.field === 'text');
+        assert.equal(text.group, 'Inputs');
+    });
+
+    it('a changed nested attribute carries the entry\'s group', () => {
+        const script = format => param(`<camunda:script scriptFormat="${format}">1</camunda:script>`);
+        const [attribute] = records(script('groovy'), script('javascript')).filter(c => c.field === 'scriptFormat');
+        assert.equal(attribute.key, 'camunda:inputParameter');
+        assert.equal(attribute.group, 'Inputs');
+    });
+
+    it('a script in an execution listener paints Execution listeners', () => {
+        const listener = value => withExtension(`<camunda:executionListener event="start"><camunda:script scriptFormat="groovy">${value}</camunda:script></camunda:executionListener>`);
+        const result = compare(listener('1'), listener('2'));
+        assert.ok(result.nodeIdToDiffsMap.get('ServiceTask_1').includes('Execution listeners'));
+        const [text] = records(listener('1'), listener('2')).filter(c => c.field === 'text');
+        assert.equal(text.group, 'Execution listeners');
     });
 });

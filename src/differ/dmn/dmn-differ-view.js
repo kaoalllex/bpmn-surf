@@ -28,11 +28,13 @@ class DmnDifferView {
     #downloadButton = null;
     #filePathElement = null;
     #emptyState = null;
+    #reviewNotice = null;
     #loadingOverlay = new DifferLoadingOverlay();
     #backNavigator = null;
+    #reviewNavigator = null;
     #feedbackButton = null;
 
-    // callbacks: { onDownload, onSwitchBranch, onFeedback }
+    // callbacks: { onDownload, onSwitchBranch, onFeedback, onShowAll }
     constructor(params, branchIndicator, viewport, callbacks) {
         this.#params = params;
         this.#branchIndicator = branchIndicator;
@@ -43,6 +45,11 @@ class DmnDifferView {
     // Back-navigation control (FEAT-0005). Set before build(); null = no control.
     setBackNavigator(backNavigator) {
         this.#backNavigator = backNavigator;
+    }
+
+    // The ⚠ counter with next-finding navigation (FEAT-0040). Set before build().
+    setReviewNavigator(reviewNavigator) {
+        this.#reviewNavigator = reviewNavigator;
     }
 
     build() {
@@ -92,6 +99,7 @@ class DmnDifferView {
         tableCanvasPropsRow.appendChild(canvasCell);
         this.#canvasCell = canvasCell;
         this.#emptyState = new DifferEmptyState(canvasCell);
+        this.#reviewNotice = new ReviewNotice(canvasCell, () => this.#callbacks.onShowAll());
     }
 
     showCanvas() {
@@ -110,6 +118,15 @@ class DmnDifferView {
 
     hideEmptyState() {
         this.#emptyState.hide();
+    }
+
+    // What the review says about the shown diff (FEAT-0040); [] hides it.
+    showReviewNotice(lines) {
+        this.#reviewNotice.show(lines);
+    }
+
+    hideReviewNotice() {
+        this.#reviewNotice.hide();
     }
 
     // Updates the file shown in the header (FEAT-0026): the path text (truncated
@@ -248,6 +265,9 @@ class DmnDifferView {
             onClick: () => this.#viewport.showFull()
         }));
         toolbar.appendChild(viewGroup);
+        if (this.#reviewNavigator) {
+            toolbar.appendChild(this.#reviewNavigator.createElement());
+        }
 
         //--- back navigation (FEAT-0005), only when there is somewhere to go back
         this.#appendBackNavigator(toolbar);

@@ -10,6 +10,7 @@ class BpmnXmlComparator {
     static #ERROR_TAG_NAME = 'bpmn:error';
     // Children that describe the subprocess itself, not the flow inside it
     static #SUBPROCESS_OWN_CHILD_TAG_NAMES = [
+        'bpmn:documentation',
         'bpmn:multiInstanceLoopCharacteristics',
         'bpmn:extensionElements'
     ];
@@ -43,6 +44,7 @@ class BpmnXmlComparator {
         ['isInterrupting', 'true'],
         ['cancelActivity', 'true'],
         ['camunda:isStartableInTasklist', 'true'],
+        ['isSequential', 'false'],
         // camunda-bpmn-moddle AsyncCapable
         ['camunda:asyncBefore', 'false'],
         ['camunda:asyncAfter', 'false'],
@@ -65,6 +67,7 @@ class BpmnXmlComparator {
         'zeebe:taskListeners'
     ];
 
+    static #SCOPE_TAG_NAMES = [BpmnXmlComparator.#PROCESS_TAG_NAME, BpmnXmlComparator.#SUBPROCESS_TAG_NAME];
     static #IGNORED_DIFF_PROPERTY_GROUP = '_ignored_';
     // No property group to highlight, but the panel's header text does change
     // (e.g. "Timer boundary event" -> "Timer boundary event (non interrupting)"),
@@ -138,6 +141,7 @@ class BpmnXmlComparator {
         ['bpmn:multiInstanceLoopCharacteristics/camunda:asyncAfter', 'Multi-instance'],
         ['bpmn:multiInstanceLoopCharacteristics/camunda:exclusive', 'Multi-instance'],
 
+        ['camunda:class', 'Implementation'],
         ['camunda:delegateExpression', 'Implementation'],
         ['camunda:expression', 'Implementation'],
         ['camunda:type', 'Implementation'],
@@ -163,7 +167,9 @@ class BpmnXmlComparator {
         ['camunda:out/sourceExpression', 'Out mappings'],
 
         ['camunda:inputParameter', 'Inputs'],
+        ['camunda:inputParameter/name', 'Inputs'],
         ['camunda:outputParameter', 'Outputs'],
+        ['camunda:outputParameter/name', 'Outputs'],
 
         ['bpmn:escalationEventDefinition', 'Escalation'],
         ['bpmn:escalationEventDefinition/camunda:escalationCodeVariable', 'Escalation'],
@@ -281,6 +287,14 @@ class BpmnXmlComparator {
         ['bpmn:multiInstanceLoopCharacteristics/isSequential', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['bpmn:standardLoopCharacteristics', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['bpmn:boundaryEvent/attachedToRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
+        // No panel field for these, the element is still coloured and listed
+        ['sourceRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
+        ['targetRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
+        ['default', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
+        ['categoryValueRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
+        ['signalRef', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
+        ['outgoingOrder', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
+        ['parent', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['bpmn:outputSet', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
         ['bpmn:inputSet', BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP],
 
@@ -293,9 +307,226 @@ class BpmnXmlComparator {
         ['zeebe:modelerTemplateIcon', BpmnXmlComparator.#HEADER_DIFF_PROPERTY_GROUP]
     ]);
 
-    #changedMessages = [];
-    #changedEscalations = [];
-    #changedErrors = [];
+    // attribute -> the tag of the definition it points at
+    static #REFERENCED_DEFINITIONS = new Map([
+        ['messageRef', 'bpmn:message'], ['escalationRef', 'bpmn:escalation'], ['errorRef', 'bpmn:error'],
+        ['categoryValueRef', 'bpmn:categoryValue'], ['signalRef', 'bpmn:signal']
+    ]);
+    static #REFERENCE_ATTRIBUTES = new Set(['sourceRef', 'targetRef', 'default', 'attachedToRef',
+        'messageRef', 'escalationRef', 'errorRef', 'signalRef', 'categoryValueRef', 'processRef']);
+    static #DI_NAMESPACE = 'http://www.omg.org/spec/BPMN/20100524/DI';
+
+    #pending = null; // typed changes of the element being compared
+    #keyEntries = false; // inside a paired container: each entry's records take the entry's whole-node key
+    #referencedChanges = new Map(); // changed definition id -> { type, records }
+    #flowsBySource = new WeakMap(); // scope node -> source id -> its outgoing flows (#outgoingFlows)
+
+    // Runs a comparison and gathers the typed changes it records
+    #collect(compareFn) {
+        const outer = this.#pending;
+        this.#pending = [];
+        let diffs;
+        let records;
+        try {
+            diffs = compareFn();
+        } finally {
+            records = this.#pending;
+            this.#pending = outer;
+        }
+        if (diffs && records.length === 0) {
+            // nothing is lost: a change no emitter named
+            records.push({ ownerType: null, field: null, key: null, op: 'changed', mine: null, other: null,
+                evidence: 'unclassified' });
+        }
+        return { diffs, records };
+    }
+
+    #record(change) {
+        this.#pending?.push(change);
+    }
+
+    static #opOf(field, mine, other) {
+        if (mine !== null && other !== null) {
+            return BpmnXmlComparator.#REFERENCE_ATTRIBUTES.has(field) ? 'retargeted' : 'changed';
+        }
+        return mine !== null ? 'added' : 'removed';
+    }
+
+    #stamp(record, elementId, elementType, myNode, otherNode) {
+        const group = record.key ? this.#findDiffPropertyGroup(record.key) : null;
+        const stamped = {
+            elementId, elementType, ...record,
+            group: group && group !== BpmnXmlComparator.#IGNORED_DIFF_PROPERTY_GROUP
+                && group !== BpmnXmlComparator.#HEADER_DIFF_PROPERTY_GROUP ? group : null
+        };
+        if (elementType === 'bpmn:sequenceFlow') {
+            const source = myNode.ownerDocument.getElementById(myNode.getAttribute('sourceRef'));
+            stamped.context = { ...record.context, conditionEvaluated: !['bpmn:parallelGateway', 'bpmn:eventBasedGateway'].includes(source?.tagName)
+                && source?.getAttribute('default') !== elementId };
+        } else if (elementType === 'bpmn:association') {
+            const isAnnotation = (node, ref) => node.ownerDocument.getElementById(node.getAttribute(ref))
+                ?.tagName === 'bpmn:textAnnotation';
+            // every version present must link a note: a compensation link turned into a note link is not minor
+            stamped.context = { ...record.context, annotationLink: [myNode, otherNode].filter(Boolean)
+                .every(node => isAnnotation(node, 'sourceRef') || isAnnotation(node, 'targetRef')) };
+        } else if ((elementType === 'bpmn:boundaryEvent' || elementType === 'bpmn:startEvent')
+            && [myNode, otherNode].some(node => node && BpmnXmlComparator.#isInterruptible(node))) {
+            stamped.context = { ...record.context, interruptible: true };
+        }
+        const loops = [myNode, otherNode].map(node => node && BpmnXmlComparator.#loopOf(node));
+        if (loops.some(Boolean)) {
+            stamped.context = { ...stamped.context, loopOnBothSides: loops.every(Boolean) };
+        }
+        if ([myNode, otherNode].some((node, index) => node && BpmnXmlComparator.#isAsynchronous(node, loops[index]))) {
+            stamped.context = { ...stamped.context, asynchronous: true };
+        }
+        return stamped;
+    }
+
+    static #loopOf(node) {
+        return Array.from(node.children).find(child => child.tagName === 'bpmn:multiInstanceLoopCharacteristics') ?? null;
+    }
+
+    // The element or its multi-instance body continues asynchronously
+    static #isAsynchronous(node, loop) {
+        return [node, loop].some(holder => holder
+            && ['camunda:asyncBefore', 'camunda:asyncAfter', 'camunda:async'].some(name => holder.getAttribute(name) === 'true'));
+    }
+
+    // A boundary event or an event-subprocess start event whose trigger can be interrupting or not
+    static #isInterruptible(node) {
+        const definitions = Array.from(node.children).map(child => child.tagName);
+        const has = names => names.some(name => definitions.includes(`bpmn:${name}EventDefinition`));
+        if (node.tagName === 'bpmn:boundaryEvent') {
+            return !has(['error', 'compensate', 'cancel']);
+        }
+        return node.parentNode?.tagName === 'bpmn:subProcess' && node.parentNode.getAttribute('triggeredByEvent') === 'true'
+            && !has(['error', 'compensate']);
+    }
+
+    // A CDATA section is text; comments and processing instructions carry no value
+    #isText(node) {
+        return node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE;
+    }
+
+    // One record per attribute, text and node of a node only one side has
+    #recordWholeNode(node, isMine) {
+        if (BpmnXmlComparator.#CONTAINER_TAG_NAMES.includes(node.tagName)) {
+            Array.from(node.children).filter(child => !this.#isEmptyExtension(child))
+                .forEach(child => this.#recordWholeNode(child, isMine));
+            return;
+        }
+        this.#recordNodeContent(node, isMine, this.#nodeToDiffs(node)[0]);
+    }
+
+    #recordNodeContent(node, isMine, key) {
+        const before = this.#pending?.length;
+        const add = (field, value) => this.#record({ ownerType: node.tagName, field, key,
+            op: isMine ? 'added' : 'removed', mine: isMine ? value : null, other: isMine ? null : value });
+        for (const attr of node.attributes) {
+            if (attr.name !== 'id') {
+                add(attr.name, attr.value);
+            }
+        }
+        const text = Array.from(node.childNodes).filter(child => this.#isText(child))
+            .map(child => child.nodeValue).join('');
+        if (text.trim() !== '') {
+            add('text', text);
+        }
+        for (const child of Array.from(node.children).filter(c => !this.#isEmptyExtension(c))) {
+            if (BpmnXmlComparator.#CONTAINER_TAG_NAMES.includes(child.tagName)) {
+                this.#recordWholeNode(child, isMine);
+            } else {
+                this.#recordNodeContent(child, isMine, key);
+            }
+        }
+        if (this.#pending && this.#pending.length === before) {
+            this.#record({ ownerType: node.tagName, field: null, key, op: isMine ? 'added' : 'removed',
+                mine: null, other: null, evidence: markupOf(node) });
+        }
+    }
+
+    // Pairs a mine node with an other node of the same tag: by the list key attribute when
+    // #LIST_GROUP_CONFIG names one for the tag, otherwise only when the tag is unique among the
+    // unmatched nodes of both sides. A pair is compared for its records (the returned keys stay
+    // the whole-node ones); everything else is recorded whole.
+    #recordSetChanges(parentNode, mineNodes, otherNodes) {
+        if (!this.#pending) {
+            return;
+        }
+        const unpaired = new Set(otherNodes);
+        for (const mine of mineNodes) {
+            const candidates = otherNodes.filter(other => unpaired.has(other) && other.tagName === mine.tagName);
+            const config = Array.from(BpmnXmlComparator.#LIST_GROUP_CONFIG.values())
+                .find(c => [].concat(c.tag).includes(mine.tagName));
+            let paired = null;
+            if (config) {
+                const keyValue = mine.getAttribute(config.keyAttr);
+                paired = keyValue === null ? null
+                    : candidates.find(other => other.getAttribute(config.keyAttr) === keyValue) ?? null;
+            } else if (candidates.length === 1 && mineNodes.filter(n => n.tagName === mine.tagName).length === 1) {
+                paired = candidates[0];
+            }
+            if (!paired) {
+                this.#recordWholeNode(mine, true);
+                continue;
+            }
+            unpaired.delete(paired);
+            const from = this.#pending.length;
+            const outerEntryKeys = this.#keyEntries;
+            this.#keyEntries = true;
+            try {
+                this.#compareNodes(parentNode, mine, paired);
+            } finally {
+                this.#keyEntries = outerEntryKeys;
+            }
+            const container = BpmnXmlComparator.#CONTAINER_TAG_NAMES.includes(mine.tagName);
+            if (!container) {
+                this.#keyByEntry(this.#pending.slice(from), mine);
+            }
+            if (this.#pending.length === from) {
+                this.#record({ ownerType: mine.tagName, field: null, key: this.#nodeToDiffs(mine)[0], op: 'changed',
+                    mine: null, other: null, evidence: 'formatting' });
+            }
+        }
+        otherNodes.filter(other => unpaired.has(other)).forEach(other => this.#recordWholeNode(other, false));
+    }
+
+    // An entry's records take its whole-node key, except an attribute of the entry itself that the
+    // panel shows in a group of its own (a called element's variable propagation).
+    #keyByEntry(records, entry) {
+        const entryKey = this.#nodeToDiffs(entry)[0];
+        const entryGroup = this.#findDiffPropertyGroup(entryKey);
+        for (const record of records) {
+            const own = record.key === `${entry.tagName}/${record.field}`
+                && BpmnXmlComparator.#DIFF_TO_PROPERTY_GROUP_MAP.has(record.key)
+                && this.#findDiffPropertyGroup(record.key) !== entryGroup;
+            if (!own) {
+                record.key = entryKey;
+            }
+        }
+    }
+
+    #holdsChangedRef(node) {
+        return [node, ...node.querySelectorAll('*')].some(each => Array.from(each.attributes).some(attr => this.#isChangedRef(attr)));
+    }
+
+    #isChangedRef(attr) {
+        const type = BpmnXmlComparator.#REFERENCED_DEFINITIONS.get(attr.name);
+        return type !== undefined && this.#referencedChanges.get(attr.value)?.type === type;
+    }
+
+    // The differing drawing: ids of the diagram elements are not part of the signature
+    #layoutSignature(doc) {
+        const sign = node => {
+            const attrs = Array.from(node.attributes).filter(a => a.name !== 'id')
+                .map(a => `${a.name}=${a.value}`).sort().join(' ');
+            const children = Array.from(node.children).map(sign).join('');
+            return `<${node.localName} ${attrs}>${children}</>`;
+        };
+        return Array.from(doc.getElementsByTagNameNS(BpmnXmlComparator.#DI_NAMESPACE, 'BPMNDiagram'))
+            .map(sign).join('');
+    }
 
     /**
      * Compare two BPMN XML documents
@@ -303,8 +534,8 @@ class BpmnXmlComparator {
      *   processNode,
      *   missingShapeIds, missingRowIds,
      *   changedShapeIds, changedRowIds,
-     *   changedProcessIds (the main process when it has no pool and its own attributes
-     *     or extensions changed: no shape to paint, only the root panel to show it),
+     *   changedProcessIds (a pool-less process whose own attributes or extensions changed:
+     *     no shape to paint, only the root panel to show it),
      *   nodeIdToDiffsMap (id -> [property group names]),
      *   nodeIdToConditions (id -> [my condition, other condition]),
      *   nodeIdToMappingChanges (id -> Map(list group name -> [{label, changed}])),
@@ -312,29 +543,32 @@ class BpmnXmlComparator {
      *     or whose panel header text changes for another reason, e.g. cancelActivity
      *     or isInterrupting),
      *   subProcessWithChangesIds (subprocesses that are not changed themselves
-     *     but contain an added, removed or changed element at any depth)
+     *     but contain an added, removed or changed element at any depth),
+     *   pairedIds (my process id -> the other version's, for a process paired under another id)
      * }
      */
     compare(myXml, otherXml) {
         const myDoc = parseXml(myXml);
         const otherDoc = parseXml(otherXml);
 
-        this.#changedMessages =
-            this.#findChangedReferencedElements(myDoc, otherDoc, BpmnXmlComparator.#MESSAGE_TAG_NAME);
-        this.#changedEscalations =
-            this.#findChangedReferencedElements(myDoc, otherDoc, BpmnXmlComparator.#ESCALATION_TAG_NAME);
-        this.#changedErrors =
-            this.#findChangedReferencedElements(myDoc, otherDoc, BpmnXmlComparator.#ERROR_TAG_NAME);
+        this.#referencedChanges = new Map();
+        for (const tagName of BpmnXmlComparator.#REFERENCED_DEFINITIONS.values()) {
+            this.#findChangedReferencedElements(myDoc, otherDoc, tagName);
+        }
 
-        // isExecutable only picks the main process out of a collaboration; it says
-        // nothing about what is worth comparing. A file whose only process is not
-        // executable (the properties panel can clear the flag) still has to be diffed,
-        // and a file with no process at all yields an empty diff instead of throwing.
+        // isExecutable only picks the main process (result.processNode) and the fallback
+        // pairing of the main process; it says nothing about what is worth comparing.
+        // A file whose only process is not executable (the properties panel can clear
+        // the flag) still has to be diffed, and a file with no process at all yields an
+        // empty diff instead of throwing.
         const myProcessNode = this.#findMainProcessNode(myDoc);
+        const myProcessNodes = Array.from(myDoc.getElementsByTagName(BpmnXmlComparator.#PROCESS_TAG_NAME));
+        const processPairs = new Map(myProcessNodes.map(process =>
+            [process, this.#pairedProcessNode(myDoc, otherDoc, process, process === myProcessNode, myProcessNodes)]));
         // Pools, message flows and the artifacts drawn outside any pool live in the
         // collaboration, outside the process
         const myNodesWithIdAttr = [
-            ...(myProcessNode ? myProcessNode.querySelectorAll('[id]') : []),
+            ...myProcessNodes.flatMap(process => Array.from(process.querySelectorAll('[id]'))),
             ...Array.from(myDoc.getElementsByTagName(BpmnXmlComparator.#COLLABORATION_TAG_NAME))
                 .flatMap(collaboration => Array.from(collaboration.querySelectorAll('[id]')))
         ];
@@ -350,7 +584,10 @@ class BpmnXmlComparator {
             nodeIdToConditions: new Map(),
             nodeIdToMappingChanges: new Map(),
             typeChangedIds: [],
-            subProcessWithChangesIds: []
+            subProcessWithChangesIds: [],
+            subProcessChangedIds: new Map(),
+            changes: [],
+            layoutChanged: this.#layoutSignature(myDoc) !== this.#layoutSignature(otherDoc)
         };
 
         for (const myNode of myNodesWithIdAttr) {
@@ -362,6 +599,8 @@ class BpmnXmlComparator {
             const id = myNode.getAttribute('id');
             const otherNode = otherDoc.getElementById(id);
             if (!otherNode) {
+                result.changes.push(this.#stamp({ ownerType: myNode.tagName, field: null, key: null, op: 'added',
+                    mine: null, other: null }, id, myNode.tagName, myNode, null));
                 if (this.#isNodeRow(myNode)) {
                     result.missingRowIds.push(id);
                 } else {
@@ -374,8 +613,40 @@ class BpmnXmlComparator {
                     // blue with nothing in the panel saying what changed.
                     result.typeChangedIds.push(id);
                 }
-                const diffs = this.#compareNodes(null, myNode, otherNode);
+                const { diffs, records } = this.#collect(() => {
+                    let diffs = this.#compareNodes(null, myNode, otherNode);
+                    if (myNode.tagName !== otherNode.tagName) {
+                        this.#record({ ownerType: myNode.tagName, field: 'type', key: null, op: 'typeChanged',
+                            mine: myNode.tagName, other: otherNode.tagName });
+                    }
+                    if (myNode.tagName === 'bpmn:exclusiveGateway' && otherNode.tagName === 'bpmn:exclusiveGateway') {
+                        const ids = flows => flows.map(flow => flow.getAttribute('id'));
+                        const mineFlows = this.#outgoingFlows(myNode);
+                        const otherFlows = this.#outgoingFlows(otherNode);
+                        if (isRelativeOrderChanged(ids(mineFlows), ids(otherFlows))) {
+                            diffs = this.#concatDiffs(diffs, ['bpmn:exclusiveGateway/outgoingOrder']);
+                            // Only flows with a condition are evaluated; the default flow is taken last
+                            const evaluated = (flows, gateway) => ids(flows.filter(flow =>
+                                this.#findChildNodeByTagName(flow, 'bpmn:conditionExpression')
+                                && flow.getAttribute('id') !== gateway.getAttribute('default')));
+                            this.#record({ ownerType: myNode.tagName, field: 'outgoingOrder',
+                                key: 'bpmn:exclusiveGateway/outgoingOrder', op: 'reordered',
+                                mine: ids(mineFlows).join(', '), other: ids(otherFlows).join(', '),
+                                context: { evaluationOrderChanged: isRelativeOrderChanged(
+                                    evaluated(mineFlows, myNode), evaluated(otherFlows, otherNode)) } });
+                        }
+                    }
+                    if (this.#isMovedToAnotherScope(myNode, otherNode, processPairs)) {
+                        diffs = this.#concatDiffs(diffs, [myNode.tagName + '/parent']);
+                        this.#record({ ownerType: myNode.tagName, field: 'parent', key: myNode.tagName + '/parent',
+                            op: 'moved', mine: myNode.parentNode.getAttribute('id'),
+                            other: otherNode.parentNode.getAttribute('id') });
+                    }
+                    return diffs;
+                });
                 if (diffs) {
+                    records.forEach(record => result.changes.push(
+                        this.#stamp(record, id, myNode.tagName, myNode, otherNode)));
                     // console.debug(`nodes with id '${id}' have diffs: `, diffs);
                     this.#addDiffPropertyGroups(id, diffs, result);
                     this.#collectListGroupChanges(id, myNode, otherNode, result);
@@ -400,13 +671,63 @@ class BpmnXmlComparator {
             }
         }
 
-        if (myProcessNode) {
-            this.#compareProcessLevel(myDoc, otherDoc, myProcessNode, result);
+        for (const [myProcess, otherProcess] of processPairs) {
+            if (otherProcess) {
+                this.#compareProcessLevel(myDoc, myProcess, otherProcess, result);
+            }
         }
 
-        result.subProcessWithChangesIds = this.#findSubProcessesWithChanges(myDoc, otherDoc, result);
+        // a process paired under another id (renamed): my id -> the other version's
+        result.pairedIds = new Map([...processPairs]
+            .filter(([mine, other]) => other && other.getAttribute('id') !== mine.getAttribute('id'))
+            .map(([mine, other]) => [mine.getAttribute('id'), other.getAttribute('id')]));
+        result.subProcessChangedIds = this.#findSubProcessesWithChanges(myDoc, otherDoc, result);
+        result.subProcessWithChangesIds = Array.from(result.subProcessChangedIds.keys());
 
         return result;
+    }
+
+    // Both engines evaluate an exclusive gateway's conditions in the document order of
+    // its flows, not in <bpmn:outgoing> order
+    // In document order; each scope's flows are indexed by source once, not once per gateway
+    #outgoingFlows(gatewayNode) {
+        const scope = gatewayNode.parentNode;
+        let bySource = this.#flowsBySource.get(scope);
+        if (!bySource) {
+            bySource = new Map();
+            for (const child of scope.children) {
+                if (child.tagName === 'bpmn:sequenceFlow') {
+                    const source = child.getAttribute('sourceRef');
+                    if (!bySource.has(source)) {
+                        bySource.set(source, []);
+                    }
+                    bySource.get(source).push(child);
+                }
+            }
+            this.#flowsBySource.set(scope, bySource);
+        }
+        return bySource.get(gatewayNode.getAttribute('id')) ?? [];
+    }
+
+    // Lanes are not parents: only the process / subprocess an element sits in counts.
+    // A process parent is unchanged when it is the paired process, so a renamed process
+    // or a pool wrapped around it moves nothing.
+    #isMovedToAnotherScope(myNode, otherNode, processPairs) {
+        const myParent = myNode.parentNode;
+        const otherParent = otherNode.parentNode;
+        if (!BpmnXmlComparator.#SCOPE_TAG_NAMES.includes(myParent?.tagName)
+            || !BpmnXmlComparator.#SCOPE_TAG_NAMES.includes(otherParent?.tagName)) {
+            return false;
+        }
+        if (myParent.tagName === BpmnXmlComparator.#PROCESS_TAG_NAME) {
+            return otherParent !== processPairs.get(myParent);
+        }
+        const myParentId = myParent.getAttribute('id');
+        const otherParentId = otherParent.getAttribute('id');
+        // A renamed subprocess is added/removed as a whole; its children did not move
+        const isRenamed = !otherNode.ownerDocument.getElementById(myParentId)
+            && !myNode.ownerDocument.getElementById(otherParentId);
+        return myParentId !== otherParentId && !isRenamed;
     }
 
     #addDiffPropertyGroups(id, diffs, result) {
@@ -423,10 +744,10 @@ class BpmnXmlComparator {
                     continue;
                 }
                 const diffsInMap = result.nodeIdToDiffsMap.get(id);
-                if (diffsInMap) {
-                    result.nodeIdToDiffsMap.set(id, diffsInMap.concat(diffPropGroup));
-                } else {
+                if (!diffsInMap) {
                     result.nodeIdToDiffsMap.set(id, [diffPropGroup]);
+                } else if (!diffsInMap.includes(diffPropGroup)) {
+                    diffsInMap.push(diffPropGroup);
                 }
             } else {
                 console.warn(`nodes with id '${id}': property group not found for diff: ${diff}`);
@@ -438,23 +759,17 @@ class BpmnXmlComparator {
     // compare() never reaches it. The panel shows a process's groups on the pool that
     // holds it, so its own changes go to that pool; a pool-less process is the canvas
     // root and has no shape to paint.
-    #compareProcessLevel(myDoc, otherDoc, myProcessNode, result) {
+    #compareProcessLevel(myDoc, myProcessNode, otherProcessNode, result) {
         const processId = myProcessNode.getAttribute('id');
-        // By id first: isExecutable may have moved to another process of the collaboration
-        const processById = otherDoc.getElementById(processId);
-        const otherProcessNode = processById?.tagName === BpmnXmlComparator.#PROCESS_TAG_NAME
-            ? processById : this.#findMainProcessNode(otherDoc);
-        if (!otherProcessNode) {
-            return;
-        }
-        const diffs = this.#compareProcessNodes(myProcessNode, otherProcessNode);
+        const { diffs, records } = this.#collect(() => this.#compareProcessNodes(myProcessNode, otherProcessNode));
         if (!diffs) {
             return;
         }
 
-        const pool = Array.from(myDoc.getElementsByTagName(BpmnXmlComparator.#PARTICIPANT_TAG_NAME))
-            .find(node => node.getAttribute('processRef') === processId);
+        const pool = this.#poolOf(myDoc, processId);
         const holderId = pool ? pool.getAttribute('id') : processId;
+        records.forEach(record => result.changes.push(
+            this.#stamp(record, holderId, (pool ?? myProcessNode).tagName, pool ?? myProcessNode, null)));
         this.#addDiffPropertyGroups(holderId, diffs, result);
         this.#collectListGroupChanges(holderId, myProcessNode, otherProcessNode, result);
         if (!pool) {
@@ -470,12 +785,48 @@ class BpmnXmlComparator {
         let diffs = this.#compareNodesAttributes(myProcessNode, otherProcessNode);
         if (myProcessNode.getAttribute('id') !== otherProcessNode.getAttribute('id')) {
             diffs = this.#concatDiffs(diffs, ['bpmn:process/id']);
+            this.#record({ ownerType: BpmnXmlComparator.#PROCESS_TAG_NAME, field: 'id', key: 'bpmn:process/id',
+                op: 'changed', mine: myProcessNode.getAttribute('id'), other: otherProcessNode.getAttribute('id') });
         }
         for (const tagName of BpmnXmlComparator.#PROCESS_OWN_CHILD_TAG_NAMES) {
             diffs = this.#concatDiffs(diffs,
                 this.#compareChildNodesWithTagName(myProcessNode, otherProcessNode, tagName));
         }
         return diffs;
+    }
+
+    #poolOf(doc, processId) {
+        return Array.from(doc.getElementsByTagName(BpmnXmlComparator.#PARTICIPANT_TAG_NAME))
+            .find(node => node.getAttribute('processRef') === processId);
+    }
+
+    // By id first (isExecutable may have moved to another process); then through the
+    // pool of the same id (the process id was renamed); only the main process falls back
+    // to the other file's main process
+    #pairedProcessNode(myDoc, otherDoc, myProcessNode, isMain, myProcessNodes) {
+        const paired = this.#pairedByIdOrPool(myDoc, otherDoc, myProcessNode);
+        if (paired || !isMain) {
+            return paired;
+        }
+        // Not a process another of mine already pairs
+        const fallback = this.#findMainProcessNode(otherDoc);
+        return myProcessNodes.some(other => this.#pairedByIdOrPool(myDoc, otherDoc, other) === fallback)
+            ? null : fallback ?? null;
+    }
+
+    #pairedByIdOrPool(myDoc, otherDoc, myProcessNode) {
+        const processById = otherDoc.getElementById(myProcessNode.getAttribute('id'));
+        if (processById?.tagName === BpmnXmlComparator.#PROCESS_TAG_NAME) {
+            return processById;
+        }
+        const myPool = this.#poolOf(myDoc, myProcessNode.getAttribute('id'));
+        const otherPool = myPool && otherDoc.getElementById(myPool.getAttribute('id'));
+        const processByPool = otherPool?.tagName === BpmnXmlComparator.#PARTICIPANT_TAG_NAME
+            && otherDoc.getElementById(otherPool.getAttribute('processRef'));
+        if (processByPool?.tagName === BpmnXmlComparator.#PROCESS_TAG_NAME) {
+            return processByPool;
+        }
+        return null;
     }
 
     #findMainProcessNode(doc) {
@@ -488,31 +839,36 @@ class BpmnXmlComparator {
     // of it. Collects the enclosing subprocesses of every differing element instead:
     // the shown side's added/changed ones and the elements only the other side has.
     #findSubProcessesWithChanges(myDoc, otherDoc, result) {
-        const ids = new Set();
+        const ids = new Map();
         const differingIds = [
             ...result.missingShapeIds, ...result.missingRowIds,
             ...result.changedShapeIds, ...result.changedRowIds
         ];
         for (const id of differingIds) {
-            this.#addSubProcessAncestorIds(myDoc.getElementById(id), ids);
+            this.#addSubProcessAncestorIds(myDoc.getElementById(id), ids, id);
         }
-        const otherProcessNode = this.#findMainProcessNode(otherDoc);
-        for (const otherNode of otherProcessNode ? otherProcessNode.querySelectorAll('[id]') : []) {
+        const otherNodes = Array.from(otherDoc.getElementsByTagName(BpmnXmlComparator.#PROCESS_TAG_NAME))
+            .flatMap(process => Array.from(process.querySelectorAll('[id]')));
+        for (const otherNode of otherNodes) {
             if (!this.#isFormFieldProperty(otherNode) && !myDoc.getElementById(otherNode.getAttribute('id'))) {
-                this.#addSubProcessAncestorIds(otherNode, ids);
+                this.#addSubProcessAncestorIds(otherNode, ids, otherNode.getAttribute('id'));
             }
         }
         // An added/removed subprocess already carries its own colour, and an ancestor
         // only the other side has is not on the shown diagram.
-        return Array.from(ids).filter(id =>
-            myDoc.getElementById(id) && !result.missingShapeIds.includes(id));
+        return new Map(Array.from(ids).filter(([id]) =>
+            myDoc.getElementById(id) && !result.missingShapeIds.includes(id)));
     }
 
-    #addSubProcessAncestorIds(node, ids) {
+    #addSubProcessAncestorIds(node, ids, differingId) {
         for (let child = node, parent = node.parentNode; parent; child = parent, parent = parent.parentNode) {
             if (parent.nodeType === Node.ELEMENT_NODE && this.#isSubProcess(parent)
                 && !BpmnXmlComparator.#SUBPROCESS_OWN_CHILD_TAG_NAMES.includes(child.tagName)) {
-                ids.add(parent.getAttribute('id'));
+                const parentId = parent.getAttribute('id');
+                if (!ids.has(parentId)) {
+                    ids.set(parentId, new Set());
+                }
+                ids.get(parentId).add(differingId);
             }
         }
     }
@@ -629,7 +985,6 @@ class BpmnXmlComparator {
     // Finds changed elements defined outside the process (messages, escalations, errors)
     // that diagram elements point to via reference attributes
     #findChangedReferencedElements(myDoc, otherDoc, tagName) {
-        const changedIds = [];
         const myNodes = Array.from(myDoc.getElementsByTagName(tagName));
 
         for (const myNode of myNodes) {
@@ -638,12 +993,11 @@ class BpmnXmlComparator {
             if (!otherNode) {
                 continue;
             }
-            const diffs = this.#compareNodes(null, myNode, otherNode);
+            const { diffs, records } = this.#collect(() => this.#compareNodes(null, myNode, otherNode));
             if (diffs) {
-                changedIds.push(id);
+                this.#referencedChanges.set(id, { type: tagName, records });
             }
         }
-        return changedIds;
     }
 
     /**
@@ -655,20 +1009,26 @@ class BpmnXmlComparator {
     #compareNodes(parentNode, nodeA, nodeB) {
         // console.debug('compare nodes...', parentNode, nodeA, nodeB);
 
-        if (nodeA.nodeType === Node.TEXT_NODE) {
-            if (nodeB.nodeType === Node.TEXT_NODE) {
-                if (this.#isTextContentEqual(parentNode, nodeA, nodeB)) {
+        if (this.#isText(nodeA)) {
+            if (this.#isText(nodeB)) {
+                if (this.#isTextContentEqual(parentNode, nodeA.textContent, nodeB.textContent)) {
                     return null;
                 } else {
-                    return [this.#diffNameOf(parentNode)];
+                    const key = this.#diffNameOf(parentNode);
+                    this.#record({ ownerType: parentNode.tagName, field: 'text', key, op: 'changed',
+                        mine: nodeA.textContent, other: nodeB.textContent });
+                    return [key];
                 }
             }
+            this.#recordStructure(parentNode, nodeA);
             return []; // A is text but B is not text
-        } else if (nodeB.nodeType === Node.TEXT_NODE) {
+        } else if (this.#isText(nodeB)) {
+            this.#recordStructure(parentNode, nodeA);
             return []; // A is not text but B is text
         }
 
         if (nodeA.tagName !== nodeB.tagName) {
+            this.#recordStructure(parentNode, nodeA);
             return []; // nodes have different type
         }
 
@@ -700,17 +1060,44 @@ class BpmnXmlComparator {
 
         const childrenA = this.#significantChildren(nodeA);
         const childrenB = this.#significantChildren(nodeB);
+        if ((childrenA.length !== 1 || childrenB.length !== 1) && childrenA.length + childrenB.length > 0
+                && [...childrenA, ...childrenB].every(child => this.#isText(child))) {
+            // Text split by CDATA or a comment, or present on one side only, is one value: the
+            // positional walk would compare the pieces, and the set match below skips text.
+            const [textA, textB] = [nodeA, nodeB].map(node => Array.from(node.childNodes)
+                .filter(child => this.#isText(child)).map(child => child.nodeValue).join(''));
+            if (this.#isTextContentEqual(nodeA, textA, textB)) {
+                return diffs;
+            }
+            const key = this.#diffNameOf(nodeA);
+            this.#record({ ownerType: nodeA.tagName, field: 'text', key, op: 'changed', mine: textA, other: textB });
+            return this.#concatDiffs(diffs, [key]);
+        }
         if (childrenA.length !== childrenB.length) {
             const childrenDiffs = this.#findChildrenDiffs(nodeA, nodeB);
             diffs = this.#concatDiffs(diffs, childrenDiffs);
         } else {
             for (let i = 0; i < childrenA.length; i++) {
+                const from = this.#pending?.length;
                 const nodeDiffs = this.#compareNodes(nodeA, childrenA[i], childrenB[i]);
                 diffs = this.#concatDiffs(diffs, nodeDiffs);
+                if (this.#keyEntries && this.#pending && BpmnXmlComparator.#CONTAINER_TAG_NAMES.includes(nodeA.tagName)
+                    && childrenA[i].nodeType === Node.ELEMENT_NODE
+                    && !BpmnXmlComparator.#CONTAINER_TAG_NAMES.includes(childrenA[i].tagName)) {
+                    this.#keyByEntry(this.#pending.slice(from), childrenA[i]);
+                }
             }
         }
 
         return diffs;
+    }
+
+    // The top-level tag mismatch is recorded by compare() as a type change
+    #recordStructure(parentNode, nodeA) {
+        if (parentNode !== null) {
+            this.#record({ ownerType: nodeA.tagName ?? parentNode.tagName, field: null, key: null, op: 'changed',
+                mine: null, other: null, evidence: 'structure' });
+        }
     }
 
     // True when nodes have the same number of children but the tags
@@ -735,9 +1122,9 @@ class BpmnXmlComparator {
     // that has children (bpmn-js writes both forms — saveXML() with and without
     // `format`). Text that is not pure whitespace is left alone.
     #significantChildren(node) {
-        return Array.from(node.childNodes).filter(child => child.nodeType === Node.TEXT_NODE
+        return Array.from(node.childNodes).filter(child => this.#isText(child)
             ? child.nodeValue.trim() !== ''
-            : !this.#isEmptyExtension(child));
+            : child.nodeType === Node.ELEMENT_NODE && !this.#isEmptyExtension(child));
     }
 
     // An extension element with no attributes, no text and no significant children
@@ -757,14 +1144,14 @@ class BpmnXmlComparator {
             && this.#significantChildren(node).length === 0;
     }
 
-    #isTextContentEqual(parentNode, nodeA, nodeB) {
-        if (nodeA.textContent === nodeB.textContent) {
+    #isTextContentEqual(parentNode, textA, textB) {
+        if (textA === textB) {
             return true;
         }
         // Script conditions (language="groovy", "python", ...) keep whitespace significant
         if (parentNode && !parentNode.hasAttribute('language') &&
             BpmnXmlComparator.#EXPRESSION_TAG_NAMES.includes(parentNode.tagName)) {
-            return this.#normalizeExpression(nodeA.textContent) === this.#normalizeExpression(nodeB.textContent);
+            return this.#normalizeExpression(textA) === this.#normalizeExpression(textB);
         }
         return false;
     }
@@ -834,9 +1221,11 @@ class BpmnXmlComparator {
             return this.#compareNodes(nodeA, childA, childB);
         }
         if (childA) {
+            this.#recordWholeNode(childA, true);
             return this.#nodeToDiffs(childA);
         }
         if (childB) {
+            this.#recordWholeNode(childB, false);
             return this.#nodeToDiffs(childB);
         }
         return null;
@@ -859,9 +1248,10 @@ class BpmnXmlComparator {
         }
 
         let diffs = [];
-        for (let diffChild of diffChildren) {
+        for (let diffChild of [...diffChildren.mine, ...diffChildren.other]) {
             diffs = diffs.concat(this.#nodeToDiffs(diffChild));
         }
+        this.#recordSetChanges(nodeA, diffChildren.mine, diffChildren.other);
 
         return diffs;
     }
@@ -901,6 +1291,10 @@ class BpmnXmlComparator {
         if (listener) {
             return listener.tagName;
         }
+        const entry = BpmnXmlComparator.#entryOfNestedValue(node);
+        if (entry) {
+            return entry.tagName;
+        }
         if (node.parentNode?.tagName === 'camunda:field') {
             // a field's value, not the Implementation's camunda:expression
             return 'camunda:field/' + node.tagName;
@@ -917,8 +1311,22 @@ class BpmnXmlComparator {
         return owner && ['camunda:executionListener', 'camunda:taskListener'].includes(owner.tagName) ? owner : null;
     }
 
+    // The parameter or listener a value nested in it (script, list, map, entry, value at any
+    // depth) belongs to: the panel paints the entry's group, not a group of the value's tag.
+    static #entryOfNestedValue(node) {
+        if (node.tagName === 'camunda:script' && ['camunda:executionListener', 'camunda:taskListener'].includes(node.parentNode?.tagName)) {
+            return node.parentNode;
+        }
+        for (let ancestor = node.parentNode; ancestor; ancestor = ancestor.parentNode) {
+            if (['camunda:inputParameter', 'camunda:outputParameter'].includes(ancestor.tagName)) {
+                return ancestor;
+            }
+        }
+        return null;
+    }
+
     #getAllNotTextChildren(node) {
-        const res = this.#significantChildren(node).filter(child => child.nodeType !== Node.TEXT_NODE);
+        const res = this.#significantChildren(node).filter(child => !this.#isText(child));
         if (res.length > 0) {
             return res;
         }
@@ -927,29 +1335,34 @@ class BpmnXmlComparator {
     }
 
     #findDifferentChilder(childrenA, childrenB) {
-        let diffNodes = [];
-        this.#pushOuterDiff(diffNodes, childrenA, childrenB);
-        this.#pushOuterDiff(diffNodes, childrenB, childrenA);
+        const mine = [];
+        const other = [];
+        this.#pushOuterDiff(mine, childrenA, childrenB);
+        this.#pushOuterDiff(other, childrenB, childrenA);
 
-        if (diffNodes.length > 0) {
-            return diffNodes;
+        if (mine.length + other.length > 0) {
+            return { mine, other };
         }
         return null;
     }
 
     #pushOuterDiff(diffNodes, findForNodes, findWhereNodes) {
+        // each counterpart matches once: a second identical listener is an addition, not a match
+        const matched = new Set();
         for (const findForNode of findForNodes) {
-            if (findForNode.nodeType === Node.TEXT_NODE || this.#isNodeConnector(findForNode)) {
+            if (this.#isText(findForNode) || this.#isNodeConnector(findForNode)) {
                 continue;
             }
             const findForNodeText = this.#markupIgnoringId(findForNode);
             let found = false;
             for (const findWhereNode of findWhereNodes) {
-                if (findWhereNode.nodeType === Node.TEXT_NODE) {
+                if (this.#isText(findWhereNode) || matched.has(findWhereNode)) {
                     continue; // text has no markup to match against
                 }
                 const findWhereNodeText = this.#markupIgnoringId(findWhereNode);
-                if (findForNodeText === findWhereNodeText) {
+                // the same markup can still point at a definition that changed: compare such a pair
+                if (findForNodeText === findWhereNodeText && !this.#holdsChangedRef(findForNode)) {
+                    matched.add(findWhereNode);
                     found = true;
                     break;
                 }
@@ -968,20 +1381,27 @@ class BpmnXmlComparator {
     // group for panel highlighting (it maps to no group, since nothing about it
     // actually changed).
     #markupIgnoringId(node) {
-        return markupOf(node).replace(/ id="[^"]*"/g, '');
+        const clone = node.cloneNode(true);
+        for (const el of [clone, ...clone.querySelectorAll('[id]')]) {
+            el.removeAttribute('id');
+        }
+        return markupOf(clone);
     }
 
     #compareNodesAttributes(nodeA, nodeB) {
         const nodeAAttrs = Array.from(nodeA.attributes);
         const nodeBAttrs = Array.from(nodeB.attributes);
         const diffs = [];
+        const from = this.#pending?.length;
 
-        this.#getAttributesDiffs(diffs, nodeA.tagName, nodeAAttrs, nodeBAttrs);
-        this.#getAttributesDiffs(diffs, nodeB.tagName, nodeBAttrs, nodeAAttrs);
+        this.#getAttributesDiffs(diffs, nodeA.tagName, nodeAAttrs, nodeBAttrs, true);
+        this.#getAttributesDiffs(diffs, nodeB.tagName, nodeBAttrs, nodeAAttrs, false);
 
-        const listener = BpmnXmlComparator.#listenerOfField(nodeA);
-        if (listener && diffs.length > 0) {
-            return [listener.tagName];
+        const entry = BpmnXmlComparator.#listenerOfField(nodeA) || BpmnXmlComparator.#entryOfNestedValue(nodeA);
+        if (entry && diffs.length > 0) {
+            // the panel paints a listener's fields and a parameter's nested values inside their entry
+            this.#pending?.slice(from).forEach(record => { record.key = entry.tagName; });
+            return [entry.tagName];
         }
         if (diffs.length > 0) {
             return diffs;
@@ -990,45 +1410,32 @@ class BpmnXmlComparator {
         }
     }
 
-    #getAttributesDiffs(diffs, nodeATagName, nodeAAttrs, nodeBAttrs) {
+    #getAttributesDiffs(diffs, nodeATagName, nodeAAttrs, nodeBAttrs, aIsMine) {
         // checks that all attributes of nodeA exist in nodeB and have the same value
         for (const attrA of nodeAAttrs) {
             const attName = attrA.name;
-            // Skip:
-            // - connectors attributes
-            // - gateway's 'default' att
-            // - 'id' att (it can belong to the messageEventDefinition elem)
-            if (
-                attName === 'targetRef' || attName === 'sourceRef' ||
-                attName === 'default' ||
-                attName === 'id'
-            ) {
+            // Skip the 'id' att (it can belong to the messageEventDefinition elem)
+            if (attName === 'id') {
                 continue;
             }
 
             // node.getAttribute(attName) not working and returns null, so uses method 'find'
             const attrB = nodeBAttrs.find(a => a.name === attName);
             const valueB = attrB ? attrB.value : BpmnXmlComparator.#ATTRIBUTE_DEFAULTS.get(attName);
-            if (valueB === undefined || attrA.value !== valueB ||
-                this.#isChangedMessageRef(attrA) || this.#isChangedEscalationRef(attrA) ||
-                this.#isChangedErrorRef(attrA)) {
+            if (valueB === undefined || attrA.value !== valueB || this.#isChangedRef(attrA)) {
                 const diff = nodeATagName + '/' + attName;
                 if (!diffs.includes(diff)) {
                     diffs.push(diff);
+                    if (this.#isChangedRef(attrA) && attrA.value === valueB) {
+                        const { type, records } = this.#referencedChanges.get(attrA.value);
+                        records.forEach(r => this.#record({ ...r, key: diff, ref: { type, id: attrA.value } }));
+                    } else {
+                        const [mine, other] = aIsMine ? [attrA.value, valueB ?? null] : [valueB ?? null, attrA.value];
+                        this.#record({ ownerType: nodeATagName, field: attName, key: diff,
+                            op: BpmnXmlComparator.#opOf(attName, mine, other), mine, other });
+                    }
                 }
             }
         }
-    }
-
-    #isChangedMessageRef(attr) {
-        return attr.name === 'messageRef' && this.#changedMessages.includes(attr.value);
-    }
-
-    #isChangedEscalationRef(attr) {
-        return attr.name === 'escalationRef' && this.#changedEscalations.includes(attr.value);
-    }
-
-    #isChangedErrorRef(attr) {
-        return attr.name === 'errorRef' && this.#changedErrors.includes(attr.value);
     }
 }

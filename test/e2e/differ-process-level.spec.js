@@ -24,13 +24,16 @@ function replaceOnce(xml, oldString, newString) {
     return xml.replace(oldString, newString);
 }
 
-async function boot(page, base, changed) {
+async function boot(page, base, changed, reviewProfile) {
     const warnings = [];
     page.on('console', (msg) => {
         if (msg.type() === 'warning') warnings.push(msg.text());
     });
     wireDiagnostics(page);
-    await bootBpmnDiffer(page, { fixtures: { xmlByRef: { 'base-sha': base, 'mr-sha': changed } } });
+    await bootBpmnDiffer(page, {
+        params: defaultBpmnParams({ reviewProfile }),
+        fixtures: { xmlByRef: { 'base-sha': base, 'mr-sha': changed } }
+    });
     return warnings;
 }
 
@@ -73,7 +76,8 @@ test('a pool: the process changes and its own name are painted on the pool', asy
         replaceOnce(C7_ORDER_MAIN_BASE_BPMN, 'name="Order origination" processRef="OrderMainProcess"',
             'name="Order intake" processRef="OrderMainProcess"'),
         '<bpmn:process id="OrderMainProcess" ', '<bpmn:process id="OrderMainProcess" camunda:candidateStarterGroups="sales" ');
-    const warnings = await boot(page, C7_ORDER_MAIN_BASE_BPMN, changed);
+    // The pool rename is Minor by default; this spec is about the Changed colour of its groups.
+    const warnings = await boot(page, C7_ORDER_MAIN_BASE_BPMN, changed, { labels: { level: 'normal' } });
 
     await element(page, 'OrderMainProcess_pool').click({ force: true });
     await expect(groupHeader(page, 'General')).toHaveCSS('background-color', CHANGED);

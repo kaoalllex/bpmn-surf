@@ -14,7 +14,7 @@
 class EditColorControl {
     // The bpmn-js-color-picker palette (what Camunda Modeler offers), so a colour
     // set here matches what the same diagram gets in the modeler people already
-    // use. Blue and green overlap the diff hues on purpose-by-request: a manual
+    // use. Some swatches may overlap the diff hues, by request: a manual
     // colour lives in the MODEL, so the resolver marks that element outlineOnly
     // and its diff shows as a dashed outline instead of a fill — that, plus the
     // pastel tone, is what tells "I coloured this" from "this changed".

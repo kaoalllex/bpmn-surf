@@ -13,6 +13,7 @@ class EditDiffPainter {
     static MARKER_BY_DIFF_NAME = new Map([
         ['added', 'edit-diff-added'],
         ['changed', 'edit-diff-changed'],
+        ['minor', 'edit-diff-minor'],
         ['removed', 'edit-diff-removed']
     ]);
     static OUTLINE_MARKER = 'edit-diff-outline';

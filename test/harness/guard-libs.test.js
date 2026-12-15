@@ -1,6 +1,6 @@
 'use strict';
 
-// The Claude Code PreToolUse hook that keeps shell writes out of libs/
+// The PreToolUse hook (Claude Code and Codex) that keeps shell writes out of libs/
 // (.claude/hooks/guard-libs.js). Exit 2 blocks the Bash call, 0 lets it run.
 
 const { describe, it } = require('node:test');

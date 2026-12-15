@@ -53,6 +53,88 @@ describe('BpmnXmlComparator zeebe fixture sanity', () => {
     });
 });
 
+const twoPools = (xml, two, secondId = 'Process_two') => xml.replace('<bpmn:process ',
+    '<bpmn:collaboration id="Collab_1"><bpmn:participant id="Pool_1" processRef="ZeebeBase" />'
+    + `<bpmn:participant id="Pool_2" processRef="${secondId}" /></bpmn:collaboration>`
+    + `<bpmn:process id="${secondId}" isExecutable="false">${two}</bpmn:process><bpmn:process `);
+const TWO = (name) => `<bpmn:task id="Two_1" name="${name}" />`;
+
+describe('BpmnXmlComparator every process of a collaboration (Zeebe)', () => {
+    it('reports a changed element in the second process', () => {
+        for (const [a, b] of [['Two renamed', 'Two'], ['Two', 'Two renamed']]) {
+            const result = compare(twoPools(base, TWO(a)), twoPools(base, TWO(b)));
+            assert.deepEqual(Array.from(result.changedShapeIds), ['Two_1']);
+            assert.deepEqual(Array.from(result.nodeIdToDiffsMap.get('Two_1')), ['General']);
+        }
+    });
+
+    it('pairs a renamed second process through its pool', () => {
+        const renamed = twoPools(base, TWO('Two'), 'Process_two_renamed');
+        const original = twoPools(base, TWO('Two'));
+        for (const [x, y] of [[renamed, original], [original, renamed]]) {
+            const result = compare(x, y);
+            assert.deepEqual(Array.from(result.changedShapeIds), ['Pool_2']);
+            assert.deepEqual(Array.from(new Set(result.nodeIdToDiffsMap.get('Pool_2'))), ['General']);
+        }
+    });
+
+    it('finds no diffs for identical collaborations', () => {
+        assertNoDiffs(compare(twoPools(base, TWO('Two')), twoPools(base, TWO('Two'))));
+    });
+});
+
+const FLOW_2 = '<bpmn:sequenceFlow id="Flow_2" sourceRef="ServiceTask_1" targetRef="ServiceTask_2" />';
+const FLOW_A = '<bpmn:sequenceFlow id="Flow_gw_a" sourceRef="Gateway_1" targetRef="ServiceTask_2"><bpmn:conditionExpression>=valid</bpmn:conditionExpression></bpmn:sequenceFlow>';
+const FLOW_B = '<bpmn:sequenceFlow id="Flow_gw_b" sourceRef="Gateway_1" targetRef="ServiceTask_3"><bpmn:conditionExpression>=urgent</bpmn:conditionExpression></bpmn:sequenceFlow>';
+// Flow_2 now ends at an exclusive gateway whose outgoing flows come in the given document order
+const withGateway = (flows, defaultFlow = 'Flow_gw_b') => variant(FLOW_2,
+    '<bpmn:sequenceFlow id="Flow_2" sourceRef="ServiceTask_1" targetRef="Gateway_1" />'
+    + `<bpmn:exclusiveGateway id="Gateway_1" default="${defaultFlow}"><bpmn:incoming>Flow_2</bpmn:incoming>`
+    + '<bpmn:outgoing>Flow_gw_a</bpmn:outgoing><bpmn:outgoing>Flow_gw_b</bpmn:outgoing></bpmn:exclusiveGateway>'
+    + flows);
+
+describe('BpmnXmlComparator flow endpoints and default flow (Zeebe)', () => {
+    it('reports a retargeted sequence flow', () => {
+        const retargeted = variant(FLOW_2, FLOW_2.replace('targetRef="ServiceTask_2"', 'targetRef="ServiceTask_3"'));
+        for (const [a, b] of [[retargeted, base], [base, retargeted]]) {
+            const result = compare(a, b);
+            assert.deepEqual(Array.from(result.changedRowIds), ['Flow_2']);
+            assert.deepEqual(Array.from(result.changedShapeIds), []);
+        }
+    });
+
+    it('reports a changed default flow', () => {
+        const changed = withGateway(FLOW_A + FLOW_B, 'Flow_gw_a');
+        const original = withGateway(FLOW_A + FLOW_B);
+        for (const [a, b] of [[changed, original], [original, changed]]) {
+            const result = compare(a, b);
+            assert.deepEqual(Array.from(result.changedShapeIds), ['Gateway_1']);
+            assert.equal(result.nodeIdToDiffsMap.size, 0);
+        }
+    });
+
+    it('treats a waypoint-only edit as no change', () => {
+        const withEdge = (xml, y) => xml.replace('</bpmn:definitions>',
+            `<bpmndi:BPMNDiagram id="Diagram_1" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:di="http://www.omg.org/spec/DD/20100524/DI"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="ZeebeBase"><bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="10" y="${y}" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>`);
+        const retargeted = variant(FLOW_2, FLOW_2.replace('targetRef="ServiceTask_2"', 'targetRef="ServiceTask_3"'));
+        assert.deepEqual(Array.from(compare(withEdge(retargeted, 1), withEdge(base, 2)).changedRowIds), ['Flow_2']);
+        assertNoDiffs(compare(withEdge(base, 1), withEdge(base, 2)));
+    });
+});
+
+describe('BpmnXmlComparator exclusive gateway outgoing order (Zeebe)', () => {
+    it('reports the gateway when its outgoing flows swap places', () => {
+        const swapped = withGateway(FLOW_B + FLOW_A);
+        const original = withGateway(FLOW_A + FLOW_B);
+        assert.deepEqual(Array.from(compare(swapped, original).changedShapeIds), ['Gateway_1']);
+        assert.deepEqual(Array.from(compare(original, swapped).changedShapeIds), ['Gateway_1']);
+    });
+
+    it('finds no change in an identical order', () => {
+        assertNoDiffs(compare(withGateway(FLOW_A + FLOW_B), withGateway(FLOW_A + FLOW_B)));
+    });
+});
+
 describe('BpmnXmlComparator zeebe property groups', () => {
     const cases = [
         ['ServiceTask_1', 'type="validate-order" retries="3" />', 'type="validate-order" retries="5" />', 'Task definition'],
@@ -170,5 +252,22 @@ describe('BpmnXmlComparator process-level changes (Zeebe)', () => {
         const changed = variant(PROCESS_OPEN, PROCESS_OPEN
             + '<bpmn:extensionElements><zeebe:executionListeners><zeebe:executionListener eventType="start" type="audit" /></zeebe:executionListeners></bpmn:extensionElements>');
         assert.deepEqual(Array.from(compare(changed, base).nodeIdToDiffsMap.get('ZeebeBase')), ['Execution listeners']);
+    });
+});
+
+describe('BpmnXmlComparator element moved to another parent (Zeebe)', () => {
+    const zAtTop = variant('<bpmn:endEvent id="End_1">', '<bpmn:subProcess id="Sub_1" /><bpmn:task id="Loose_1" /><bpmn:endEvent id="End_1">');
+    const zInSub = variant('<bpmn:endEvent id="End_1">', '<bpmn:subProcess id="Sub_1"><bpmn:task id="Loose_1" /></bpmn:subProcess><bpmn:endEvent id="End_1">');
+
+    it('reports an element moved into a subprocess, both directions', () => {
+        assert.deepEqual(Array.from(compare(zInSub, zAtTop).changedShapeIds), ['Loose_1']);
+        assert.deepEqual(Array.from(compare(zAtTop, zInSub).changedShapeIds), ['Loose_1']);
+    });
+
+    it('does not move the elements of a renamed process', () => {
+        const renamed = variant('<bpmn:process id="ZeebeBase" isExecutable="true">', '<bpmn:process id="ZeebeRenamed" isExecutable="true">');
+        const result = compare(renamed, base);
+        assert.deepEqual(Array.from(result.changedShapeIds), []);
+        assert.deepEqual(Array.from(result.changedProcessIds), ['ZeebeRenamed']);
     });
 });

@@ -22,6 +22,7 @@ const VIEW_TITLES = {
     home: 'bpmn-surf',
     sites: 'Sites',
     annotations: 'Handler annotations',
+    colors: 'Diff colours',
     file: 'Settings file'
 };
 
@@ -32,6 +33,8 @@ const els = {
     currentVersion: document.getElementById('currentVersion'),
     feedbackLink: document.getElementById('feedbackLink'),
     sitesSummary: document.getElementById('sitesSummary'),
+    colorSchemeSelect: document.getElementById('colorSchemeSelect'),
+    colorSchemeSummary: document.getElementById('colorSchemeSummary'),
     annSummary: document.getElementById('annSummary'),
     gitlabComNotice: document.getElementById('gitlabComNotice'),
     gitlabComOn: document.getElementById('gitlabComOn'),
@@ -56,6 +59,8 @@ const els = {
     classAnnInput: document.getElementById('classAnnInput'),
     annError: document.getElementById('annError'),
     annWarning: document.getElementById('annWarning'),
+
+    reviewRulesBtn: document.getElementById('reviewRulesBtn'),
 
     exportBtn: document.getElementById('exportBtn'),
     importBtn: document.getElementById('importBtn'),
@@ -302,6 +307,29 @@ function wireAnnotationForm(form, input, style) {
 wireAnnotationForm(els.addTopicAnnForm, els.topicAnnInput, 'topic');
 wireAnnotationForm(els.addClassAnnForm, els.classAnnInput, 'className');
 
+// ==== Diff colours (FEAT-0039) ====
+
+async function renderColorScheme() {
+    const select = els.colorSchemeSelect;
+    if (!select.options.length) {
+        for (const [id, scheme] of Object.entries(DIFF_COLOR_SCHEMES)) {
+            select.add(new Option(scheme.label, id));
+        }
+    }
+    const id = await loadColorScheme();
+    select.value = id;
+    els.colorSchemeSummary.textContent = DIFF_COLOR_SCHEMES[id].label;
+}
+
+els.colorSchemeSelect.addEventListener('change', async () => {
+    await saveColorScheme(els.colorSchemeSelect.value);
+    await renderColorScheme();
+});
+
+// ==== Review rules (FEAT-0040): edited on the options page, a popup is too narrow ====
+
+els.reviewRulesBtn.addEventListener('click', () => chrome.runtime.openOptionsPage());
+
 // ==== Settings file ====
 
 els.exportBtn.addEventListener('click', async () => {
@@ -312,6 +340,8 @@ els.exportBtn.addEventListener('click', async () => {
             hosts: userOriginsFrom(origins),
             handlerAnnotations: await loadHandlerAnnotations(),
             siteKinds: await loadSiteKinds(),
+            colorScheme: await loadColorScheme(),
+            reviewProfile: await loadReviewProfile(),
             version: chrome.runtime.getManifest().version
         });
         const url = URL.createObjectURL(
@@ -321,7 +351,7 @@ els.exportBtn.addEventListener('click', async () => {
         link.download = 'bpmn-surf-settings.json';
         link.click();
         URL.revokeObjectURL(url);
-        setMessage(els.ioNote, `Exported ${plural(file.hosts.length, 'site')}, their types and the annotations.`);
+        setMessage(els.ioNote, `Exported ${plural(file.hosts.length, 'site')}, their types, the annotations, the colour scheme and the review rules.`);
     } catch (error) {
         setMessage(els.ioError, String((error && error.message) || error));
     }
@@ -341,13 +371,13 @@ els.importInput.addEventListener('change', async event => {
     els.grantImportedBtn.classList.add('hidden');
     try {
         const imported = parseSettingsExport(await file.text());
-        await saveHandlerAnnotations(imported.handlerAnnotations);
-        await saveSiteKinds(imported.siteKinds);
+        await saveImportedSettings(imported);
         for (const host of Object.keys(imported.siteKinds)) {
             await clearUndetectedSite(host);
         }
         await renderSites();
         await renderAnnotations();
+        await renderColorScheme();
 
         const { origins } = await chrome.permissions.getAll();
         const granted = new Set(origins);
@@ -358,7 +388,7 @@ els.importInput.addEventListener('change', async event => {
         }
         // Chrome only grants a permission while a user gesture is live, and
         // reading the file consumed this one — so the request gets its own click.
-        setMessage(els.ioNote, 'Annotations imported. The sites still need your permission.');
+        setMessage(els.ioNote, 'Settings imported. The sites still need your permission.');
         els.grantImportedBtn.textContent = `Allow ${missing.map(hostOf).join(', ')}`;
         els.grantImportedBtn.classList.remove('hidden');
         els.grantImportedBtn.onclick = () => {
@@ -380,3 +410,4 @@ els.feedbackLink.href = FEEDBACK_URL;
 showView('home');
 renderSites();
 renderAnnotations();
+renderColorScheme();

@@ -1,21 +1,19 @@
-// Used by both bpmn-differ.js and dmn-differ.js
+// Used by both bpmn-differ.js and dmn-differ.js. The colours of each type live in
+// DIFF_COLOR_SCHEMES (core/diff-color-schemes.js), keyed by `name`.
 class DiffType {
     static ADD = {
-        name: 'added',
-        shapeColor: '#88ff88',
-        rowColor: '#00aa00'
+        name: 'added'
     }
     static CHANGE = {
-        name: 'changed',
-        shapeColor: '#8888ff',
-        rowColor: '#0000aa'
+        name: 'changed'
     }
     static REMOVE = {
-        name: 'removed',
-        shapeColor: '#ff8888',
-        rowColor: '#aa0000'
+        name: 'removed'
     }
-    // BPMN pools and lanes take the row colour as a thick border (the marker, see
+    static MINOR = {
+        name: 'minor'
+    }
+    // BPMN pools and lanes take the stroke colour as a thick border (the marker, see
     // styles.css) instead of the fill, which would bury the changes inside them.
     static STROKED_SHAPE_TYPES = ['bpmn:Participant', 'bpmn:Lane'];
     static STROKED_SHAPE_MARKER = 'diff-stroked-shape';

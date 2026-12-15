@@ -8,6 +8,7 @@ class DmnDiffer {
 
     #rawParams;
     #params = null;
+    #colors = null;
     #platformClient = null;
     #versions = null;
     // Camunda 8 decides how callers name this decision (FEAT-0038).
@@ -19,6 +20,13 @@ class DmnDiffer {
     #dmnJS = null;
     #xmlComparator = null;
     #diffPainter = null;
+    #reviewNavigator = null;
+    // FEAT-0040: the review of the decision on screen — both comparison directions
+    // and the findings, computed once per decision id (Switch branch reuses them).
+    #reviewed = null;
+    // The compared documents' dialect ids [base, head], for Wrong flag?.
+    #reviewDialects = [];
+    #showHidden = false;
     #decisionCallerLocator = null;
     #backNavigator = null;
     #tabNavigator = null;
@@ -78,6 +86,8 @@ class DmnDiffer {
 
     #init() {
         this.#params = new DifferParams(this.#rawParams);
+        this.#colors = DIFF_COLOR_SCHEMES[this.#params.colorScheme];
+        applyDiffColorScheme(document.documentElement.style, this.#colors);
         // The back navigation (FEAT-0005) calls the platform API to find callers.
         this.#params.requirePlatformInfo();
 
@@ -86,7 +96,7 @@ class DmnDiffer {
             this.#params.targetLabel, this.#params.sourceLabel, !!this.#params.localFileContent);
         this.#viewport = new DmnTableViewport();
         this.#xmlComparator = new DmnXmlComparator();
-        this.#diffPainter = new DmnDiffPainter();
+        this.#diffPainter = new DmnDiffPainter(this.#colors);
         // FEAT-0005: reverse search for the BPMN files whose Business Rule Task
         // calls this decision (decisionRef="<id>"), for the back navigation.
         this.#decisionCallerLocator = new DecisionCallerLocator(this.#platformClient, () => this.#dialect);
@@ -99,7 +109,12 @@ class DmnDiffer {
         this.#view = new DmnDifferView(this.#params, this.#branchIndicator, this.#viewport, {
             onDownload: () => this.#downloadShownBranchFile(),
             onSwitchBranch: () => this.#switchBranch(),
-            onFeedback: () => this.#openFeedbackIssue()
+            onFeedback: () => this.#openFeedbackIssue(),
+            onShowAll: () => {
+                this.#showHidden = true;
+                this.#reviewed.review.setShowHidden(true);
+                return this.#branchIndicator.isTargetBranchShown() ? this.#showBranch() : this.#showMr();
+            }
         });
         // Back navigation (FEAT-0005, the DMN direction of FEAT-0023): dive out to
         // the diagram we came from, plus a picker of any BPMN diagram that calls
@@ -116,6 +131,9 @@ class DmnDiffer {
             onOpenUrl: (url) => window.open(url, '_blank')
         });
         this.#view.setBackNavigator(this.#backNavigator);
+        this.#reviewNavigator = new ReviewNavigator((finding) => this.#revealFinding(finding),
+            (finding) => this.#wrongFlagLinkFor(finding));
+        this.#view.setReviewNavigator(this.#reviewNavigator);
     }
 
     async #loadVersions() {
@@ -174,6 +192,7 @@ class DmnDiffer {
         this.#view.setShownFile(this.#shownFileFor(targetSide));
         this.#branchIndicator.setAbsentLabel(targetSide);
         this.#view.showEmptyState('');
+        this.#view.hideReviewNotice();
         this.#view.setDownloadButtonEnabled(false);
     }
 
@@ -219,6 +238,7 @@ class DmnDiffer {
         // This side has a diagram/file — hide the absent-side placeholder and
         // re-enable Download (disabled while an absent side is shown).
         this.#view.hideEmptyState();
+        this.#view.hideReviewNotice();
         this.#view.setDownloadButtonEnabled(true);
 
         const scrollTop = this.#viewport.scrollTop;
@@ -244,6 +264,10 @@ class DmnDiffer {
             this.#view.showEmptyState('This file has no decision table to compare');
             return false;
         }
+        // Without a DRD the viewer opens the first decision, which may be a literal expression
+        if (!['drd', 'decisionTable'].includes(this.#dmnJS.getActiveView()?.type)) {
+            await this.#dmnJS.open(this.#dmnJS.getViews().find(view => view.type === 'decisionTable'));
+        }
         this.#switchToViewTableMode();
         this.#viewport.fit();
         this.#viewport.scrollTop = scrollTop;
@@ -256,8 +280,67 @@ class DmnDiffer {
 
     #highlightDiffs(myXml, otherXml, diffTypeForMissing) {
         // console.debug('highlight diffs...');
-        const diff = this.#xmlComparator.compare(myXml, otherXml);
-        this.#diffPainter.paint(diff, diffTypeForMissing);
+        const view = this.#dmnJS.getActiveView();
+        const { diffs, review } = this.#reviewDecision(view?.type === 'decisionTable' ? view.element.id : undefined,
+            diffTypeForMissing === DiffType.ADD ? 'head' : 'base');
+        const diff = diffTypeForMissing === DiffType.ADD ? diffs.head : diffs.base;
+        if (diff.changedOtherDecisionIds.length > 0) {
+            console.info(`other decisions differ (not shown): ${diff.changedOtherDecisionIds.join(', ')}`);
+        }
+        this.#diffPainter.paint(diff, diffTypeForMissing, (id, key) => review.levelOf(id, key));
+        this.#diffPainter.markFlags(review.findingsOnSide(this.#shownSide()));
+        this.#reviewNavigator.setFlagged(review.flagged());
+        this.#view.showReviewNotice(ReviewNotice.linesFor(review.summary(), review.statuses(), 'decision'));
+    }
+
+    // Compares both directions and reviews the changes; a failed review leaves every
+    // change at Normal and a visible 'failed' status, and the diff still renders.
+    // decisionId is shown on shownSide; the reverse pass compares its counterpart, never
+    // another decision that happens to come first on the other side.
+    #reviewDecision(decisionId, shownSide) {
+        if (this.#reviewed && this.#reviewed.decisionId === decisionId) {
+            return this.#reviewed;
+        }
+        const { mrXml, branchXml } = this.#versions;
+        const [shownXml, otherXml] = shownSide === 'head' ? [mrXml, branchXml] : [branchXml, mrXml];
+        const shown = this.#xmlComparator.compare(shownXml, otherXml, decisionId);
+        const reverse = shown.counterpartId
+            ? this.#xmlComparator.compare(otherXml, shownXml, shown.counterpartId)
+            : DmnXmlComparator.emptyDiff();
+        const diffs = shownSide === 'head' ? { head: shown, base: reverse } : { head: reverse, base: shown };
+        this.#reviewDialects = [detectCamundaDialect(branchXml).id, detectCamundaDialect(mrXml).id];
+        const review = new ReviewFindings(this.#params.reviewProfile);
+        // "Show all" holds for every decision of the file, not only the one it was clicked on.
+        review.setShowHidden(this.#showHidden);
+        try {
+            const { claims, layoutChanged, order, aliases } = new DmnXmlAnalyzer(this.#xmlComparator).run({
+                baseXml: branchXml, headXml: mrXml, decisionId, headDiff: diffs.head, baseDiff: diffs.base
+            });
+            review.add(DmnXmlAnalyzer.ID, claims, { layoutChanged, order, aliases });
+            review.setStatus(DmnXmlAnalyzer.ID, 'done');
+        } catch (error) {
+            console.warn('cannot review the changes', error);
+            review.setStatus(DmnXmlAnalyzer.ID, 'failed');
+        }
+        this.#reviewed = { decisionId, diffs, review };
+        return this.#reviewed;
+    }
+
+    #wrongFlagLinkFor(finding) {
+        return WrongFlagLink.createElement(finding,
+            { extensionVersion: this.#params.extensionVersion, dialects: this.#reviewDialects });
+    }
+
+    #shownSide() {
+        return this.#branchIndicator.isTargetBranchShown() ? 'base' : 'head';
+    }
+
+    // Brings a flagged finding on screen: the side that has it, then its cell.
+    async #revealFinding(finding) {
+        if (finding.side !== 'both' && finding.side !== this.#shownSide()) {
+            await (finding.side === 'base' ? this.#showBranch() : this.#showMr());
+        }
+        this.#diffPainter.reveal(this.#reviewed?.review.idOnSide(finding.elementId, this.#shownSide()) ?? finding.elementId);
     }
 
     // Header file descriptor for a side (FEAT-0026): its path + display name plus
@@ -316,7 +399,7 @@ class DmnDiffer {
     // Decision ids defined by the DMN currently shown — the ids a Business Rule
     // Task in a BPMN file would reference (decisionRef), so the reverse search can
     // find this decision's callers (FEAT-0005). Read from the shown XML rather
-    // than the viewer (which renders only the first decision, see DmnXmlComparator).
+    // than the viewer (which renders one decision at a time).
     #getCurrentDecisionIds() {
         const xml = this.#getShownXml();
         if (!xml) {

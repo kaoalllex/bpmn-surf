@@ -35,8 +35,12 @@ const UNTESTED_BY_DESIGN = new Set([
     'src/differ/shared/diff-type.js',
     // chrome.* glue over the popup's DOM: covered in Layer 2 (popup-*.spec.js).
     'src/popup/popup.js',
+    // chrome.* glue over the options page's DOM: covered in Layer 2 (options-review-rules.spec.js).
+    'src/options/options.js',
     // orchestrators / DOM+lib glue
     'src/differ/bpmn/diff-highlighter.js',
+    // overlay glue: covered by differ-review-flags.spec.js
+    'src/differ/bpmn/finding-badges.js',
     'src/differ/bpmn/canvas-viewport.js',
     'src/differ/bpmn/search-panel.js',
     'src/differ/bpmn/edit/edit-color-control.js',

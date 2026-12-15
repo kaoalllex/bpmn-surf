@@ -32,7 +32,7 @@ If a spec/plan for this task already exists in `docs/superpowers/` (from `brains
 1. `npm test` green — it also parses every `src/` script and checks the registries; the tests pin the current behavior, so a test failing during a refactor means a behavior change
 2. Search for removed/renamed names across ALL js files — no dangling references (especially from `dmn-differ.js`)
 3. Run the `code-reviewer` subagent with emphasis on a line-by-line comparison against the old version (`git show HEAD:<file>`)
-4. Update the instructions per `docs/conventions.md` ("update the instructions" rule): `docs/architecture.md` and the area file in `docs/architecture/`, CLAUDE.md, `.claude/`
+4. Update the instructions per `docs/conventions.md` ("update the instructions" rule): `docs/architecture.md` and the area file in `docs/architecture/`, AGENTS.md, `.claude/`, `.codex/`
 5. Remind the user of the manual checklist from `docs/testing.md` (including DMN diff — the shared differ-page classes)
 6. If the refactor relates to a task in `docs/issues/` — update its file per `docs/issues/README.md`
 

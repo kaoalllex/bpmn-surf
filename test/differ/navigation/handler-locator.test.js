@@ -252,6 +252,42 @@ describe('HandlerLocator.extractHandlerFileChanges', () => {
     });
 });
 
+describe('HandlerLocator.findChangedHandlers over the GitLab client', () => {
+    const HANDLER = '@ExternalTaskSubscription("scoreCar")\nclass ScoreCar';
+    // a fresh scope per case: loadFileContent caches by URL
+    function scan(changes, files) {
+        const scope = createScope();
+        const changesJson = JSON.stringify(changes);
+        scope.window.fetch = async url => (url in files
+            ? { status: 200, ok: true, text: async () => files[url] }
+            : { status: 404, ok: false, text: async () => '' });
+        const client = new scope.GitLabPlatformClient({ projectUrl: 'https://gitlab.example/group/proj',
+            hostUrl: 'https://gitlab.example', projectId: 42 }, async () => changesJson);
+        return new scope.HandlerLocator(client).findChangedHandlers(7, 'head', 'main');
+    }
+    const raw = path => new GitLabPlatformClient({ projectUrl: 'https://gitlab.example/group/proj',
+        hostUrl: 'https://gitlab.example', projectId: 42 }).rawFileUrl('head', path);
+    const change = path => ({ old_path: path, new_path: path });
+
+    it('is complete when every changed handler file was read', async () => {
+        const handlers = await scan({ changes: [change('a/ScoreCar.kt')] }, { [raw('a/ScoreCar.kt')]: HANDLER });
+        assert.equal(handlers.has('topic:scoreCar'), true);
+        assert.equal(handlers.incomplete, false);
+    });
+
+    it('is incomplete, keeping what it read, when GitLab cut the file list', async () => {
+        const handlers = await scan({ overflow: true, changes: [change('a/ScoreCar.kt')] }, { [raw('a/ScoreCar.kt')]: HANDLER });
+        assert.equal(handlers.has('topic:scoreCar'), true);
+        assert.equal(handlers.incomplete, true);
+    });
+
+    it('is incomplete when a changed handler file cannot be read', async () => {
+        const handlers = await scan({ changes: [change('a/ScoreCar.kt'), change('a/Gone.kt')] }, { [raw('a/ScoreCar.kt')]: HANDLER });
+        assert.equal(handlers.has('topic:scoreCar'), true);
+        assert.equal(handlers.incomplete, true);
+    });
+});
+
 describe('HandlerLocator URL builders', () => {
     const locator = new HandlerLocator(new GitLabPlatformClient({
         projectUrl: 'https://gitlab.example/group/proj',

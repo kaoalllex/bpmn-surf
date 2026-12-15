@@ -4,7 +4,8 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { createScope } = require('#scope');
 
-const { EditXmlColorizer, DiffType } = createScope();
+const { EditXmlColorizer, DiffType, DIFF_COLOR_SCHEMES } = createScope();
+const COLORS = DIFF_COLOR_SCHEMES.default;
 
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
@@ -25,22 +26,22 @@ const XML = `<?xml version="1.0" encoding="UTF-8"?>
 const entry = (diffType, outlineOnly = false) => ({ diffType, outlineOnly });
 
 describe('EditXmlColorizer', () => {
-    it('fills a shape with the diff type shape colour, in both namespaces', () => {
-        const out = EditXmlColorizer.apply(XML, new Map([['Task_1', entry(DiffType.ADD)]]));
+    it('fills a shape with the diff type fill, in both namespaces', () => {
+        const out = EditXmlColorizer.apply(XML, new Map([['Task_1', entry(DiffType.ADD)]]), COLORS);
         assert.match(out, /Task_1_di[^>]*color:background-color="#88ff88"/);
         assert.match(out, /Task_1_di[^>]*bioc:fill="#88ff88"/);
     });
 
-    it('strokes an edge with the diff type row colour, in both namespaces', () => {
+    it('strokes an edge with the diff type stroke colour, in both namespaces', () => {
         // A connection shows its diff in the stroke, not the fill.
-        const out = EditXmlColorizer.apply(XML, new Map([['Flow_1', entry(DiffType.CHANGE)]]));
+        const out = EditXmlColorizer.apply(XML, new Map([['Flow_1', entry(DiffType.CHANGE)]]), COLORS);
         assert.match(out, /Flow_1_di[^>]*color:border-color="#0000aa"/);
         assert.match(out, /Flow_1_di[^>]*bioc:stroke="#0000aa"/);
     });
 
     it('strokes a shape that only contains a change, as the canvas does', () => {
         const out = EditXmlColorizer.apply(XML, new Map([
-            ['Task_1', { diffType: DiffType.CHANGE, outlineOnly: false, strokeOnly: true }]]));
+            ['Task_1', { diffType: DiffType.CHANGE, outlineOnly: false, strokeOnly: true }]]), COLORS);
         assert.match(out, /Task_1_di[^>]*color:border-color="#0000aa"/);
         assert.doesNotMatch(out, /Task_1_di[^>]*background-color/);
     });
@@ -54,7 +55,7 @@ describe('EditXmlColorizer', () => {
                 '<bpmndi:BPMNShape id="Pool_1_di" bpmnElement="Pool_1" /><bpmndi:BPMNShape id="Lane_1_di" bpmnElement="Lane_1" />'
                 + '<bpmndi:BPMNShape id="Task_1_di"');
         const out = EditXmlColorizer.apply(pooled, new Map([
-            ['Pool_1', entry(DiffType.CHANGE)], ['Lane_1', entry(DiffType.ADD)], ['Task_1', entry(DiffType.ADD)]]));
+            ['Pool_1', entry(DiffType.CHANGE)], ['Lane_1', entry(DiffType.ADD)], ['Task_1', entry(DiffType.ADD)]]), COLORS);
         assert.match(out, /Pool_1_di[^>]*color:border-color="#0000aa"/);
         assert.match(out, /Lane_1_di[^>]*color:border-color="#00aa00"/);
         assert.doesNotMatch(out, /(Pool|Lane)_1_di[^>]*background-color/);
@@ -65,7 +66,7 @@ describe('EditXmlColorizer', () => {
         // bpmn-js emits these declarations only when the MODEL carries such
         // attributes; we add them after the export, so we must declare them
         // ourselves or the file is not valid XML.
-        const out = EditXmlColorizer.apply(XML, new Map([['Task_1', entry(DiffType.ADD)]]));
+        const out = EditXmlColorizer.apply(XML, new Map([['Task_1', entry(DiffType.ADD)]]), COLORS);
         assert.match(out, /xmlns:color="http:\/\/www\.omg\.org\/spec\/BPMN\/non-normative\/color\/1\.0"/);
         assert.match(out, /xmlns:bioc="http:\/\/bpmn\.io\/schema\/bpmn\/biocolor\/1\.0"/);
     });
@@ -74,12 +75,12 @@ describe('EditXmlColorizer', () => {
         // It already carries its own colour in the model; overwriting it here is
         // exactly the "user colour beats the diff colour" rule being broken.
         const out = EditXmlColorizer.apply(
-            XML, new Map([['Task_1', entry(DiffType.ADD, true)]]));
+            XML, new Map([['Task_1', entry(DiffType.ADD, true)]]), COLORS);
         assert.doesNotMatch(out, /color:background-color/);
     });
 
     it('returns the XML untouched for an empty map', () => {
-        const out = EditXmlColorizer.apply(XML, new Map());
+        const out = EditXmlColorizer.apply(XML, new Map(), COLORS);
         assert.doesNotMatch(out, /color:background-color/);
         assert.doesNotMatch(out, /xmlns:color=/);
     });
@@ -87,14 +88,14 @@ describe('EditXmlColorizer', () => {
     it('ignores ids with no bpmndi element', () => {
         // Assert the whole string, not the absence of a substring the fixture never
         // had: this pins down "nothing painted, so no namespace declarations either".
-        const out = EditXmlColorizer.apply(XML, new Map([['Ghost_1', entry(DiffType.ADD)]]));
+        const out = EditXmlColorizer.apply(XML, new Map([['Ghost_1', entry(DiffType.ADD)]]), COLORS);
         assert.equal(out, XML);
     });
 
     it('keeps the XML declaration that bpmn-js writes', () => {
         // XMLSerializer drops the prolog; losing it would change the very first
         // line of every downloaded file relative to the repo's other .bpmn files.
-        const out = EditXmlColorizer.apply(XML, new Map([['Task_1', entry(DiffType.ADD)]]));
+        const out = EditXmlColorizer.apply(XML, new Map([['Task_1', entry(DiffType.ADD)]]), COLORS);
         assert.ok(out.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
     });
 });

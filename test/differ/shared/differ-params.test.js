@@ -254,3 +254,39 @@ describe('DifferParams.extensionVersion (FEAT-0024)', () => {
         assert.equal(params.toEditDifferParams(DifferParams.EDIT_SIDE_SOURCE).extensionVersion, '1.2.0');
     });
 });
+
+describe('DifferParams.colorScheme (FEAT-0039)', () => {
+    it('is Default when absent or not a scheme, and keeps a known id', () => {
+        assert.equal(new DifferParams(validParams).colorScheme, 'default');
+        assert.equal(new DifferParams({ ...validParams, colorScheme: 'high-contrast' }).colorScheme, 'high-contrast');
+        assert.equal(new DifferParams({ ...validParams, colorScheme: 'neon' }).colorScheme, 'default');
+    });
+
+    it('nested and edit params carry the opener\'s scheme', () => {
+        const p = new DifferParams({ ...validParams, colorScheme: 'blue-orange' });
+        assert.equal(p.toNestedDifferParams('a.bpmn', 'a.bpmn').colorScheme, 'blue-orange');
+        assert.equal(p.toEditDifferParams('target').colorScheme, 'blue-orange');
+    });
+
+    it('does not take part in the tab identity', () => {
+        assert.equal(
+            DifferParams.identityKeyFor({ ...validParams, colorScheme: 'blue-orange' }, 'src/a.bpmn'),
+            DifferParams.identityKeyFor({ ...validParams, colorScheme: 'default' }, 'src/a.bpmn'));
+    });
+});
+
+describe('DifferParams reviewProfile', () => {
+    it('normalizes reviewProfile and copies it into nested and edit params', () => {
+        assert.deepEqual(JSON.parse(JSON.stringify(new DifferParams(validParams).reviewProfile)), {});
+        const hostile = new DifferParams({ ...validParams, reviewProfile: [1, 2] });
+        assert.deepEqual(JSON.parse(JSON.stringify(hostile.reviewProfile)), {});
+
+        const profile = { labels: { level: 'hidden' }, bad: { level: 'loud' } };
+        const p = new DifferParams({ ...validParams, reviewProfile: profile });
+        const expected = { labels: { level: 'hidden' } };
+        assert.deepEqual(JSON.parse(JSON.stringify(p.reviewProfile)), expected);
+        assert.deepEqual(JSON.parse(JSON.stringify(p.toNestedDifferParams('a.bpmn', 'a.bpmn').reviewProfile)), expected);
+        assert.deepEqual(JSON.parse(JSON.stringify(p.toEditDifferParams('target').reviewProfile)), expected);
+        assert.equal(p.identityKey(), new DifferParams(validParams).identityKey());
+    });
+});

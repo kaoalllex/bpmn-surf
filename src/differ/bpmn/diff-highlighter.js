@@ -11,6 +11,10 @@ class DiffHighlighter {
     // match the highlight-diff-pulse animation length in styles.css (0.5s × 3).
     static PULSE_DURATION_MS = 1500;
 
+    // A filled subprocess that also takes the container stroke keeps its label in the
+    // fill's text colour: the stroke colour on a fill misses the contrast target.
+    static FILLED_LABEL_MARKERS = { changed: 'diff-label-changed', minor: 'diff-label-minor' };
+
     #canvas;
     #elementRegistry;
     #modeling;
@@ -18,7 +22,10 @@ class DiffHighlighter {
     #timeoutId = null;
     #diffElementIds = [];
 
-    constructor(canvas, elementRegistry, modeling) {
+    #colors;
+
+    constructor(canvas, elementRegistry, modeling, colors) {
+        this.#colors = colors;
         this.#canvas = canvas;
         this.#elementRegistry = elementRegistry;
         this.#modeling = modeling;
@@ -33,13 +40,14 @@ class DiffHighlighter {
     }
 
     paint(diffType, shapeIdList, rowIdList) {
+        const { fill, stroke } = this.#colors.categories[diffType.name];
         const strokedShapes = [];
         if (shapeIdList.length > 0) {
             const shapes = [];
             for (const shape of shapeIdList.map(id => this.#elementRegistry.get(id)).filter(item => item)) {
                 (DiffType.STROKED_SHAPE_TYPES.includes(shape.type) ? strokedShapes : shapes).push(shape);
             }
-            this.#modeling.setColor(shapes, { fill: diffType.shapeColor });
+            this.#modeling.setColor(shapes, { fill });
 
             // Paint the TextAnnotation elements because setColor() does not work for them
             for (const shape of shapes) {
@@ -49,7 +57,7 @@ class DiffHighlighter {
                             .querySelector(`[data-element-id="${shape.id}"]`)
                             .querySelector('.djs-visual')
                             .querySelector('rect')
-                            .style.fill = diffType.shapeColor;
+                            .style.fill = fill;
                     }
                 } catch (error) {
                     // Maybe the shape does not have the type property
@@ -62,9 +70,30 @@ class DiffHighlighter {
             const rows = rowIdList
                 .map(id => this.#elementRegistry.get(id))
                 .filter(item => item);
-            this.#modeling.setColor([...rows, ...strokedShapes], { stroke: diffType.rowColor });
+            this.#modeling.setColor([...rows, ...strokedShapes], { stroke });
         }
         strokedShapes.forEach(shape => this.addMarker(shape, DiffType.STROKED_SHAPE_MARKER));
+    }
+
+    // Paints a diff by level (FEAT-0040) and makes exactly what was painted the ☼ set:
+    // missing ids keep their direction colour, shown changes take Changed or Minor, a
+    // subprocess that contains a shown change gets the Changed stroke.
+    paintDiff(diff, diffTypeForMissing, review, { hideMinor = false } = {}) {
+        const shapes = review.partitionChanged(diff.changedShapeIds, hideMinor);
+        const rows = review.partitionChanged(diff.changedRowIds, hideMinor);
+        const painted = new Set([...shapes.changed, ...shapes.minor, ...rows.changed, ...rows.minor]);
+        const shownSubProcesses = review.shownSubProcessIds(diff.subProcessChangedIds, hideMinor);
+        const containers = shownSubProcesses.filter(id => !painted.has(id));
+        this.setDiffElementIds([...diff.missingShapeIds, ...diff.missingRowIds, ...painted, ...containers]);
+        this.paint(diffTypeForMissing, diff.missingShapeIds, diff.missingRowIds);
+        this.paint(DiffType.CHANGE, shapes.changed, rows.changed);
+        this.paint(DiffType.MINOR, shapes.minor, rows.minor);
+        // Stroke only: containing a change is not a change of the subprocess itself.
+        this.paint(DiffType.CHANGE, [], shownSubProcesses);
+        for (const id of shownSubProcesses.filter(each => painted.has(each))) {
+            Object.values(DiffHighlighter.FILLED_LABEL_MARKERS).forEach(marker => this.removeMarker(id, marker));
+            this.addMarker(id, DiffHighlighter.FILLED_LABEL_MARKERS[shapes.minor.includes(id) ? 'minor' : 'changed']);
+        }
     }
 
     setEnabled(enabled) {

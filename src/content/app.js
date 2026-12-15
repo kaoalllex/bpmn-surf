@@ -447,6 +447,15 @@ class App {
             }
         }
 
+        // Read on click, not when the button was built: a branch button outlives
+        // settings changed in the popup since, and the next diff must use the new ones.
+        finalParams = {
+            ...finalParams,
+            handlerAnnotations: await loadHandlerAnnotations(),
+            colorScheme: await loadColorScheme(),
+            reviewProfile: await loadReviewProfile()
+        };
+
         return openDiffer(
             finalParams,
             null,

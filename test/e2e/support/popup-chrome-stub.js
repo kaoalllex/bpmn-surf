@@ -1,15 +1,17 @@
 'use strict';
 
-// A stateful chrome.* for the popup page served by the static server. The state —
-// granted origins, chrome.storage.sync/local, and every permission call — lives in
-// sessionStorage, so it survives a reload of the popup the way the browser's own
-// would; `seed` is applied only on the first load. `granted` answers
-// permissions.request.
+// A stateful chrome.* for the popup and options pages served by the static server.
+// The state — granted origins, chrome.storage.sync/local, every permission call and
+// the runtime.openOptionsPage calls — lives in sessionStorage, so it survives a
+// reload of the page the way the browser's own would; `seed` is applied only on the
+// first load. `granted` answers
+// permissions.request. storage.onChanged fires for this page's own writes (the browser
+// fires it in every extension page, so a test writes from the page to stand for another).
 function installedStub({ seed, granted }) {
     const KEY = '__chromeStub';
     if (!sessionStorage.getItem(KEY)) {
         sessionStorage.setItem(KEY, JSON.stringify({
-            origins: [], sync: {}, local: {}, requests: [], removals: [], ...seed
+            origins: [], sync: {}, local: {}, requests: [], removals: [], optionsPageOpens: 0, ...seed
         }));
     }
     const load = () => JSON.parse(sessionStorage.getItem(KEY));
@@ -25,13 +27,23 @@ function installedStub({ seed, granted }) {
         }
         return Object.fromEntries([].concat(key).filter(k => k in stored).map(k => [k, stored[k]]));
     };
+    const listeners = [];
     const area = (name) => ({
         get: async (key) => pick(name, key),
-        set: async (items) => update(state => Object.assign(state[name], items)),
+        set: async (items) => {
+            const before = load()[name];
+            update(state => Object.assign(state[name], items));
+            const changes = Object.fromEntries(Object.entries(items)
+                .map(([key, value]) => [key, { oldValue: before[key], newValue: value }]));
+            listeners.forEach(listener => listener(JSON.parse(JSON.stringify(changes)), name));
+        },
         remove: async (keys) => update(state => [].concat(keys).forEach(k => delete state[name][k]))
     });
     window.chrome = {
-        runtime: { getManifest: () => ({ version: '9.9.9' }) },
+        runtime: {
+            getManifest: () => ({ version: '9.9.9' }),
+            openOptionsPage: async () => update(state => { state.optionsPageOpens++; })
+        },
         permissions: {
             getAll: async () => ({ origins: load().origins }),
             request: async ({ origins }) => {
@@ -51,7 +63,7 @@ function installedStub({ seed, granted }) {
                 return true;
             }
         },
-        storage: { sync: area('sync'), local: area('local') }
+        storage: { sync: area('sync'), local: area('local'), onChanged: { addListener: fn => listeners.push(fn) } }
     };
 }
 

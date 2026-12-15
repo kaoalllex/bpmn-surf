@@ -27,7 +27,8 @@ const MR_ADD_COLOR = '#88ff88';
 function createHighlighter(scope, { isBaseSideShown = () => false } = {}) {
     const highlighter = new scope.PropertiesPanelHighlighter(
         new scope.ConditionFormatter(),
-        isBaseSideShown
+        isBaseSideShown,
+        scope.DIFF_COLOR_SCHEMES.default
     );
     return highlighter;
 }
@@ -443,5 +444,55 @@ describe('PropertiesPanelHighlighter.highlightDiffPropGroups when the panel re-r
         await done;
 
         assert.deepEqual(warnings, []);
+    });
+});
+
+describe('PropertiesPanelHighlighter.highlightDiffPropGroups by level (FEAT-0040)', () => {
+    const MINOR_COLOR = '#b4b4d1';
+
+    async function paint(groupLevels, groups = ['General']) {
+        const scope = createPanelScope();
+        const highlighter = createHighlighter(scope);
+        highlighter.setDiffData(new Map([['Task_1', groups]]), new Map(), new Map(), [], groupLevels);
+        await highlighter.highlightDiffPropGroups('Task_1');
+        return scope;
+    }
+
+    it('paints a minor group in the minor fill', async () => {
+        const scope = await paint(new Map([['Task_1', new Map([['General', 'minor']])]]));
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, colorOf(scope.document, MINOR_COLOR));
+    });
+
+    it('paints a mixed group at its highest level', async () => {
+        const scope = await paint(new Map([['Task_1', new Map([['General', 'critical']])]]));
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, colorOf(scope.document, HIGHLIGHT_COLOR));
+    });
+
+    it('does not paint a group whose changes are all hidden', async () => {
+        const levels = new Map([['Task_1', new Map([['General', 'minor'], ['Asynchronous continuations', 'hidden']])]]);
+        const scope = await paint(levels, ['General', 'Asynchronous continuations']);
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, colorOf(scope.document, MINOR_COLOR));
+        assert.equal(groupHeader(scope.document, 'Asynchronous continuations').style.backgroundColor, '');
+    });
+
+    it('does not paint an unmapped group of an element whose findings are all hidden', async () => {
+        const scope = await paint(new Map([['Task_1', new Map([['Other', 'hidden']])]]));
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, '');
+    });
+
+    it('paints Changed for an element without findings', async () => {
+        const scope = await paint(new Map());
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, colorOf(scope.document, HIGHLIGHT_COLOR));
+    });
+
+    it('falls back to the element level for an unmapped group', async () => {
+        const levels = new Map([['Task_1', new Map([['Asynchronous continuations', 'minor']])]]);
+        const scope = await paint(levels, ['General', 'Asynchronous continuations']);
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, colorOf(scope.document, MINOR_COLOR));
+    });
+
+    it('keeps today\'s colour without group levels', async () => {
+        const scope = await paint(null);
+        assert.equal(groupHeader(scope.document, 'General').style.backgroundColor, colorOf(scope.document, HIGHLIGHT_COLOR));
     });
 });

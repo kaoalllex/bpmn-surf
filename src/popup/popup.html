@@ -45,6 +45,20 @@
                 </span>
                 <span class="pu-menu-chevron" aria-hidden="true">&#8250;</span>
             </button>
+            <button type="button" class="pu-menu-item" data-open="colors">
+                <span class="pu-menu-text">
+                    <span class="pu-menu-label">Diff colours</span>
+                    <span class="pu-menu-sub" id="colorSchemeSummary">&nbsp;</span>
+                </span>
+                <span class="pu-menu-chevron" aria-hidden="true">&#8250;</span>
+            </button>
+            <button type="button" class="pu-menu-item" id="reviewRulesBtn">
+                <span class="pu-menu-text">
+                    <span class="pu-menu-label">Review rules</span>
+                    <span class="pu-menu-sub">Which changes the diff flags, and how loudly</span>
+                </span>
+                <span class="pu-menu-chevron" aria-hidden="true">&#8599;</span>
+            </button>
             <button type="button" class="pu-menu-item" data-open="file">
                 <span class="pu-menu-text">
                     <span class="pu-menu-label">Settings file</span>
@@ -115,11 +129,21 @@
         <div class="pu-error hidden" id="annError"></div>
     </div>
 
+    <!-- ==== Diff colours ==== -->
+    <div class="pu-view hidden" data-view="colors">
+        <p class="pu-hint">
+            The colours of added, changed and removed elements. Diffs opened from now on use them; open
+            diff tabs keep theirs. Blue / Orange does not rely on telling red from green; High contrast
+            has stronger fills and borders that stand out from unchanged lines.
+        </p>
+        <select id="colorSchemeSelect" class="pu-site-kind" aria-label="Diff colours"></select>
+    </div>
+
     <!-- ==== Settings file ==== -->
     <div class="pu-view hidden" data-view="file">
         <p class="pu-hint">
-            Export writes the sites (with their type) and the annotations to a JSON file you can hand to a
-            colleague. Importing applies the annotations and site types at once; the sites still need
+            Export writes the sites (with their type), the annotations, the colour scheme and the review rules to a JSON file you
+            can hand to a colleague. Importing applies the annotations, site types, colour scheme and review rules at once; the sites still need
             the browser's permission, so a button appears for you to allow them.
         </p>
         <div class="pu-add">
@@ -135,6 +159,8 @@
     <script src="../core/config.js"></script>
     <script src="../hosts/host-patterns.js"></script>
     <script src="../core/handler-annotations.js"></script>
+    <script src="../core/diff-color-schemes.js"></script>
+    <script src="../core/review-rules.js"></script>
     <script src="../core/settings.js"></script>
     <script src="popup.js"></script>
 </body>

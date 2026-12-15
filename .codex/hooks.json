@@ -1,0 +1,20 @@
+{
+  "description": "bpmn-surf guards, shared with Claude Code (.claude/settings.json): master is protected, libs/ is generated.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.claude/hooks/guard-master.js\""
+          },
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.claude/hooks/guard-libs.js\""
+          }
+        ]
+      }
+    ]
+  }
+}

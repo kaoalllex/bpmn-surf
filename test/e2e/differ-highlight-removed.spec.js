@@ -26,7 +26,7 @@ test('marks a removed element when the highlight is on (base side)', async ({ pa
 
     const removedTask = page.locator('svg .djs-element[data-element-id="Task_2"]');
     await expect(removedTask).toBeVisible();
-    // DiffType.REMOVE.shapeColor #ff8888, set inline by modeling.setColor.
+    // the REMOVE fill #ff8888, set inline by modeling.setColor.
     await expect(removedTask.locator('.djs-visual > rect'))
         .toHaveCSS('fill', 'rgb(255, 136, 136)');
     // Off by default.

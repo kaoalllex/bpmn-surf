@@ -28,6 +28,7 @@ class BpmnDiffer {
 
     #rawParams;
     #params = null;
+    #colors = null;
     #platformClient = null;
     #versions = null;
     #branchIndicator = null;
@@ -43,6 +44,15 @@ class BpmnDiffer {
     #selectedElementId = null;
 
     #xmlComparator = null;
+    // FEAT-0040: the two comparison directions (head = what the MR side shows against
+    // the target, base = the reverse), computed once per tab; null when not both exist.
+    #diffs = null;
+    #review = null;
+    // The compared documents' dialect ids [base, head], for Wrong flag? (the panel's
+    // #dialect can be forced to C7 and names one side only).
+    #reviewDialects = [];
+    #reviewNavigator = null;
+    #findingBadges = null;
     #diffHighlighter = null;
     #changesTableView = null;
     #propertiesPanelHighlighter = null;
@@ -62,6 +72,9 @@ class BpmnDiffer {
     #elementSearcher = null;
     #searchPanel = null;
     #editSession = null;
+    #reshowing = Promise.resolve();
+    // A review repaint may only touch a canvas whose diff is painted and no import is in flight.
+    #diffPainted = false;
 
     // platformClient (the differ-scope PlatformClient seam, REFAC-0004) is built
     // by the bootstrap main() and injected here — the orchestrator no longer
@@ -116,10 +129,11 @@ class BpmnDiffer {
         this.#keepOutlinesRendered(bpmnJSEventBus, this.#bpmnJS.get('outline'));
 
         this.#viewport.setBpmnCanvas(bpmnJSCanvas);
-        this.#diffHighlighter = new DiffHighlighter(bpmnJSCanvas, this.#elementRegistry, bpmnJSModeling);
+        this.#diffHighlighter = new DiffHighlighter(bpmnJSCanvas, this.#elementRegistry, bpmnJSModeling, this.#colors);
         if (this.#changesTableView) {
             this.#changesTableView.init(
-                this.#elementRegistry, this.#diffHighlighter, bpmnJSCanvas, this.#selection, bpmnJSEventBus);
+                this.#elementRegistry, this.#diffHighlighter, bpmnJSCanvas, this.#selection, bpmnJSEventBus,
+                this.#colors);
         }
         this.#propertiesPanelHighlighter.init(this.#elementRegistry);
         this.#propertiesGroupExpander.init(this.#elementRegistry);
@@ -163,6 +177,8 @@ class BpmnDiffer {
             () => this.#getShownRef(),
             (url) => window.open(url, '_blank')
         );
+
+        this.#findingBadges = new FindingBadges(bpmnJSOverlays, this.#elementRegistry);
 
         this.#elementSearcher = new ElementSearcher();
         this.#searchPanel = new SearchPanel(
@@ -225,6 +241,7 @@ class BpmnDiffer {
                 // previous element's groups into whatever panel is on screen.
                 this.#selectedElementId = null;
                 this.#propertiesPanelHighlighter.resetHighlighting();
+                this.#showPanelFindings(null);
                 this.#highlightRootPanel();
                 return;
             }
@@ -277,6 +294,11 @@ class BpmnDiffer {
             this.#view.setDownloadButtonEnabled(false);
             return;
         }
+
+        this.#reviewChanges();
+        this.#review.onChange(() => {
+            this.#reshowing = this.#reshowing.then(() => this.#repaintReview());
+        });
 
         // Kick off the changed-handler scan in the background instead of awaiting
         // it: on large MRs it fetches dozens of handler files and used to delay
@@ -336,6 +358,8 @@ class BpmnDiffer {
 
     #init() {
         this.#params = new DifferParams(this.#rawParams);
+        this.#colors = DIFF_COLOR_SCHEMES[this.#params.colorScheme];
+        applyDiffColorScheme(document.documentElement.style, this.#colors);
         this.#params.requirePlatformInfo();
 
         this.#versions = new DiagramVersions(this.#params, this.#platformClient);
@@ -376,7 +400,8 @@ class BpmnDiffer {
             // In edit mode the panel always shows the newer version: the diff is the
             // user's own edits against the baseline taken at import, so an entry that
             // exists only here was added, whichever side is being edited.
-            () => !this.#isEditMode() && this.#branchIndicator.isTargetBranchShown()
+            () => !this.#isEditMode() && this.#branchIndicator.isTargetBranchShown(),
+            this.#colors
         );
         // FEAT-0029: auto-expand the property groups relevant to the selected element.
         this.#propertiesGroupExpander = new PropertiesGroupExpander(() => this.#dialect);
@@ -391,7 +416,12 @@ class BpmnDiffer {
             onUndo: () => this.#bpmnJS.get('commandStack').undo(),
             onRedo: () => this.#bpmnJS.get('commandStack').redo(),
             onToggleEditColoring: () => this.#editSession.setColoringEnabled(
-                !this.#editSession.coloringEnabled)
+                !this.#editSession.coloringEnabled),
+            onToggleHideMinor: () => this.#reshowCurrentSide(),
+            onShowAll: () => {
+                this.#review.setShowHidden(true);
+                this.#reshowCurrentSide();
+            }
         });
         // Back navigation (FEAT-0023): default back to where we came from, plus a
         // picker of any diagram that calls this one (reverse blob-search, lazy).
@@ -406,6 +436,9 @@ class BpmnDiffer {
             onOpenUrl: (url) => window.open(url, '_blank')
         });
         this.#view.setBackNavigator(this.#backNavigator);
+        this.#reviewNavigator = new ReviewNavigator((finding) => this.#revealFinding(finding),
+            (finding) => this.#wrongFlagLinkFor(finding));
+        this.#view.setReviewNavigator(this.#reviewNavigator);
     }
 
     // Every outline-based marker we paint (the ☼ diff highlight, search matches,
@@ -510,7 +543,7 @@ class BpmnDiffer {
     // decides whether they do, since it governs the very map used here.
     async #downloadEditedFile() {
         const xml = await this.#editSession.currentXml();
-        const colored = EditXmlColorizer.apply(xml, this.#editSession.currentColorMap());
+        const colored = EditXmlColorizer.apply(xml, this.#editSession.currentColorMap(), this.#colors);
         // The edited side names the download: target keeps its own (possibly
         // renamed, BUG-0002) name, mirroring #downloadShownBranchFile.
         const editedFileName = this.#params.editSide === DifferParams.EDIT_SIDE_TARGET
@@ -537,6 +570,30 @@ class BpmnDiffer {
         }
     }
 
+    // Repaints the side on screen (the import clears the old colouring); a side with
+    // no diagram has nothing to repaint. Queued, so quick toggles never overlap imports.
+    #reshowCurrentSide() {
+        this.#reshowing = this.#reshowing.then(() => this.#reshowSide());
+    }
+
+    async #reshowSide() {
+        // A load failure leaves no review (and nothing to repaint).
+        if (!this.#review) {
+            return;
+        }
+        try {
+            if (this.#branchIndicator.isTargetBranchShown()) {
+                if (this.#versions.branchXml) {
+                    await this.#showBranch();
+                }
+            } else if (this.#versions.mrXml) {
+                await this.#showMr();
+            }
+        } catch (error) {
+            console.error('cannot repaint the diagram', error);
+        }
+    }
+
     // Switches to a side where the file does not exist: empties the canvas,
     // marks the absence in the branch label and drops the now-meaningless diff
     // highlight, table and selection (UX-0003). The highlight state itself is
@@ -550,8 +607,11 @@ class BpmnDiffer {
     }
 
     #clearDiagram() {
+        this.#diffPainted = false;
         this.#bpmnJS.clear();
+        this.#view.hideReviewNotice();
         this.#selectedElementId = null;
+        this.#showPanelFindings(null);
         this.#diffHighlighter.setDiffElementIds([]);
         if (this.#changesTableView) {
             this.#changesTableView.clear();
@@ -575,7 +635,7 @@ class BpmnDiffer {
         // previously shown one (BUG-0011 — switching branches dropped list-entry
         // colors because the highlight ran against the stale, opposite direction).
         const diff = this.#versions.mrXml
-            ? this.#prepareDiffData(branchXml, this.#versions.mrXml)
+            ? this.#prepareDiffData(branchXml, this.#versions.mrXml, this.#diffs?.base)
             : null;
 
         const imported = await this.#showXml(branchXml);
@@ -600,7 +660,7 @@ class BpmnDiffer {
         // See #showBranch: set the diff data before the import-time re-selection
         // so the panel highlight uses the current direction (BUG-0011).
         const diff = this.#versions.branchXml
-            ? this.#prepareDiffData(mrXml, this.#versions.branchXml)
+            ? this.#prepareDiffData(mrXml, this.#versions.branchXml, this.#diffs?.head)
             : null;
 
         const imported = await this.#showXml(mrXml);
@@ -628,6 +688,7 @@ class BpmnDiffer {
         this.#view.setDownloadButtonEnabled(true);
         this.#view.setEditButtonEnabled(true);
 
+        this.#diffPainted = false;
         const currentSelectedElemId = this.#getCurrentSelectedElementId();
         const canvas = this.#bpmnJS.get('canvas');
         const rootId = canvas.getRootElement()?.id;
@@ -700,9 +761,28 @@ class BpmnDiffer {
     // the process itself: BpmnXmlComparator keys its own changes by the root's id.
     #highlightRootPanel() {
         if (this.#selection.get().length === 0) {
-            this.#propertiesPanelHighlighter.highlightDiffPropGroups(
-                this.#bpmnJS.get('canvas').getRootElement().id);
+            const rootId = this.#bpmnJS.get('canvas').getRootElement().id;
+            this.#propertiesPanelHighlighter.highlightDiffPropGroups(rootId);
+            this.#showPanelFindings(rootId);
         }
+    }
+
+    // The reasons above the properties panel; edit mode shows none (FEAT-0040).
+    #showPanelFindings(id) {
+        if (this.#isEditMode()) {
+            return;
+        }
+        this.#view.showPanelFindings(id && this.#review ? this.#review.findingsFor(id) : [],
+            (finding) => this.#wrongFlagLinkFor(finding));
+    }
+
+    // Edit mode offers no Wrong flag? (FEAT-0040).
+    #wrongFlagLinkFor(finding) {
+        if (this.#isEditMode()) {
+            return null;
+        }
+        return WrongFlagLink.createElement(finding,
+            { extensionVersion: this.#params.extensionVersion, dialects: this.#reviewDialects });
     }
 
     #selectElementById() {
@@ -719,15 +799,42 @@ class BpmnDiffer {
     // the canvas/table painting (#paintDiffs) so it can run before the import: the
     // import re-selects the element and the resulting panel highlight must see the
     // current direction's data (BUG-0011).
-    #prepareDiffData(myXml, otherXml) {
-        const diff = this.#xmlComparator.compare(myXml, otherXml);
+    #prepareDiffData(myXml, otherXml, cachedDiff) {
+        const diff = cachedDiff ?? this.#xmlComparator.compare(myXml, otherXml);
         // console.debug('diff result', diff);
 
+        // A failed review has no levels: every group paints as Changed, as before.
+        const groupLevels = this.#review.statuses().get(BpmnXmlAnalyzer.ID) === 'done' ? this.#review.groupLevels() : null;
         this.#propertiesPanelHighlighter.setDiffData(
             diff.nodeIdToDiffsMap, diff.nodeIdToConditions, diff.nodeIdToMappingChanges,
-            diff.typeChangedIds);
+            diff.typeChangedIds, groupLevels);
         this.#propertiesGroupExpander.setDiffData(diff.nodeIdToDiffsMap);
         return diff;
+    }
+
+    // Compares both directions once and reviews the changes (FEAT-0040). A failure
+    // leaves every change at Normal and a visible 'failed' status; the diff still renders.
+    #reviewChanges() {
+        this.#review = new ReviewFindings(this.#params.reviewProfile);
+        const { mrXml, branchXml } = this.#versions;
+        if (!mrXml || !branchXml) {
+            return;
+        }
+        this.#reviewDialects = [detectCamundaDialect(branchXml).id, detectCamundaDialect(mrXml).id];
+        try {
+            this.#diffs = {
+                head: this.#xmlComparator.compare(mrXml, branchXml),
+                base: this.#xmlComparator.compare(branchXml, mrXml)
+            };
+            const { claims, layoutChanged, order, aliases, owners, baseIds } = new BpmnXmlAnalyzer(this.#xmlComparator).run({
+                baseXml: branchXml, headXml: mrXml, headDiff: this.#diffs.head, baseDiff: this.#diffs.base
+            });
+            this.#review.add(BpmnXmlAnalyzer.ID, claims, { layoutChanged, order, aliases, owners, baseIds });
+            this.#review.setStatus(BpmnXmlAnalyzer.ID, 'done');
+        } catch (error) {
+            console.warn('cannot review the changes', error);
+            this.#review.setStatus(BpmnXmlAnalyzer.ID, 'failed');
+        }
     }
 
     // Paints the diff onto the (already imported) canvas and fills the changes table.
@@ -737,28 +844,55 @@ class BpmnDiffer {
             // markers. Nothing below may run here: DiffHighlighter.paint is
             // modeling.setColor (it would poison the undo stack and the dirty flag)
             // and there is no changes table to fill.
-            this.#editSession.setMrDiff(diff, diffTypeForMissing);
+            this.#editSession.setMrDiff(diff, diffTypeForMissing, this.#review);
             return;
         }
-        this.#diffHighlighter.setDiffElementIds([
-            ...diff.missingShapeIds, ...diff.missingRowIds,
-            ...diff.changedShapeIds, ...diff.changedRowIds,
-            ...diff.subProcessWithChangesIds.filter(id => !diff.changedShapeIds.includes(id))
-        ]);
-
-        this.#diffHighlighter.paint(diffTypeForMissing, diff.missingShapeIds, diff.missingRowIds);
-        this.#diffHighlighter.paint(DiffType.CHANGE, diff.changedShapeIds, diff.changedRowIds);
-        // Stroke only (the row colour): containing a change is not a change of the
-        // subprocess itself, so it keeps its own fill and stays out of the changes table.
-        this.#diffHighlighter.paint(DiffType.CHANGE, [], diff.subProcessWithChangesIds);
+        const hideMinor = this.#view.hideMinor;
+        this.#diffHighlighter.paintDiff(diff, diffTypeForMissing, this.#review, { hideMinor });
 
         // FEAT-0031: edit mode renders no changes table (see BpmnDifferView#build),
         // but the canvas colouring above must still run — it is colour layer 3.
         if (this.#changesTableView) {
-            this.#changesTableView.fill(diff, diffTypeForMissing);
+            this.#changesTableView.fill(diff, diffTypeForMissing, this.#review,
+                { hideMinor, wrongFlagLink: (finding) => this.#wrongFlagLinkFor(finding) });
         }
 
         this.#diffHighlighter.applyIfEnabled();
+
+        // Every import drops the overlays, and every import is followed by this paint.
+        this.#findingBadges.refresh(this.#review.findingsOnSide(this.#shownSide()));
+        this.#reviewNavigator.setFlagged(this.#review.flagged());
+        this.#view.showReviewNotice(ReviewNotice.linesFor(this.#review.summary(), this.#review.statuses(), 'process'));
+        this.#showPanelFindings(this.#selection.get().length === 0
+            ? this.#bpmnJS.get('canvas').getRootElement().id : this.#selectedElementId);
+        this.#diffPainted = true;
+    }
+
+    // A background analyzer's result: repaints the shown side's cached diff without an
+    // import, so the zoom and the selection stay. Edit mode shows no findings.
+    async #repaintReview() {
+        if (!this.#diffPainted || !this.#diffs || this.#isEditMode()) {
+            return;
+        }
+        try {
+            const base = this.#shownSide() === 'base';
+            const diff = this.#prepareDiffData(null, null, base ? this.#diffs.base : this.#diffs.head);
+            this.#paintDiffs(diff, base ? DiffType.REMOVE : DiffType.ADD);
+        } catch (error) {
+            console.error('cannot repaint the review', error);
+        }
+    }
+
+    #shownSide() {
+        return this.#branchIndicator.isTargetBranchShown() ? 'base' : 'head';
+    }
+
+    // Brings a flagged finding on screen: its side first, then its plane and selection.
+    async #revealFinding(finding) {
+        if (finding.side !== 'both' && finding.side !== this.#shownSide()) {
+            await (finding.side === 'base' ? this.#showBranch() : this.#showMr());
+        }
+        this.#changesTableView.revealElement(this.#review.idOnSide(finding.elementId, this.#shownSide()));
     }
 
     async #onSelectedElementChanged(elemId) {
@@ -767,6 +901,7 @@ class BpmnDiffer {
             return;
         }
         this.#propertiesPanelHighlighter.highlightDiffPropGroups(this.#selectedElementId);
+        this.#showPanelFindings(this.#selectedElementId);
         if (!this.#isEditMode()) {
             // The formatted block replaces the native condition field, which in edit
             // mode is the only place the condition can be changed. The Condition group
@@ -787,12 +922,18 @@ class BpmnDiffer {
         if (!this.#params.sourceRef || !this.#params.changeRequestId) {
             return;
         }
+        const scan = this.#handlerLocator.findChangedHandlers(
+            this.#params.changeRequestId,
+            this.#params.sourceRef,
+            this.#params.targetRef
+        );
+        // One scan, two consumers: the handler badges below and the review findings.
+        this.#review.track(HandlerAnalyzer.ID, scan.then(changedHandlers => HandlerAnalyzer.run({
+            moddle: this.#bpmnJS.get('moddle'), baseXml: this.#versions.branchXml, headXml: this.#versions.mrXml,
+            changedHandlers, dialect: this.#dialect
+        })));
         try {
-            const changedHandlers = await this.#handlerLocator.findChangedHandlers(
-                this.#params.changeRequestId,
-                this.#params.sourceRef,
-                this.#params.targetRef
-            );
+            const changedHandlers = await scan;
             this.#handlerNavigator.setChangedHandlers(changedHandlers);
             // This scan runs in the background, so the diagram may already be
             // rendered with no badges; refresh them now that the handlers are

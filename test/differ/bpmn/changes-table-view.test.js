@@ -63,6 +63,16 @@ describe('ChangesTableView.whatChanged', () => {
         assert.equal(ChangesTableView.whatChanged('Task_1', map, ['Task_1']), 'Type, Implementation, Inputs');
     });
 
+    it('leaves out a group whose changes are all hidden', () => {
+        const map = new Map([['Task_1', ['General', 'Implementation']]]);
+        assert.equal(ChangesTableView.whatChanged('Task_1', map, [], ['Implementation']), 'General');
+    });
+
+    it('leaves out the type when the changes with no group are all hidden', () => {
+        const map = new Map([['Task_1', ['General']]]);
+        assert.equal(ChangesTableView.whatChanged('Task_1', map, ['Task_1'], [null]), 'General');
+    });
+
     it('is empty for an element with no named change', () => {
         assert.equal(ChangesTableView.whatChanged('Task_1', new Map(), []), '');
     });
@@ -73,5 +83,17 @@ describe('ChangesTableView.insideText', () => {
         assert.equal(ChangesTableView.insideText(0), '');
         assert.equal(ChangesTableView.insideText(1), '1 change inside');
         assert.equal(ChangesTableView.insideText(3), '3 changes inside');
+    });
+});
+
+describe('ChangesTableView.levelCounts', () => {
+    it('counts rows per level at their highest level', () => {
+        // an element with minor and normal changes is one entry, already at normal
+        const entries = [{ level: 'normal' }, { level: 'minor' }, { level: 'critical' }, { level: 'minor' }];
+        assert.deepEqual({ ...ChangesTableView.levelCounts(entries) }, { critical: 1, warning: 0, normal: 1, minor: 2 });
+    });
+
+    it('is all zero for no rows', () => {
+        assert.deepEqual({ ...ChangesTableView.levelCounts([]) }, { critical: 0, warning: 0, normal: 0, minor: 0 });
     });
 });

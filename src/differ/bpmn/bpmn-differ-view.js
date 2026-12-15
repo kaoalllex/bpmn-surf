@@ -21,6 +21,7 @@ class BpmnDifferView {
     // Persisted visibility so an explicit hide/show survives dive-in/out into a
     // freshly opened differ tab (BUG-0018). Stored globally, like the width.
     static PROPS_HIDDEN_KEY = 'bpmnDiffer.propsHidden';
+    static HIDE_MINOR_KEY = 'bpmnDiffer.hideMinor';
 
     // Toolbar glyphs and labels that are read from more than one place; the
     // single-use ones stay inline at the button that carries them.
@@ -55,13 +56,17 @@ class BpmnDifferView {
     #isPropsCellHidden = false;
     #viewport = null;
     #changesTableView = null;
+    #hideMinorInput = null;
     #downloadButton = null;
     #highlightButton = null;
     #editButton = null;
     #filePathElement = null;
     #emptyState = null;
+    #reviewNotice = null;
+    #panelFindings = null;
     #loadingOverlay = new DifferLoadingOverlay();
     #backNavigator = null;
+    #reviewNavigator = null;
     #editGroup = null;
     #coloringButton = null;
     #undoButton = null;
@@ -70,7 +75,7 @@ class BpmnDifferView {
     #editColoringPaused = false;
 
     // callbacks: { onDownload, onSwitchBranch, onToggleHighlight, onOpenEditor,
-    //   onFeedback, onUndo, onRedo, onToggleEditColoring }
+    //   onFeedback, onUndo, onRedo, onToggleEditColoring, onToggleHideMinor, onShowAll }
     constructor(params, branchIndicator, callbacks) {
         this.#params = params;
         this.#branchIndicator = branchIndicator;
@@ -82,8 +87,19 @@ class BpmnDifferView {
         this.#backNavigator = backNavigator;
     }
 
+    // The ⚠ counter with next-finding navigation (FEAT-0040). Set before build();
+    // view mode only (no flags inside the editor yet).
+    setReviewNavigator(reviewNavigator) {
+        this.#reviewNavigator = reviewNavigator;
+    }
+
     get viewport() {
         return this.#viewport;
+    }
+
+    // "Hide minor changes": off in edit mode (no footer) and when nothing was chosen
+    get hideMinor() {
+        return this.#hideMinorInput?.checked ?? false;
     }
 
     get changesTableView() {
@@ -211,6 +227,7 @@ class BpmnDifferView {
         this.#canvasCell = canvasCell;
         this.#viewport = new CanvasViewport(canvasCell);
         this.#emptyState = new DifferEmptyState(canvasCell);
+        this.#reviewNotice = new ReviewNotice(canvasCell, () => this.#callbacks.onShowAll());
 
         //--- splitter (drag to resize the properties panel)
         this.#splitterCell = document.createElement('td');
@@ -268,6 +285,44 @@ class BpmnDifferView {
 
     hideEmptyState() {
         this.#emptyState.hide();
+    }
+
+    // What the review says about the shown diff (FEAT-0040); [] hides it.
+    showReviewNotice(lines) {
+        this.#reviewNotice.show(lines);
+    }
+
+    hideReviewNotice() {
+        this.#reviewNotice.hide();
+    }
+
+    // The reasons of the element in the properties panel (FEAT-0040), above the panel's
+    // own container: the panel re-renders only that container and leaves this block alone.
+    // wrongFlagLink(finding) → an element to append to the line, or null.
+    showPanelFindings(findings, wrongFlagLink = () => null) {
+        if (!this.#panelFindings) {
+            this.#panelFindings = document.createElement('div');
+            this.#panelFindings.className = 'panel-findings';
+        }
+        const props = document.getElementById(BpmnDifferView.PROPS_ID);
+        if (props.firstChild !== this.#panelFindings) {
+            props.prepend(this.#panelFindings);
+        }
+        const lines = findings
+            .filter(finding => finding.ruleId !== OTHER_CHANGE_RULE_ID && !(this.hideMinor && finding.level === 'minor'))
+            .map(finding => {
+                const line = document.createElement('div');
+                line.className = `panel-finding panel-finding-${finding.level}`;
+                const level = finding.level[0].toUpperCase() + finding.level.slice(1);
+                line.textContent = `${level}: ${ReviewFindings.describe(finding)}`;
+                const link = wrongFlagLink(finding);
+                if (link) {
+                    line.append(' ', link);
+                }
+                return line;
+            });
+        this.#panelFindings.replaceChildren(...lines);
+        this.#panelFindings.hidden = lines.length === 0;
     }
 
     // Enables/disables the diff Highlight button — disabled on a side that has
@@ -554,6 +609,9 @@ class BpmnDifferView {
             });
             viewGroup.appendChild(this.#editButton);
             toolbar.appendChild(viewGroup);
+            if (this.#reviewNavigator) {
+                toolbar.appendChild(this.#reviewNavigator.createElement());
+            }
         }
 
         //--- back navigation (FEAT-0023), only when there is somewhere to go back
@@ -623,6 +681,29 @@ class BpmnDifferView {
         return button;
     }
 
+    // A labelled checkbox (a real control, reachable by keyboard); returns the input,
+    // whose parent is the label. `suffix` is a node appended to the label text.
+    #checkbox(text, checked, suffix = null) {
+        const label = document.createElement('label');
+        label.style.marginLeft = '12px';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = checked;
+        label.append(input, ' ' + text);
+        if (suffix) {
+            label.append(suffix);
+        }
+        return input;
+    }
+
+    #restoreHideMinor() {
+        try {
+            return localStorage.getItem(BpmnDifferView.HIDE_MINOR_KEY) === '1';
+        } catch (error) {
+            return false;
+        }
+    }
+
     #createFooter(parentElem) {
         const table = document.createElement('table');
         parentElem.appendChild(table);
@@ -662,9 +743,28 @@ class BpmnDifferView {
         cellAddedRemoved.appendChild(addedRemovedTextElement);
         row1.appendChild(cellAddedRemoved);
 
+        const levelCountsElement = document.createTextNode('');
+        const hideMinorCountElement = document.createTextNode(' (0)');
+        const flaggedFirstInput = this.#checkbox('Flagged first', true);
+        this.#hideMinorInput = this.#checkbox('Hide minor changes', this.#restoreHideMinor(), hideMinorCountElement);
+        this.#hideMinorInput.addEventListener('change', () => {
+            try {
+                localStorage.setItem(BpmnDifferView.HIDE_MINOR_KEY, this.#hideMinorInput.checked ? '1' : '0');
+            } catch {
+                // a blocked storage only loses the memory of the choice
+            }
+            this.#callbacks.onToggleHideMinor();
+        });
+        const cellLevels = document.createElement('td');
+        cellLevels.style.paddingLeft = '16px';
+        cellLevels.style.whiteSpace = 'nowrap';
+        cellLevels.append(
+            levelCountsElement, this.#hideMinorInput.parentElement, flaggedFirstInput.parentElement);
+        row1.appendChild(cellLevels);
+
         //----- body
         const cellBody = document.createElement('td');
-        cellBody.setAttribute("colspan", "5");
+        cellBody.setAttribute("colspan", "6");
         const changesTableDiv = document.createElement('div');
         // A fixed height, not a max: Switch branch changes the number of rows, and the
         // canvas must not resize with it (UX-0005). BUG-0021: needs units, a bare Number
@@ -682,7 +782,8 @@ class BpmnDifferView {
             changedTextElement,
             addedRemovedLabelElement,
             addedRemovedTextElement,
-            changesTable
+            changesTable,
+            { levelCountsElement, hideMinorCountElement, flaggedFirstInput }
         );
 
         // button

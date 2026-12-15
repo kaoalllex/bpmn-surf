@@ -19,7 +19,7 @@ The prompt is self-contained — the new session knows nothing of this one. Stru
 4. Where to work: the main checkout, a new branch from a fresh `origin/master` (or the
    existing branch, if the work continues on it).
 5. The process: the skill (`feature`/`fix`/`refactor`) or `writing-plans` → executing the plan.
-6. Before "done": the verification thresholds of CLAUDE.md, `live-check` with the human for
+6. Before "done": the verification thresholds of AGENTS.md, `live-check` with the human for
    page/navigation/edit-mode changes, the `code-reviewer` subagent.
 7. Rules: one manual step for the human at a time; commit freely on the branch, push and PR
    only after the human's "ok"; no tool attribution in commits.

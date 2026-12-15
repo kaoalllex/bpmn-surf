@@ -1,0 +1,14 @@
+/* Extension options page: the popup's theme (popup.css), widened for a tab. */
+
+body { width: auto; max-width: 640px; margin: 0 auto; }
+
+.op-group { margin-top: 16px; }
+
+.op-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+
+.op-title { flex: 1; margin: 0; font-size: 14px; font-weight: 600; }
+
+.op-rule input[type="checkbox"],
+.op-group-head input[type="checkbox"] { accent-color: var(--pu-accent); }
+
+#status { min-height: 1.45em; }

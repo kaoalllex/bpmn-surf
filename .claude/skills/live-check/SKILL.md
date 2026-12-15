@@ -129,9 +129,12 @@ badges, listeners and message isolation are in `catalog/differ-navigation.md`.
 ### Areas with no live rows
 
 Highlighting (BPMN and DMN), the changes table, the properties panel, switch branch,
-search, zoom and edit mode take nothing from the platform but two XML files: their checks
-are the Layer-2 specs (`docs/testing.md`), and a live run adds nothing to them. The popup
-is Layer 2 plus `popup-screens.mjs`. The one exception is the release smoke's look at a
+search, zoom, edit mode and the review findings of the XML (levels, notices, the ⚠ counter,
+Hide minor, the ⚠ badges) take nothing from the platform but two XML files: their checks
+are the Layer-2 specs (`docs/testing.md`), and a live run adds nothing to them. The handler
+finding needs the platform's change list: its row is in `catalog/differ-navigation.md`. The popup
+is Layer 2 plus `popup-screens.mjs`; the review rules options page is Layer 2
+(`options-review-rules.spec.js`). The one exception is the release smoke's look at a
 decision table on the real page (`dmn-layout.mjs`, in `smoke.mjs`): cheap, and the owner wants
 it seen before a release.
 

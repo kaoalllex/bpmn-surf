@@ -29,15 +29,56 @@ async function loadSettings() {
     }
 }
 
+// Every write reads, changes and writes the whole object; its read is strict: a read that
+// fails throws, so a write never replaces settings it could not see. A stored value that is
+// not a settings object holds nothing to keep. The popup and the options page write from
+// separate contexts of one origin: the lock keeps each read-modify-write whole, so neither
+// overwrites a change the other made in between.
+async function updateSettings(change) {
+    await navigator.locks.request(SETTINGS_STORAGE_KEY, async () => {
+        const stored = (await chrome.storage.sync.get(SETTINGS_STORAGE_KEY))?.[SETTINGS_STORAGE_KEY];
+        const settings = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+        change(settings);
+        await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
+    });
+}
+
 async function loadHandlerAnnotations() {
     return normalizeHandlerAnnotations((await loadSettings()).handlerAnnotations);
 }
 
 async function saveHandlerAnnotations(annotations) {
     const normalized = normalizeHandlerAnnotations(annotations);
-    const settings = await loadSettings();
-    settings.handlerAnnotations = normalized;
-    await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
+    await updateSettings(settings => { settings.handlerAnnotations = normalized; });
+    return normalized;
+}
+
+async function loadColorScheme() {
+    return normalizeDiffColorScheme((await loadSettings()).colorScheme);
+}
+
+async function saveColorScheme(id) {
+    const normalized = normalizeDiffColorScheme(id);
+    await updateSettings(settings => { settings.colorScheme = normalized; });
+    return normalized;
+}
+
+async function loadReviewProfile() {
+    return normalizeReviewProfile((await loadSettings()).reviewProfile);
+}
+
+async function saveReviewProfile(profile) {
+    return updateReviewProfile(() => profile);
+}
+
+// change(profile) edits the stored profile in place or returns a replacement.
+async function updateReviewProfile(change) {
+    let normalized;
+    await updateSettings(settings => {
+        const profile = normalizeReviewProfile(settings.reviewProfile);
+        normalized = normalizeReviewProfile(change(profile) ?? profile);
+        settings.reviewProfile = normalized;
+    });
     return normalized;
 }
 
@@ -64,17 +105,28 @@ async function loadSiteKinds() {
  *        non-kind) forgets the site's choice
  */
 async function saveSiteKinds(changes) {
-    const settings = await loadSettings();
-    const kinds = normalizeSiteKinds(settings.siteKinds);
-    for (const [host, kind] of Object.entries(changes)) {
-        if (SITE_KINDS.includes(kind)) {
-            kinds[host] = kind;
-        } else {
-            delete kinds[host];
+    await updateSettings(settings => {
+        const kinds = normalizeSiteKinds(settings.siteKinds);
+        for (const [host, kind] of Object.entries(changes)) {
+            if (SITE_KINDS.includes(kind)) {
+                kinds[host] = kind;
+            } else {
+                delete kinds[host];
+            }
         }
-    }
-    settings.siteKinds = kinds;
-    await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
+        settings.siteKinds = kinds;
+    });
+}
+
+// What parseSettingsExport read, in one write: a rejected write (the sync quota) applies none
+// of it. The file's site types are added to the stored ones.
+async function saveImportedSettings({ handlerAnnotations, siteKinds, colorScheme, reviewProfile }) {
+    await updateSettings(settings => {
+        settings.reviewProfile = normalizeReviewProfile(reviewProfile);
+        settings.handlerAnnotations = normalizeHandlerAnnotations(handlerAnnotations);
+        settings.siteKinds = { ...normalizeSiteKinds(settings.siteKinds), ...normalizeSiteKinds(siteKinds) };
+        settings.colorScheme = normalizeDiffColorScheme(colorScheme);
+    });
 }
 
 async function loadUndetectedSites() {
@@ -102,10 +154,10 @@ async function clearUndetectedSite(hostname) {
 
 /**
  * The settings file handed to a colleague: the sites to run on, how each is
- * read, plus the handler annotations. Host permissions are named, not granted —
+ * read, plus the handler annotations, the colour scheme and the review profile. Host permissions are named, not granted —
  * importing asks Chrome for them, which only the receiving user can allow.
  */
-function buildSettingsExport({ hosts, handlerAnnotations, siteKinds = {}, version }) {
+function buildSettingsExport({ hosts, handlerAnnotations, siteKinds = {}, colorScheme, reviewProfile, version }) {
     // Bare hostnames, not match patterns: readable in the file, and they are
     // what normalizeHostPattern() accepts back (it rejects anything with a *).
     const bareHosts = [...new Set(hosts.map(h => String(h).replace(/^https:\/\//, '').replace(/\/\*$/, '')))];
@@ -115,6 +167,8 @@ function buildSettingsExport({ hosts, handlerAnnotations, siteKinds = {}, versio
         exportedAt: new Date().toISOString(),
         hosts: bareHosts,
         handlerAnnotations: normalizeHandlerAnnotations(handlerAnnotations),
+        colorScheme: normalizeDiffColorScheme(colorScheme),
+        reviewProfile: normalizeReviewProfile(reviewProfile),
         siteKinds: Object.fromEntries(Object.entries(normalizeSiteKinds(siteKinds)).filter(([h]) => bareHosts.includes(h)))
     };
 }
@@ -122,7 +176,7 @@ function buildSettingsExport({ hosts, handlerAnnotations, siteKinds = {}, versio
 /**
  * Validates and normalises a settings file. Throws with a readable reason rather
  * than importing half of a malformed file.
- * @returns {{hosts: string[], handlerAnnotations: {topic: string[], className: string[]}, siteKinds: Object<string, string>}}
+ * @returns {{hosts: string[], handlerAnnotations: {topic: string[], className: string[]}, siteKinds: Object<string, string>, colorScheme: string, reviewProfile: Object}}
  */
 function parseSettingsExport(text) {
     let parsed;
@@ -149,6 +203,8 @@ function parseSettingsExport(text) {
     return {
         hosts: [...new Set(hosts)],
         handlerAnnotations: normalizeHandlerAnnotations(parsed.handlerAnnotations),
+        colorScheme: normalizeDiffColorScheme(parsed.colorScheme),
+        reviewProfile: normalizeReviewProfile(parsed.reviewProfile),
         siteKinds: Object.fromEntries(Object.entries(normalizeSiteKinds(parsed.siteKinds)).filter(([h]) => bareHosts.includes(h)))
     };
 }

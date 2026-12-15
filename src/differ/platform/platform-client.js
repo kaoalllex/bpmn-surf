@@ -52,7 +52,8 @@ class PlatformClient {
     /**
      * Files changed by a merge/pull request, normalised. `status` is one of
      * 'added' / 'removed' / 'changed'; `oldPath` is the pre-rename path
-     * (equals `path` when not renamed).
+     * (equals `path` when not renamed). The array has `incomplete: true` when the
+     * platform cut the list; an unavailable list rejects.
      * @returns {Promise<Array<{path: string, oldPath: string, status: string}>>}
      */
     async prChangedFiles(changeId) {

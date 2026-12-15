@@ -3,13 +3,9 @@
 class PropertiesPanelHighlighter {
     static #CONDITION_DIV_ID = 'bpmnPropsCondition_12345bf3d4e842caa0d88194431197c0';
 
-    static #GROUP_COLOR = '#8888ff'; // 'changed' color, also used for the whole-group marker
-    static #CHANGE_COLOR = '#8888ff';
-    static #ADD_COLOR = '#88ff88';
-    static #REMOVE_COLOR = '#ff8888';
-
     #conditionFormatter;
     #isBaseSideShownFunc;
+    #colors;
     #elementRegistry = null;
     #nodeIdToDiffsMap = new Map();
     // Map: element id -> [current branch condition, other branch condition]
@@ -17,6 +13,8 @@ class PropertiesPanelHighlighter {
     // Map: element id -> Map(list group name -> [{label, changed}])
     #nodeIdToMappingChanges = new Map();
     #typeChangedIds = [];
+    // Map: element id -> Map(panel group -> level); null paints every group as changed.
+    #groupLevels = null;
     #highlightedElems = null;
     // Bumped by every new highlight run and every reset. A run awaits the panel's
     // async render, and the selection or the shown side can change meanwhile; an
@@ -25,7 +23,8 @@ class PropertiesPanelHighlighter {
 
     // isBaseSideShownFunc: true when what the panel shows is the OLDER of the two
     // versions, so an entry that exists only here was removed rather than added.
-    constructor(conditionFormatter, isBaseSideShownFunc) {
+    constructor(conditionFormatter, isBaseSideShownFunc, colors) {
+        this.#colors = colors;
         this.#conditionFormatter = conditionFormatter;
         this.#isBaseSideShownFunc = isBaseSideShownFunc;
     }
@@ -35,11 +34,31 @@ class PropertiesPanelHighlighter {
     }
 
     setDiffData(nodeIdToDiffsMap, nodeIdToConditions, nodeIdToMappingChanges = new Map(),
-                typeChangedIds = []) {
+                typeChangedIds = [], groupLevels = null) {
         this.#nodeIdToDiffsMap = nodeIdToDiffsMap;
         this.#nodeIdToConditions = nodeIdToConditions;
         this.#nodeIdToMappingChanges = nodeIdToMappingChanges;
         this.#typeChangedIds = typeChangedIds;
+        this.#groupLevels = groupLevels;
+    }
+
+    // The fill of a group at a level; null = not painted (every change in it is hidden). An
+    // element with no findings paints Changed, as levelOf reads it as Normal.
+    #fillFor(elementId, group) {
+        if (!this.#groupLevels) {
+            return this.#colors.categories.changed.fill;
+        }
+        const levels = this.#groupLevels.get(elementId);
+        if (!levels) {
+            return this.#colors.categories.changed.fill;
+        }
+        const shown = [...levels.values()].filter(each => each !== 'hidden');
+        const level = levels.get(group)
+            ?? shown.reduce((top, each) => (reviewLevelRank(each) > reviewLevelRank(top) ? each : top), 'hidden');
+        if (level === 'hidden') {
+            return null;
+        }
+        return (level === 'minor' ? this.#colors.categories.minor : this.#colors.categories.changed).fill;
     }
 
     async highlightDiffPropGroups(elementId) {
@@ -48,7 +67,7 @@ class PropertiesPanelHighlighter {
         const run = this.#run;
 
         if (this.#typeChangedIds.includes(elementId)) {
-            await this.#highlightElementType(elementId);
+            await this.#highlightElementType(elementId, this.#fillFor(elementId, null));
             if (run !== this.#run) {
                 return;
             }
@@ -64,6 +83,10 @@ class PropertiesPanelHighlighter {
         // the C8 side of a migration, a group the panel hides) retries for ~1.35 s,
         // and the groups that are there must not wait for it.
         await Promise.all([...new Set(diffPropGroups)].map(async (diffPropGroup) => {
+            const groupFill = this.#fillFor(elementId, diffPropGroup);
+            if (!groupFill) {
+                return;
+            }
             const groupHeader = await findPropertiesGroupHeader(diffPropGroup);
             if (run !== this.#run) {
                 return;
@@ -73,12 +96,12 @@ class PropertiesPanelHighlighter {
                 return;
             }
             // Always highlight the group header (the user's entry point in the group list)
-            this.#paint(groupHeader, PropertiesPanelHighlighter.#GROUP_COLOR);
+            this.#paint(groupHeader, groupFill);
 
             // Additionally highlight the individual changed entries inside list groups
             const descriptors = mappingChanges && mappingChanges.get(diffPropGroup);
             if (descriptors) {
-                await this.#highlightListItems(groupHeader.parentElement, descriptors, elementId, diffPropGroup, run);
+                await this.#highlightListItems(groupHeader.parentElement, descriptors, elementId, diffPropGroup, run, groupFill);
             }
         }));
     }
@@ -86,17 +109,20 @@ class PropertiesPanelHighlighter {
     // A replaced element type (or an attribute with no property group of its own but
     // whose header text does change, e.g. cancelActivity) has nothing else to point
     // to: the panel shows it in the header, so that is what gets the 'changed' colour.
-    async #highlightElementType(elementId) {
+    async #highlightElementType(elementId, fill) {
+        if (!fill) {
+            return;
+        }
         const typeElem = await doWithAttempts(() =>
             document.querySelector('.bio-properties-panel-header-type'));
         if (!typeElem) {
             console.warn(`properties panel header not found, cannot highlight the element type (element ${elementId})`);
             return;
         }
-        this.#paint(typeElem, PropertiesPanelHighlighter.#GROUP_COLOR);
+        this.#paint(typeElem, fill);
     }
 
-    async #highlightListItems(groupContainer, descriptors, elementId, groupName, run) {
+    async #highlightListItems(groupContainer, descriptors, elementId, groupName, run, changedFill) {
         // The list entries render asynchronously (preact) a tick after the group
         // header, so an immediate lookup can miss them. Wait until the list has
         // populated before matching descriptors. The list renders all its current
@@ -118,10 +144,10 @@ class PropertiesPanelHighlighter {
                 continue;
             }
             const color = descriptor.changed
-                ? PropertiesPanelHighlighter.#CHANGE_COLOR
+                ? changedFill
                 : (this.#isBaseSideShownFunc()
-                    ? PropertiesPanelHighlighter.#REMOVE_COLOR
-                    : PropertiesPanelHighlighter.#ADD_COLOR);
+                    ? this.#colors.categories.removed.fill
+                    : this.#colors.categories.added.fill);
             for (const itemHeader of itemHeaders) {
                 this.#paint(itemHeader, color);
             }
@@ -186,7 +212,8 @@ class PropertiesPanelHighlighter {
     }
 
     #drawFormattedCondition(parentElem, conditionExpressionElem, elementId) {
-        const conditions = this.#nodeIdToConditions.get(elementId);
+        // A condition change the profile hides is drawn as an unchanged one.
+        const conditions = this.#fillFor(elementId, 'Condition') === null ? null : this.#nodeIdToConditions.get(elementId);
         if (conditions) { // When comparing target branch and mr branches
             const myCondParts = this.#conditionFormatter.format(conditions[0]);
             const otherCondParts = this.#conditionFormatter.format(conditions[1]);
@@ -223,13 +250,9 @@ class PropertiesPanelHighlighter {
             }
         }
         if (!exists) {
-            let color = null;
-            if (this.#isBaseSideShownFunc()) {
-                color = '#ff8888'; // The 'remove' color for branch
-            } else {
-                color = '#88ff88'; // The 'add' color for mr
-            }
-            elem.style.backgroundColor = color;
+            elem.style.backgroundColor = this.#isBaseSideShownFunc()
+                ? this.#colors.categories.removed.fill
+                : this.#colors.categories.added.fill;
         }
         parentElem.appendChild(elem);
     }

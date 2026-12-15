@@ -184,9 +184,9 @@ describe('GitLabPlatformClient.prChangedFiles', () => {
         );
     });
 
-    it('returns [] when the loader yields nothing', async () => {
+    it('rejects when the changes are unavailable, so a scan never reads as complete', async () => {
         const { client } = withLoader(null);
-        assert.deepEqual(plain(await client.prChangedFiles(2)), []);
+        await assert.rejects(client.prChangedFiles(2), /cannot load MR changes/);
     });
 
     it('returns [] when the response carries no changes key', async () => {
@@ -198,13 +198,17 @@ describe('GitLabPlatformClient.prChangedFiles', () => {
         const { client } = withLoader({ overflow: true, changes_count: '1000+', changes: [
             { old_path: 'a.kt', new_path: 'a.kt' }
         ] });
-        const warnings = await warningsOf(() => client.prChangedFiles(2));
+        let files;
+        const warnings = await warningsOf(async () => { files = await client.prChangedFiles(2); });
+        assert.equal(files.incomplete, true);
         assert.equal(warnings.length, 1);
         assert.match(warnings[0], /MR !2 changes: GitLab cut the file list at 1 files \(changes_count 1000\+\)/);
     });
 
     it('does not warn for a complete file list', async () => {
         const { client } = withLoader({ overflow: false, changes_count: '1', changes: [{ old_path: 'a.kt', new_path: 'a.kt' }] });
-        assert.deepEqual(await warningsOf(() => client.prChangedFiles(2)), []);
+        let files;
+        assert.deepEqual(await warningsOf(async () => { files = await client.prChangedFiles(2); }), []);
+        assert.equal(files.incomplete, false);
     });
 });

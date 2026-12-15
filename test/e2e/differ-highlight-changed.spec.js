@@ -2,7 +2,7 @@
 
 const { test, expect } = require('@playwright/test');
 const {
-    bootBpmnDiffer, wireDiagnostics, BASE_BPMN, CHANGED_TASK_NAME_BPMN
+    bootBpmnDiffer, wireDiagnostics, defaultBpmnParams, BASE_BPMN, CHANGED_TASK_NAME_BPMN
 } = require('./support/boot-differ');
 
 // changed-task-name.bpmn keeps base's structure but renames Task_1
@@ -14,12 +14,13 @@ const {
 test('marks a changed element when the highlight is on (MR side)', async ({ page }) => {
     wireDiagnostics(page);
     await bootBpmnDiffer(page, {
+        params: defaultBpmnParams({ reviewProfile: { labels: { level: 'normal' } } }),
         fixtures: { xmlByRef: { 'base-sha': BASE_BPMN, 'mr-sha': CHANGED_TASK_NAME_BPMN } }
     });
 
     const changedTask = page.locator('svg .djs-element[data-element-id="Task_1"]');
     await expect(changedTask).toBeVisible();
-    // DiffType.CHANGE.shapeColor #8888ff, set inline by modeling.setColor.
+    // the CHANGE fill #8888ff, set inline by modeling.setColor.
     await expect(changedTask.locator('.djs-visual > rect'))
         .toHaveCSS('fill', 'rgb(136, 136, 255)');
     await expect(changedTask).not.toHaveClass(/highlight-diff/);

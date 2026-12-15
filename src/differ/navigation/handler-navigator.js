@@ -8,8 +8,8 @@
 //
 // - For every task whose handler was touched in the current MR a badge is shown
 //   permanently, coloured by the kind of change so it is visible at a glance
-//   without selecting each task: green = added, blue = changed, red = removed
-//   (matching the diagram's diff colours). An added handler's task only exists
+//   without selecting each task: added, changed and removed each take the
+//   diagram's diff colour for that kind. An added handler's task only exists
 //   in the MR version; a removed handler's task only in the target version; a
 //   changed one in both — so the badge appears on whichever version shows it.
 // - For any other task the badge appears on selection (like the Call Activity

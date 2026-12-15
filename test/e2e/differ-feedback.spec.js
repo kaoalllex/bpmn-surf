@@ -62,6 +62,25 @@ test('BPMN differ: a branch-only tab reports one version, not a half-empty compa
     expect(body).not.toContain('— —');
 });
 
+test('BPMN differ: a version the handler analysis cannot parse is not quoted in the report', async ({ page }) => {
+    wireDiagnostics(page);
+    const { defaultBpmnParams, BASE_BPMN, ADDED_TASK_BPMN } = require('./support/boot-differ.js');
+    // Cut inside a text node: the parser's complaint quotes that text.
+    const anchor = '<bpmn:userTask id="Task_1" name="Review request">';
+    const brokenBase = BASE_BPMN.slice(0, BASE_BPMN.indexOf(anchor) + anchor.length)
+        + '<bpmn:documentation>Pay supplier PRIVATE-MARKER-42';
+    expect(brokenBase).toContain('PRIVATE-MARKER-42');
+    await bootBpmnDiffer(page, {
+        params: defaultBpmnParams({ changeRequestId: 42 }),
+        fixtures: { xmlByRef: { 'base-sha': brokenBase, 'mr-sha': ADDED_TASK_BPMN }, changedFiles: [] }
+    });
+    await expect(page.locator('.review-notice')).toContainText('Handler analysis unavailable');
+
+    const { body } = await pressFeedback(page);
+    expect(body).toContain('review analyzer handlers failed');
+    expect(body).not.toContain('PRIVATE-MARKER-42');
+});
+
 test('BPMN differ: a local-file comparison is named as one, not as a missing file', async ({ page }) => {
     wireDiagnostics(page);
     const { defaultBpmnParams, read } = require('./support/boot-differ.js');

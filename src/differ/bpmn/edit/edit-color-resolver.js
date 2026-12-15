@@ -2,7 +2,7 @@
 //
 // Four layers decide what an element looks like; the topmost that applies wins:
 //   1. a colour the user set via the colour control   — lives in the model
-//   2. my edits vs the baseline (green/blue)          — painted by us
+//   2. my edits vs the baseline (the diff colours)    — painted by us
 //   3. the MR diff, when opened from diff view        — painted by us
 //   4. a colour that came with the file               — lives in the model
 //

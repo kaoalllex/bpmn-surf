@@ -125,7 +125,7 @@ describe('GitHubPlatformClient.prChangedFiles — REST fallback (anonymous, clas
         const { client, scope } = createClient({ [filesUrl(1)]: full, [filesUrl(2)]: full, [filesUrl(3)]: full });
         const warnings = [];
         scope.window.console.warn = (...args) => warnings.push(args.join(' '));
-        await client.prChangedFiles(7);
+        assert.equal((await client.prChangedFiles(7)).incomplete, true);
         assert.equal(warnings.length, 1);
         assert.match(warnings[0], /PR #7: the file list is read up to 300 files/);
     });
@@ -134,7 +134,7 @@ describe('GitHubPlatformClient.prChangedFiles — REST fallback (anonymous, clas
         const { client, scope } = createClient({ [filesUrl(1)]: [{ filename: 'a.kt', status: 'modified' }] });
         const warnings = [];
         scope.window.console.warn = (...args) => warnings.push(args.join(' '));
-        await client.prChangedFiles(7);
+        assert.equal((await client.prChangedFiles(7)).incomplete, false);
         assert.deepEqual(warnings, []);
     });
 

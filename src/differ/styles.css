@@ -17,7 +17,7 @@
 }
 
 /* syntax colours of the formatted condition, after the panel editor's (CodeMirror) */
-/* darker than CodeMirror's, to stay readable (4.5:1) on the red/green diff lines */
+/* darker than CodeMirror's, to stay readable (4.5:1) on the diff lines */
 .properties-condition .cond-keyword { color: #508; }
 .properties-condition .cond-string { color: #700; }
 .properties-condition .cond-number { color: #042; }
@@ -26,28 +26,28 @@
 .djs-element.highlight-diff-big .djs-outline {
     visibility: visible;
 
-    stroke: hsl(180, 100%, 70%);
+    stroke: var(--diff-outline-stroke);
     stroke-width: 15px;
 }
 
 .djs-element.highlight-diff .djs-outline {
     visibility: visible;
 
-    stroke: hsl(180, 100%, 70%);
+    stroke: var(--diff-outline-stroke);
     stroke-width: 3px;
 }
 
 /* Highlight button attention phase (UX-0006): instead of a static thick outline,
-   diff elements blink in the same cyan as the steady highlight, mirroring the
+   diff elements blink in the same colour as the steady highlight, mirroring the
    search-match-current pulse (FEAT-0006). After the pulse, DiffHighlighter swaps
    the marker for the steady thin .highlight-diff outline. The 0.5s × 3 = 1.5s
    animation is aligned with the marker-swap timeout in diff-highlighter.js. */
 .djs-element.highlight-diff-pulse .djs-outline {
     visibility: visible;
 
-    stroke: hsl(180, 100%, 70%);
+    stroke: var(--diff-outline-stroke);
     stroke-width: 3px;
-    filter: drop-shadow(0 0 6px hsl(180, 100%, 60%));
+    filter: drop-shadow(0 0 6px var(--diff-outline-glow));
     animation: highlight-diff-pulse 0.5s ease-in-out 3;
 }
 
@@ -59,7 +59,7 @@
 /* search matches (FEAT-0006) — amber "browser-find" scheme, two-tier:
    every match gets a soft thin outline; the focused one is emphasised by a
    saturated stroke + glow + a short pulse (not just a thicker line), and never
-   collides with the diff colours (green/red/blue) or the cyan diff marker. */
+   collides with the diff colours or the diff outline. */
 .djs-element.search-match .djs-outline {
     visibility: visible;
     stroke: hsl(45, 100%, 50%);
@@ -490,33 +490,33 @@
     background-color: #f5f5f5;
 }
 
-/* handler touched in this MR — colours match DiffType (diff-type.js) */
+/* handler touched in this MR — colours come from the diff colour scheme (core/diff-color-schemes.js) */
 .handler-link-added {
-    border-color: #44cc44;
-    background-color: #88ff88;
+    border-color: var(--diff-added-badge-border);
+    background-color: var(--diff-added-fill);
 }
 .handler-link-changed {
-    border-color: #4444cc;
-    background-color: #8888ff;
+    border-color: var(--diff-changed-badge-border);
+    background-color: var(--diff-changed-fill);
 }
 .handler-link-removed {
-    border-color: #cc4444;
-    background-color: #ff8888;
+    border-color: var(--diff-removed-badge-border);
+    background-color: var(--diff-removed-fill);
 }
 .handler-link-added:hover,
 .handler-link-added:active {
-    border-color: #44cc44;
-    background-color: #66dd66;
+    border-color: var(--diff-added-badge-border);
+    background-color: var(--diff-added-badge-hover);
 }
 .handler-link-changed:hover,
 .handler-link-changed:active {
-    border-color: #4444cc;
-    background-color: #6666ee;
+    border-color: var(--diff-changed-badge-border);
+    background-color: var(--diff-changed-badge-hover);
 }
 .handler-link-removed:hover,
 .handler-link-removed:active {
-    border-color: #cc4444;
-    background-color: #ee6666;
+    border-color: var(--diff-removed-badge-border);
+    background-color: var(--diff-removed-badge-hover);
 }
 
 /* listener handler links (FEAT-0019): a column hanging off the element's
@@ -609,6 +609,28 @@
     text-align: center;
     font-weight: bold;
     vertical-align: middle;
+}
+.changes-table-level {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 3px;
+    font-weight: bold;
+}
+.changes-table-level-minor {
+    background-color: var(--diff-minor-fill);
+    color: var(--diff-minor-text);
+}
+.changes-table-level-warning {
+    background-color: var(--diff-flag-warning-fill);
+    color: var(--diff-flag-warning-text);
+}
+.changes-table-level-critical {
+    background-color: var(--diff-flag-critical-fill);
+    color: var(--diff-flag-critical-text);
+}
+.changes-table-reason {
+    margin-top: 2px;
+    font-size: 0.9em;
 }
 .changes-table-type {
     margin-left: 6px;
@@ -726,63 +748,85 @@ th {
    modeling.setColor — nothing here reaches the model or the command stack, which
    is what keeps Ctrl+Z the user's own and the dirty flag honest.
    Distinct from .highlight-diff* above: that is the ☼ button's attention outline.
-   Shapes take the fill, connections take the stroke — mirroring DiffType's
-   shapeColor / rowColor split. An element that already carries its own colour
-   gets the dashed outline instead, so its colour survives (.edit-diff-outline).
-   NB: the six hex values below duplicate src/differ/shared/diff-type.js's palette
-   (no build step to share a single source) — keep them in sync by hand. */
+   Shapes take the fill, connections take the stroke, as in the view. An element
+   that already carries its own colour gets the dashed outline instead, so its
+   colour survives (.edit-diff-outline). The colours come from the diff colour
+   scheme (core/diff-color-schemes.js). */
 .djs-shape.edit-diff-added:not(.edit-diff-outline) .djs-visual > :first-child {
-    fill: #88ff88 !important;
+    fill: var(--diff-added-fill) !important;
 }
 .djs-shape.edit-diff-changed:not(.edit-diff-outline) .djs-visual > :first-child {
-    fill: #8888ff !important;
+    fill: var(--diff-changed-fill) !important;
 }
 .djs-shape.edit-diff-removed:not(.edit-diff-outline) .djs-visual > :first-child {
-    fill: #ff8888 !important;
+    fill: var(--diff-removed-fill) !important;
+}
+.djs-shape.edit-diff-minor:not(.edit-diff-outline) .djs-visual > :first-child {
+    fill: var(--diff-minor-fill) !important;
 }
 
 /* A connection's visual opens with the <defs> of its own arrowhead marker, so
    :first-child (which works for shapes) never reaches the line. Both the line and the
    marker's path are selected, and the arrowhead is filled as well as stroked. */
 .djs-connection.edit-diff-added:not(.edit-diff-outline) .djs-visual path {
-    stroke: #00aa00 !important;
+    stroke: var(--diff-added-stroke) !important;
 }
 .djs-connection.edit-diff-added:not(.edit-diff-outline) .djs-visual marker path {
-    fill: #00aa00 !important;
+    fill: var(--diff-added-stroke) !important;
 }
 .djs-connection.edit-diff-changed:not(.edit-diff-outline) .djs-visual path {
-    stroke: #0000aa !important;
+    stroke: var(--diff-changed-stroke) !important;
 }
 .djs-connection.edit-diff-changed:not(.edit-diff-outline) .djs-visual marker path {
-    fill: #0000aa !important;
+    fill: var(--diff-changed-stroke) !important;
 }
 .djs-connection.edit-diff-removed:not(.edit-diff-outline) .djs-visual path {
-    stroke: #aa0000 !important;
+    stroke: var(--diff-removed-stroke) !important;
 }
 .djs-connection.edit-diff-removed:not(.edit-diff-outline) .djs-visual marker path {
-    fill: #aa0000 !important;
+    fill: var(--diff-removed-stroke) !important;
+}
+.djs-connection.edit-diff-minor:not(.edit-diff-outline) .djs-visual path {
+    stroke: var(--diff-minor-stroke) !important;
+}
+.djs-connection.edit-diff-minor:not(.edit-diff-outline) .djs-visual marker path {
+    fill: var(--diff-minor-stroke) !important;
 }
 
 /* A subprocess that contains a change but is not changed itself (BUG-0010): the
-   stroke and the label take the CHANGE row colour, the fill stays its own. */
+   stroke and the label take the CHANGE stroke colour, the fill stays its own. */
 .djs-shape.edit-diff-changed-stroke .djs-visual > :first-child {
-    stroke: #0000aa !important;
+    stroke: var(--diff-changed-stroke) !important;
 }
 .djs-shape.edit-diff-changed-stroke .djs-visual text {
-    fill: #0000aa !important;
+    fill: var(--diff-changed-stroke) !important;
+}
+/* View mode: a filled subprocess that also contains a change (DiffHighlighter.FILLED_LABEL_MARKERS)
+   keeps its label in the fill's text colour, whatever its stroke. */
+.djs-shape.diff-label-changed .djs-visual text {
+    fill: var(--diff-changed-text) !important;
+}
+.djs-shape.diff-label-minor .djs-visual text {
+    fill: var(--diff-minor-text) !important;
 }
 /* A pool or lane (DiffType.STROKED_SHAPE_TYPES) takes any diff colour as its stroke. */
 .djs-shape.edit-diff-added-stroke .djs-visual > :first-child {
-    stroke: #00aa00 !important;
+    stroke: var(--diff-added-stroke) !important;
 }
 .djs-shape.edit-diff-added-stroke .djs-visual text {
-    fill: #00aa00 !important;
+    fill: var(--diff-added-stroke) !important;
 }
 .djs-shape.edit-diff-removed-stroke .djs-visual > :first-child {
-    stroke: #aa0000 !important;
+    stroke: var(--diff-removed-stroke) !important;
 }
 .djs-shape.edit-diff-removed-stroke .djs-visual text {
-    fill: #aa0000 !important;
+    fill: var(--diff-removed-stroke) !important;
+}
+.djs-shape.edit-diff-minor-stroke .djs-visual > :first-child {
+    stroke: var(--diff-minor-stroke) !important;
+}
+.djs-shape.edit-diff-minor-stroke .djs-visual text {
+    fill: var(--diff-minor-stroke) !important;
 }
 /* Both modes: a pool's or lane's diff border is thick enough to read at a glance. */
 .djs-shape.diff-stroked-shape .djs-visual > :first-child {
@@ -794,9 +838,10 @@ th {
     stroke-width: 2px;
     stroke-dasharray: 4 3;
 }
-.djs-element.edit-diff-outline.edit-diff-added .djs-outline { stroke: #00aa00; }
-.djs-element.edit-diff-outline.edit-diff-changed .djs-outline { stroke: #0000aa; }
-.djs-element.edit-diff-outline.edit-diff-removed .djs-outline { stroke: #aa0000; }
+.djs-element.edit-diff-outline.edit-diff-added .djs-outline { stroke: var(--diff-added-stroke); }
+.djs-element.edit-diff-outline.edit-diff-changed .djs-outline { stroke: var(--diff-changed-stroke); }
+.djs-element.edit-diff-outline.edit-diff-removed .djs-outline { stroke: var(--diff-removed-stroke); }
+.djs-element.edit-diff-outline.edit-diff-minor .djs-outline { stroke: var(--diff-minor-stroke); }
 
 /* FEAT-0031: the manual colour swatches in the edit toolbar (UX-0007 sizing). */
 .edit-color-swatches {
@@ -873,4 +918,143 @@ th {
 @keyframes differ-feedback-alert-pulse {
     0%, 100% { box-shadow: none; }
     50% { box-shadow: 0 0 0 3px hsla(0, 70%, 45%, 0.45); }
+}
+
+/* FEAT-0040: ⚠ badges on flagged elements and the toolbar counter */
+.differ-btn-group[hidden] {
+    display: none;
+}
+.review-navigator-status {
+    display: flex;
+    gap: 6px;
+    max-width: 360px;
+    white-space: nowrap;
+    font-size: 13px;
+}
+.review-navigator-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.finding-badge {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+    border-radius: 50%;
+    text-align: center;
+    font-weight: bold;
+    cursor: default;
+}
+.finding-badge-warning {
+    background-color: var(--diff-flag-warning-fill);
+    color: var(--diff-flag-warning-text);
+    border: 1px solid var(--diff-flag-warning-stroke);
+}
+.finding-badge-critical {
+    background-color: var(--diff-flag-critical-fill);
+    color: var(--diff-flag-critical-text);
+    border: 1px solid var(--diff-flag-critical-stroke);
+}
+.finding-badge:focus-visible {
+    outline: 2px solid var(--diff-outline-stroke);
+    outline-offset: 2px;
+}
+.finding-tooltip {
+    display: none;
+    position: absolute;
+    top: 26px;
+    left: 0;
+    z-index: 10;
+    width: max-content;
+    max-width: 320px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    background-color: hsl(0, 0%, 100%);
+    color: hsl(0, 0%, 15%);
+    border: 1px solid hsl(0, 0%, 60%);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    font-size: 12px;
+    font-weight: normal;
+    line-height: 1.35;
+    text-align: left;
+    white-space: normal;
+}
+.finding-badge:not(.finding-badge-dismissed):hover .finding-tooltip,
+.finding-badge:not(.finding-badge-dismissed):focus-within .finding-tooltip {
+    display: block;
+}
+.review-reveal {
+    outline: 3px solid var(--diff-outline-stroke);
+    outline-offset: -3px;
+}
+.finding-badge-inline {
+    display: inline-block;
+    margin-left: 4px;
+    vertical-align: middle;
+}
+/* A DMN cell's tooltip sits on the viewport (placed by the painter), and its cell, sticky
+   like the rule numbers and headers, rises above the cells drawn after it. */
+.finding-badge-inline .finding-tooltip {
+    position: fixed;
+}
+/* scoped like dmn-js's own sticky rules, which it must outweigh */
+.dmn-decision-table-container :is(td, th):has(.finding-badge-inline:hover, .finding-badge-inline:focus-within) {
+    z-index: 10;
+}
+
+/* What the review says about the shown diff (FEAT-0040): a strip at the top of the
+   canvas cell; only the strip itself takes the pointer. */
+.review-notice {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    padding: 4px 10px;
+    border: 1px solid hsl(0, 0%, 75%);
+    border-radius: 4px;
+    background-color: #ffffff;
+    color: #22242a;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.review-notice[hidden] {
+    display: none;
+}
+
+.review-notice-action {
+    margin-left: 4px;
+    font: inherit;
+    cursor: pointer;
+}
+
+/* FEAT-0040: "Wrong flag?" after a reason (table, panel, the ⚠ status) */
+.wrong-flag-link {
+    font-size: 0.9em;
+    white-space: nowrap;
+}
+
+/* The selected element's reasons above the properties panel (FEAT-0040). */
+.panel-findings {
+    padding: 6px 10px;
+    border-bottom: 1px solid hsl(0, 0%, 85%);
+    font-size: 12px;
+}
+.panel-finding {
+    margin: 2px 0;
+    padding: 2px 6px;
+    border-radius: 3px;
+}
+.panel-finding-minor {
+    background-color: var(--diff-minor-fill);
+    color: var(--diff-minor-text);
+}
+.panel-finding-warning {
+    background-color: var(--diff-flag-warning-fill);
+    color: var(--diff-flag-warning-text);
+}
+.panel-finding-critical {
+    background-color: var(--diff-flag-critical-fill);
+    color: var(--diff-flag-critical-text);
 }

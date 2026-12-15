@@ -53,7 +53,7 @@ await page.addInitScript(stubChromeApis);
 await page.goto(`file://${REPO_ROOT}/src/popup/popup.html`);
 await page.waitForTimeout(300);
 
-for (const [name, open] of [['home', null], ['sites', 'sites'], ['annotations', 'annotations'], ['file', 'file']]) {
+for (const [name, open] of [['home', null], ['sites', 'sites'], ['annotations', 'annotations'], ['colors', 'colors'], ['file', 'file']]) {
     if (open) {
         await page.click(`[data-open="${open}"]`);
     }

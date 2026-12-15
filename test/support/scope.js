@@ -22,13 +22,19 @@ const ROOT = path.join(__dirname, '..', '..');
 // Do NOT add bpmn-differ.js / dmn-differ.js here: they self-execute main() on load.
 const SCOPE_FILES = [
     'src/core/handler-annotations.js',
+    'src/core/diff-color-schemes.js',
+    'src/core/review-rules.js',
     'src/core/github-changes-payload.js',
     'src/core/utils.js',
     'src/core/console-log.js',
     'src/differ/shared/diff-type.js',
     'src/differ/shared/camunda-dialect.js',
+    'src/differ/shared/review-findings.js',
+    'src/differ/shared/review-navigator.js',
+    'src/differ/shared/review-notice.js',
     'src/differ/bpmn/condition-formatter.js',
     'src/differ/bpmn/bpmn-xml-comparator.js',
+    'src/differ/bpmn/bpmn-xml-analyzer.js',
     'src/differ/bpmn/changes-table-view.js',
     'src/differ/bpmn/element-searcher.js',
     'src/differ/bpmn/properties-panel-highlighter.js',
@@ -47,14 +53,17 @@ const SCOPE_FILES = [
     'src/differ/shared/differ-loading-overlay.js',
     'src/differ/shared/differ-empty-state.js',
     'src/differ/shared/feedback-report.js',
+    'src/differ/shared/wrong-flag-link.js',
     'src/differ/navigation/call-activity-locator.js',
     'src/differ/navigation/decision-locator.js',
     'src/differ/navigation/caller-locator.js',
     'src/differ/navigation/decision-caller-locator.js',
     'src/differ/navigation/handler-locator.js',
+    'src/differ/navigation/handler-analyzer.js',
     'src/differ/navigation/handler-navigator.js',
     'src/differ/navigation/correlation-locator.js',
     'src/differ/dmn/dmn-xml-comparator.js',
+    'src/differ/dmn/dmn-xml-analyzer.js',
     'src/differ/dmn/dmn-diff-painter.js',
     'src/differ/bpmn/bpmn-differ-view.js',
     'src/differ/navigation/back-navigator.js',
@@ -99,7 +108,12 @@ const SCOPE_FILES = [
 // Add a name here (and its file above, if new) to make it available in tests.
 const EXPORTED_NAMES = [
     'DiffType',
+    'DIFF_COLOR_SCHEMES', 'DEFAULT_DIFF_COLOR_SCHEME', 'applyDiffColorScheme', 'normalizeDiffColorScheme',
     'CAMUNDA_DIALECT', 'detectCamundaDialect', 'isFeelExpression',
+    'REVIEW_LEVELS', 'reviewLevelRank', 'REVIEW_RULE_GROUPS', 'REVIEW_RULES', 'OTHER_CHANGE_RULE_ID',
+    'REVIEW_ANALYZER_TITLES', 'normalizeReviewProfile', 'matchesReviewRule', 'matchingReviewRuleIds',
+    'BPMN_TASK_TYPES', 'BPMN_ACTIVITY_TYPES', 'BPMN_EVENT_TYPES', 'BPMN_GATEWAY_TYPES', 'BPMN_FLOW_NODE_TYPES',
+    'BPMN_DEFAULT_FLOW_OWNERS', 'BPMN_MESSAGE_SITE_TYPES', 'ReviewFindings', 'ReviewNavigator', 'ReviewNotice', 'BpmnXmlAnalyzer', 'DmnXmlAnalyzer',
     'ConditionFormatter',
     'FileType', 'FILE_TYPE_BPMN', 'FILE_TYPE_DMN',
     'FileTypeDetector',
@@ -108,6 +122,8 @@ const EXPORTED_NAMES = [
     'GitHubChangesPayload',
     'DEFAULT_HANDLER_ANNOTATIONS', 'normalizeHandlerAnnotations', 'isDefaultHandlerAnnotations',
     'buildSettingsExport', 'parseSettingsExport', 'SETTINGS_EXPORT_FORMAT', 'normalizeSiteKinds',
+    'loadReviewProfile', 'saveReviewProfile', 'updateReviewProfile', 'saveImportedSettings',
+    'saveHandlerAnnotations', 'saveColorScheme', 'saveSiteKinds',
     'PlatformClient',
     'GitLabPlatformClient',
     'GitHubPlatformClient',
@@ -122,6 +138,7 @@ const EXPORTED_NAMES = [
     'DecisionCallerLocator',
     'BackNavigator',
     'HandlerLocator',
+    'HandlerAnalyzer',
     'HandlerNavigator',
     'CorrelationLocator',
     'BpmnXmlComparator',
@@ -139,6 +156,7 @@ const EXPORTED_NAMES = [
     'DifferLoadingOverlay',
     'DifferEmptyState',
     'FeedbackReport',
+    'WrongFlagLink',
     'SingleEntryCache',
     'MasterCommitManager',
     'GitLabUrlParser',
@@ -160,7 +178,7 @@ const EXPORTED_NAMES = [
     // utils.js functions under test
     'parseXml',
     'getFileNameFromPath', 'getFileNameWithoutExtensionFromPath', 'shortenCommitId',
-    'capitalizeFirstLetter', 'getTitle', 'requireDefined', 'doWithAttempts',
+    'capitalizeFirstLetter', 'isRelativeOrderChanged', 'getTitle', 'requireDefined', 'doWithAttempts',
     'findPropertiesGroupHeader', 'plural', 'openBlankTab',
     // the console ring subsystem (console-log.js)
     'ConsoleLog'
@@ -168,11 +186,25 @@ const EXPORTED_NAMES = [
 
 // Creates a fresh isolated scope per test file (or per test, if needed):
 // returns { window, document, <all EXPORTED_NAMES> }.
-function createScope({ url } = {}) {
+// jsdom has no Web Locks: an exclusive lock per name, granted in request order, as one
+// origin's LockManager gives. Pass one to several scopes to model contexts of one origin.
+function createLockManager() {
+    const tails = new Map();
+    return {
+        request(name, callback) {
+            const run = (tails.get(name) ?? Promise.resolve()).then(() => callback());
+            tails.set(name, run.catch(() => {}));
+            return run;
+        }
+    };
+}
+
+function createScope({ url, locks = createLockManager() } = {}) {
     const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
         runScripts: 'outside-only',
         ...(url ? { url } : {})
     });
+    Object.defineProperty(dom.window.navigator, 'locks', { value: locks, configurable: true });
     const context = dom.getInternalVMContext();
 
     for (const file of SCOPE_FILES) {
@@ -202,4 +234,4 @@ function mapToObject(map) {
     return obj;
 }
 
-module.exports = { createScope, fixture, mapToObject };
+module.exports = { createScope, createLockManager, fixture, mapToObject };

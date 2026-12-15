@@ -395,6 +395,8 @@ class HandlerLocator {
      * no longer exists there, so it is scanned at the target branch (branchRef),
      * which is also the version where its service task is still shown. Deleted
      * handlers are therefore detected only when branchRef is supplied.
+     * The map has `incomplete: true` when the changed-file list was cut or a
+     * changed handler file could not be read.
      * @returns {Promise<Map<string, {filePath: string, diffType: string}>>}
      */
     async findChangedHandlers(mrIid, mrRef, branchRef) {
@@ -423,6 +425,7 @@ class HandlerLocator {
                 handlers.set(key, { filePath, diffType });
             }
         });
+        handlers.incomplete = Boolean(changedFiles.incomplete) || contents.some(content => content === null);
         console.debug(`changed handler keys (${handlers.size}):`, handlers);
         return handlers;
     }

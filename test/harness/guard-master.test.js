@@ -1,6 +1,6 @@
 'use strict';
 
-// The Claude Code PreToolUse hook that keeps commits and pushes off master
+// The PreToolUse hook (Claude Code and Codex) that keeps commits and pushes off master
 // (.claude/hooks/guard-master.js). Exit 2 blocks the Bash call, 0 lets it run.
 
 const { describe, it, before, after } = require('node:test');
