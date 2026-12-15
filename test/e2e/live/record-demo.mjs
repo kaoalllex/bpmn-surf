@@ -24,6 +24,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { PROJECT, launchWithExtension, signedInAs } from './support.mjs';
+import { click, cursor, frame, glideTo, unframe } from './scenario-kit.mjs';
 
 const args = process.argv.slice(2);
 const [iid, outArg] = args.filter(a => !a.startsWith('--'));
@@ -74,51 +75,6 @@ function onScreen(page) {
     current = page && { page, from: now };
 }
 
-// A visible pointer: headless Chromium draws none, and a click nobody sees is
-// a jump cut. Idempotent, so it is safe to call after every navigation.
-async function cursor(page) {
-    await page.evaluate(() => {
-        if (document.getElementById('demo-cursor')) return;
-        const c = document.createElement('div');
-        c.id = 'demo-cursor';
-        c.innerHTML = '<svg width="22" height="28" viewBox="0 0 22 28"><path d="M2 2 L2 22 L7.5 17 L11 25.5 L14.5 24 L11 15.8 L18.5 15.8 Z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-        Object.assign(c.style, { position: 'fixed', left: '-40px', top: '-40px', zIndex: 2147483647, pointerEvents: 'none' });
-        document.documentElement.appendChild(c);
-        addEventListener('mousemove', e => { c.style.left = e.clientX - 2 + 'px'; c.style.top = e.clientY - 2 + 'px'; }, true);
-        addEventListener('mousedown', e => {
-            const r = document.createElement('div');
-            Object.assign(r.style, {
-                position: 'fixed', left: e.clientX - 18 + 'px', top: e.clientY - 18 + 'px', width: '36px', height: '36px',
-                borderRadius: '50%', background: 'rgba(255, 170, 0, .45)', zIndex: 2147483646, pointerEvents: 'none',
-                transition: 'transform .45s ease-out, opacity .45s ease-out'
-            });
-            document.documentElement.appendChild(r);
-            requestAnimationFrame(() => { r.style.transform = 'scale(1.8)'; r.style.opacity = '0'; });
-            setTimeout(() => r.remove(), 600);
-        }, true);
-    });
-}
-
-const last = new WeakMap();
-async function glideTo(page, locator) {
-    await locator.waitFor({ state: 'visible', timeout: 20000 });
-    const box = await locator.boundingBox();
-    const to = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    const from = last.get(page) || { x: SIZE.width / 2, y: SIZE.height - 120 };
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.move(to.x, to.y, { steps: 22 });
-    last.set(page, to);
-    await pause(250);
-}
-async function click(page, locator) {
-    await glideTo(page, locator);
-    await page.mouse.down();
-    await page.mouse.up();
-    // Step aside so the pointer does not cover what the click revealed.
-    const at = last.get(page);
-    last.set(page, { x: at.x + 30, y: at.y + 34 });
-    await page.mouse.move(at.x + 30, at.y + 34, { steps: 8 });
-}
 // A click that moves the story to another tab: linger on the target, click, and
 // cut away as soon as the ripple shows. Chromium greys the opener out while a new
 // tab attaches, and that must not reach the video. `land` waits for the tab the
@@ -537,20 +493,6 @@ async function tap(page, locator) {
     const box = await locator.boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
-// An orange ring around what a shot is about, drawn into the page.
-async function frame(page, ...locators) {
-    const boxes = await Promise.all(locators.map(l => l.boundingBox()));
-    const x = Math.min(...boxes.map(b => b.x)), y = Math.min(...boxes.map(b => b.y));
-    const w = Math.max(...boxes.map(b => b.x + b.width)) - x, h = Math.max(...boxes.map(b => b.y + b.height)) - y;
-    await page.evaluate(({ x, y, w, h }) => {
-        const ring = document.createElement('div');
-        ring.className = 'demo-frame';
-        ring.style.cssText = `position:fixed;left:${x - 7}px;top:${y - 7}px;width:${w + 8}px;height:${h + 8}px;`
-            + 'border:3px solid #f97316;border-radius:10px;z-index:2147483647;pointer-events:none';
-        document.body.appendChild(ring);
-    }, { x, y, w, h });
-}
-const unframe = page => page.evaluate(() => document.querySelectorAll('.demo-frame').forEach(r => r.remove()));
 // The top 1280×400 of a page, as one half of a stacked shot.
 async function half(page) {
     await page.mouse.move(-10, -10);

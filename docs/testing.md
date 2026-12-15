@@ -159,6 +159,8 @@ The store reviewer instructions, the README GIF and the screenshots depend on it
 so only read-only scripts and `record-demo.mjs` (which records that media) may
 run there. Its rules are in [`test/e2e/live/README.md`](../test/e2e/live/README.md#the-demo-project).
 
+Acceptance runs (the `acceptance-scenarios` and `acceptance-videos` skills) walk a change's scenarios on both sandboxes with the same harness and `scenario-kit.mjs`; their scripts, screenshots, verdict and videos live outside the repository, in `~/src/my/bpmn-surf-acceptance/<task>/`.
+
 `popup-screens.mjs` is the exception that needs no network: it renders every
 popup screen with a stubbed `chrome.*` and reports height and overflow, then
 re-renders the site warnings and prints `warning-visible=` for `#noSitesWarning`,
