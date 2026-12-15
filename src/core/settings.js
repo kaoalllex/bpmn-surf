@@ -31,12 +31,16 @@ async function loadSettings() {
 
 // Every write reads, changes and writes the whole object; its read is strict: a read that
 // fails throws, so a write never replaces settings it could not see. A stored value that is
-// not a settings object holds nothing to keep.
+// not a settings object holds nothing to keep. The popup and the options page write from
+// separate contexts of one origin: the lock keeps each read-modify-write whole, so neither
+// overwrites a change the other made in between.
 async function updateSettings(change) {
-    const stored = (await chrome.storage.sync.get(SETTINGS_STORAGE_KEY))?.[SETTINGS_STORAGE_KEY];
-    const settings = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
-    change(settings);
-    await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
+    await navigator.locks.request(SETTINGS_STORAGE_KEY, async () => {
+        const stored = (await chrome.storage.sync.get(SETTINGS_STORAGE_KEY))?.[SETTINGS_STORAGE_KEY];
+        const settings = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+        change(settings);
+        await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: settings });
+    });
 }
 
 async function loadHandlerAnnotations() {

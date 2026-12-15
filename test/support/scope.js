@@ -186,11 +186,25 @@ const EXPORTED_NAMES = [
 
 // Creates a fresh isolated scope per test file (or per test, if needed):
 // returns { window, document, <all EXPORTED_NAMES> }.
-function createScope({ url } = {}) {
+// jsdom has no Web Locks: an exclusive lock per name, granted in request order, as one
+// origin's LockManager gives. Pass one to several scopes to model contexts of one origin.
+function createLockManager() {
+    const tails = new Map();
+    return {
+        request(name, callback) {
+            const run = (tails.get(name) ?? Promise.resolve()).then(() => callback());
+            tails.set(name, run.catch(() => {}));
+            return run;
+        }
+    };
+}
+
+function createScope({ url, locks = createLockManager() } = {}) {
     const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
         runScripts: 'outside-only',
         ...(url ? { url } : {})
     });
+    Object.defineProperty(dom.window.navigator, 'locks', { value: locks, configurable: true });
     const context = dom.getInternalVMContext();
 
     for (const file of SCOPE_FILES) {
@@ -220,4 +234,4 @@ function mapToObject(map) {
     return obj;
 }
 
-module.exports = { createScope, fixture, mapToObject };
+module.exports = { createScope, createLockManager, fixture, mapToObject };

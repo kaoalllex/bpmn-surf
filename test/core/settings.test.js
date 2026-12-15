@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
-const { createScope } = require('#scope');
+const { createScope, createLockManager } = require('#scope');
 
 const { buildSettingsExport, parseSettingsExport, SETTINGS_EXPORT_FORMAT, normalizeSiteKinds } = createScope();
 
@@ -204,6 +204,30 @@ describe('review profile', () => {
         assert.deepEqual(JSON.parse(JSON.stringify(saved)), expected);
         assert.deepEqual(state.settings, { ...existing, reviewProfile: expected });
         assert.equal(state.writes, 1);
+    });
+
+    it('keeps both of two writes made at once from two contexts', async () => {
+        for (const order of [[0, 1], [1, 0]]) {
+            const locks = createLockManager();
+            const { state, sync } = storage({});
+            const writers = [createScope({ locks }), createScope({ locks })];
+            writers.forEach(scope => { scope.window.chrome = { storage: { sync } }; });
+            const writes = [
+                () => writers[0].saveReviewProfile({ 'routing.condition': { level: 'hidden' } }),
+                () => writers[1].saveColorScheme('blue-orange')
+            ];
+            await Promise.all(order.map(i => writes[i]()));
+            assert.deepEqual(state.settings, { reviewProfile: { 'routing.condition': { level: 'hidden' } }, colorScheme: 'blue-orange' });
+        }
+        const locks = createLockManager();
+        const { state, sync } = storage({});
+        const [a, b] = [createScope({ locks }), createScope({ locks })];
+        [a, b].forEach(scope => { scope.window.chrome = { storage: { sync } }; });
+        await Promise.all([
+            a.updateReviewProfile(profile => { profile['labels.name'] = { level: 'hidden' }; }),
+            b.updateReviewProfile(profile => { profile['routing.condition'] = { level: 'warning' }; })
+        ]);
+        assert.deepEqual(state.settings.reviewProfile, { 'labels.name': { level: 'hidden' }, 'routing.condition': { level: 'warning' } });
     });
 
     it('replaces a stored value that is not a settings object', async () => {
