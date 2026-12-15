@@ -10,6 +10,7 @@ class BpmnXmlComparator {
     static #ERROR_TAG_NAME = 'bpmn:error';
     // Children that describe the subprocess itself, not the flow inside it
     static #SUBPROCESS_OWN_CHILD_TAG_NAMES = [
+        'bpmn:documentation',
         'bpmn:multiInstanceLoopCharacteristics',
         'bpmn:extensionElements'
     ];

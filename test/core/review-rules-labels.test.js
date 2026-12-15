@@ -92,6 +92,13 @@ describe('labels.documentation', () => {
         expectFinding(base, head, 'ServiceTask_1', minor('labels.documentation', REASON.documentation, ['Old text', 'New text']));
     });
 
+    it('on a subprocess is minor, and not a change inside it', () => {
+        const sub = e2e('subprocess-base.bpmn');
+        const [base, head] = docs(sub, '<bpmn:subProcess id="CollapsedSub_1" name="Sign UZ">');
+        expectFinding(base, head, 'CollapsedSub_1', minor('labels.documentation', REASON.documentation, ['Old text', 'New text']));
+        assert.equal(findingsOf(base, head).findingsFor('SubProcess_1').length, 0);
+    });
+
     it('on a C7 user task is a normal change (a task description)', () => {
         const [base, head] = docs(plainBase, '<bpmn:userTask id="Task_1" name="Review request">');
         expectFinding(base, head, 'Task_1', normal(['Old text', 'New text']));
