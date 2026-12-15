@@ -226,6 +226,16 @@ describe('integrations.listeners', () => {
         expectFinding(taskListener('create'), taskListener('assignment'), 'ServiceTask_1', listener(['create', 'assignment']));
     });
 
+    it('a second identical listener is a warning, and its removal too', () => {
+        const notify = '<camunda:executionListener class="acme.Notify" event="start" />';
+        expectFinding(inTask(notify), inTask(notify + notify), 'ServiceTask_1', listener());
+    });
+
+    it('a reorder of two listeners stays a warning: they run in document order', () => {
+        const [a, b] = ['acme.A', 'acme.B'].map(name => `<camunda:executionListener class="${name}" event="start" />`);
+        expectFinding(inTask(a + b), inTask(b + a), 'ServiceTask_1', listener(['acme.A', 'acme.B']));
+    });
+
     it('a changed C8 execution listener type is a warning', () => {
         expectFinding(zeebe, replaceOnce(zeebe, 'type="audit-step"', 'type="audit-step-v2"'), 'ServiceTask_1',
             listener(['audit-step', 'audit-step-v2']));

@@ -1331,6 +1331,8 @@ class BpmnXmlComparator {
     }
 
     #pushOuterDiff(diffNodes, findForNodes, findWhereNodes) {
+        // each counterpart matches once: a second identical listener is an addition, not a match
+        const matched = new Set();
         for (const findForNode of findForNodes) {
             if (this.#isText(findForNode) || this.#isNodeConnector(findForNode)) {
                 continue;
@@ -1338,12 +1340,13 @@ class BpmnXmlComparator {
             const findForNodeText = this.#markupIgnoringId(findForNode);
             let found = false;
             for (const findWhereNode of findWhereNodes) {
-                if (this.#isText(findWhereNode)) {
+                if (this.#isText(findWhereNode) || matched.has(findWhereNode)) {
                     continue; // text has no markup to match against
                 }
                 const findWhereNodeText = this.#markupIgnoringId(findWhereNode);
                 // the same markup can still point at a definition that changed: compare such a pair
                 if (findForNodeText === findWhereNodeText && !this.#holdsChangedRef(findForNode)) {
+                    matched.add(findWhereNode);
                     found = true;
                     break;
                 }
