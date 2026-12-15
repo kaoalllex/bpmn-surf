@@ -132,6 +132,22 @@ export function createRun({ out, scenario }) {
             await caption(page, `${scenario} · Step ${step} · ${title}`, { corner: true });
             // a ring per target: one ring around distant targets frames everything between them
             for (const target of targets) await frame(page, target);
+            // the caption must not cover what the step is about: bottom left when it would
+            await page.evaluate(() => {
+                const label = document.getElementById('demo-caption');
+                const covers = () => {
+                    const c = label.getBoundingClientRect();
+                    return [...document.querySelectorAll('.demo-frame')].some(f => {
+                        const r = f.getBoundingClientRect();
+                        return c.left < r.right && r.left < c.right && c.top < r.bottom && r.top < c.bottom;
+                    });
+                };
+                if (covers()) {
+                    label.style.top = 'auto';
+                    label.style.bottom = '12px';
+                    if (covers()) { label.style.bottom = ''; label.style.top = '58px'; }
+                }
+            });
             // the pointer and a click's ripple are for the video, not for the evidence
             await page.waitForTimeout(650);
             await page.evaluate(() => { const c = document.getElementById('demo-cursor'); if (c) c.style.visibility = 'hidden'; });
