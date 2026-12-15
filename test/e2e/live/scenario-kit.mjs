@@ -125,11 +125,13 @@ export function createRun({ out, scenario }) {
     appendFileSync(log, `\n## ${scenario} · ${new Date().toISOString()}\n\n`);
     let n = 0;
     return {
-        async step(page, { title, slug, frame: targets = [], shows = '' }) {
+        // `step`: the scenario's step number, when it differs from the capture's
+        async step(page, { title, slug, step = n + 1, frame: targets = [], shows = '' }) {
             n += 1;
             const name = `${String(n).padStart(2, '0')}-${slug}.png`;
-            await caption(page, `${scenario} · Step ${n} · ${title}`, { corner: true });
-            if (targets.length) await frame(page, ...targets);
+            await caption(page, `${scenario} · Step ${step} · ${title}`, { corner: true });
+            // a ring per target: one ring around distant targets frames everything between them
+            for (const target of targets) await frame(page, target);
             // the pointer and a click's ripple are for the video, not for the evidence
             await page.waitForTimeout(650);
             await page.evaluate(() => { const c = document.getElementById('demo-cursor'); if (c) c.style.visibility = 'hidden'; });
@@ -137,7 +139,7 @@ export function createRun({ out, scenario }) {
             await page.evaluate(() => { const c = document.getElementById('demo-cursor'); if (c) c.style.visibility = ''; });
             await unframe(page);
             await uncaption(page);
-            appendFileSync(log, `- **Step ${n}** ${title} — \`${relative(out, join(dir, name))}\` — ${page.url()}\n`
+            appendFileSync(log, `- **Step ${step}** ${title} — \`${relative(out, join(dir, name))}\` — ${page.url()}\n`
                 + (shows ? `  - shows: ${shows}\n` : ''));
             return name;
         },
