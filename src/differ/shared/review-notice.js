@@ -27,9 +27,11 @@ class ReviewNotice {
             : summary.minorOnly ? `Only minor changes (${summary.minorCount})` : null;
         // A background analyzer still running may add findings: the conclusion waits for it.
         const running = [...statuses].filter(([id, status]) => id !== 'xml' && status === 'running').map(([id]) => id);
+        // nor can it stand on an analyzer that could not read everything
+        const unsettled = [...statuses].some(([id, status]) => id !== 'xml' && ['failed', 'incomplete'].includes(status));
         if (conclusion && running.length > 0) {
             running.forEach(id => lines.push({ text: `${titles[id] ?? id} in progress…` }));
-        } else if (conclusion) {
+        } else if (conclusion && !unsettled) {
             lines.push({ text: conclusion });
         }
         if (summary.hidden > 0) {
@@ -38,6 +40,8 @@ class ReviewNotice {
         for (const [id, status] of statuses) {
             if (id !== 'xml' && status === 'failed') {
                 lines.push({ text: `${titles[id] ?? id} unavailable` });
+            } else if (id !== 'xml' && status === 'incomplete') {
+                lines.push({ text: `${titles[id] ?? id} incomplete: some changed files could not be read` });
             }
         }
         return lines;

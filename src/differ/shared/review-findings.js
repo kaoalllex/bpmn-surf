@@ -84,14 +84,15 @@ class ReviewFindings {
     }
 
     // Marks the analyzer running, merges its result when the promise resolves and
-    // marks it failed when it rejects. Never rejects: a failure is a status.
+    // marks it failed when it rejects, incomplete when it resolves with `incomplete`
+    // (its findings are kept). Never rejects: a failure is a status.
     async track(analyzerId, promise) {
         this.#statuses.set(analyzerId, 'running');
         this.#notify();
         try {
-            const { claims = [], layoutChanged = false, order = new Map() } = await promise;
+            const { claims = [], layoutChanged = false, order = new Map(), incomplete = false } = await promise;
             this.#ingest(analyzerId, claims, layoutChanged, order);
-            this.#statuses.set(analyzerId, 'done');
+            this.#statuses.set(analyzerId, incomplete ? 'incomplete' : 'done');
         } catch (error) {
             console.warn(`review analyzer ${analyzerId} failed`, error);
             this.#statuses.set(analyzerId, 'failed');

@@ -120,8 +120,7 @@ class GitLabPlatformClient extends PlatformClient {
         const url = `${this.#projectHostUrl}/api/v4/projects/${this.#projectId}/merge_requests/${changeId}/changes`;
         const content = await this.#load(url, false);
         if (!content) {
-            console.warn('cannot load MR changes: ' + url);
-            return [];
+            throw new Error('cannot load MR changes: ' + url);
         }
         const response = JSON.parse(content);
         const changes = (response && response.changes) || [];
@@ -129,7 +128,7 @@ class GitLabPlatformClient extends PlatformClient {
             console.warn(`MR !${changeId} changes: GitLab cut the file list at ${changes.length} files` +
                 ` (changes_count ${response.changes_count}) — a changed handler beyond the cut gets no badge`);
         }
-        return changes.map(change => {
+        const files = changes.map(change => {
             if (change.new_file) {
                 return { path: change.new_path, oldPath: change.old_path, status: 'added' };
             }
@@ -138,5 +137,6 @@ class GitLabPlatformClient extends PlatformClient {
             }
             return { path: change.new_path || change.old_path, oldPath: change.old_path, status: 'changed' };
         });
+        return Object.assign(files, { incomplete: Boolean(response && response.overflow) });
     }
 }

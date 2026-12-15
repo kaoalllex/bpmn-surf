@@ -230,6 +230,13 @@ describe('ReviewFindings analyzers', () => {
         assert.ok(calls >= 2);
     });
 
+    it('track() keeps the findings of an incomplete analyzer and marks it incomplete', async () => {
+        const f = new ReviewFindings({}, RULES);
+        await f.track('bg', Promise.resolve({ claims: [claim('A', ['routing.cond'])], incomplete: true }));
+        assert.equal(f.statuses().get('bg'), 'incomplete');
+        assert.equal(f.levelOf('A'), 'critical');
+    });
+
     it('track() marks a rejected analyzer failed and notifies', async () => {
         const f = new ReviewFindings({}, RULES);
         let calls = 0;

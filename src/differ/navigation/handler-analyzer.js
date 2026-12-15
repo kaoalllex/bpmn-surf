@@ -51,7 +51,8 @@ class HandlerAnalyzer {
         const [baseDoc, headDoc] = [parseXml(baseXml), parseXml(headXml)];
         const order = BpmnXmlAnalyzer.mergedOrder(baseDoc, headDoc);
         const elements = { base: HandlerAnalyzer.#onShapes(baseDoc, base), head: HandlerAnalyzer.#onShapes(headDoc, head) };
-        return { claims: HandlerAnalyzer.claims(changedHandlers, elements, dialects, order) };
+        return { claims: HandlerAnalyzer.claims(changedHandlers, elements, dialects, order),
+            incomplete: Boolean(changedHandlers.incomplete) };
     }
 
     // An element without a shape (inside a collapsed subprocess drawn without its own plane)

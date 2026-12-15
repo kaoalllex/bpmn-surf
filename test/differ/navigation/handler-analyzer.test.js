@@ -70,6 +70,17 @@ describe('HandlerAnalyzer', () => {
         const added = await HandlerAnalyzer.run({ moddle, baseXml: null, headXml: baseXml,
             changedHandlers: changed('topic:charge'), dialect: CAMUNDA_DIALECT.C7 });
         assert.deepEqual(plain(added.claims.map(claim => claim.change.side)), ['head']);
+        assert.equal(added.incomplete, false);
+    });
+
+    it('passes on an incomplete scan, keeping its claims', async () => {
+        const defs = definitions(bpmnProcess('Process_1', [externalTask('Task_1', 'charge')]));
+        const xml = '<definitions><process id="Process_1"><serviceTask id="Task_1"/></process></definitions>';
+        const moddle = { fromXML: async () => ({ rootElement: defs }) };
+        const result = await HandlerAnalyzer.run({ moddle, baseXml: xml, headXml: xml,
+            changedHandlers: Object.assign(changed('topic:charge'), { incomplete: true }), dialect: CAMUNDA_DIALECT.C7 });
+        assert.equal(result.incomplete, true);
+        assert.equal(result.claims.length, 1);
     });
 
     it('claims nothing for an unchanged handler', () => {

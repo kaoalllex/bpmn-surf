@@ -174,6 +174,7 @@ class GitHubPlatformClient extends PlatformClient {
 
     async #prChangedFilesFromApi(changeId) {
         const files = [];
+        let incomplete = false;
         for (let page = 1; page <= GitHubPlatformClient.#MAX_FILE_PAGES; page++) {
             const body = await this.#load(
                 `${this.#apiBase()}/repos/${this.#repoSlug}/pulls/${changeId}/files?per_page=100&page=${page}`, false);
@@ -186,15 +187,16 @@ class GitHubPlatformClient extends PlatformClient {
                 break;
             }
             if (page === GitHubPlatformClient.#MAX_FILE_PAGES) {
+                incomplete = true;
                 console.warn(`bpmn-surf: PR #${changeId}: the file list is read up to ${files.length} files, ` +
                     'later pages are not read — a changed handler beyond them gets no badge');
             }
         }
-        return files.map(file => ({
+        return Object.assign(files.map(file => ({
             path: file.filename,
             oldPath: file.previous_filename || null,
             status: file.status === 'added' ? 'added' : file.status === 'removed' ? 'removed' : 'changed'
-        }));
+        })), { incomplete });
     }
 
     // Signed-in users are redirected from /files to /changes; the hash survives.

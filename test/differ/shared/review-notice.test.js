@@ -57,6 +57,16 @@ describe('ReviewNotice.linesFor', () => {
         assert.deepEqual(texts(lines), ['Handler analysis unavailable']);
     });
 
+    it('draws no clean conclusion over a failed or incomplete background analyzer', () => {
+        const titles = { xml: 'Change review', handlers: 'Handler analysis' };
+        for (const pending of [summary({ total: 0, visible: 0 }), summary({ total: 1, visible: 1, minorCount: 1, minorOnly: true })]) {
+            assert.deepEqual(texts(ReviewNotice.linesFor(pending, new Map([['xml', 'done'], ['handlers', 'incomplete']]), 'process', titles)),
+                ['Handler analysis incomplete: some changed files could not be read']);
+            assert.deepEqual(texts(ReviewNotice.linesFor(pending, new Map([['xml', 'done'], ['handlers', 'failed']]), 'process', titles)),
+                ['Handler analysis unavailable']);
+        }
+    });
+
     it('draws no conclusion while a background analyzer runs', () => {
         const running = new Map([['xml', 'done'], ['handlers', 'running']]);
         const titles = { xml: 'Change review', handlers: 'Handler analysis' };
