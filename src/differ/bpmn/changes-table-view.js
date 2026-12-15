@@ -219,7 +219,8 @@ class ChangesTableView {
     // The changed property groups of an element, as the properties panel names them
     static whatChanged(elemId, nodeIdToDiffsMap, typeChangedIds, hiddenGroups = []) {
         const items = new Set((nodeIdToDiffsMap.get(elemId) ?? []).filter(group => !hiddenGroups.includes(group)));
-        return [...(typeChangedIds.includes(elemId) ? ['Type'] : []), ...items].join(', ');
+        const type = typeChangedIds.includes(elemId) && !hiddenGroups.includes(null);
+        return [...(type ? ['Type'] : []), ...items].join(', ');
     }
 
     // bpmn-font class of the icon for a bpmn-js element; an unknown type yields a

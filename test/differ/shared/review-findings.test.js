@@ -222,6 +222,9 @@ describe('ReviewFindings summary', () => {
             { 'routing.cond': { level: 'hidden' } });
         assert.deepEqual(plain(g.hiddenGroupsOf('A')), ['Implementation']);
         assert.deepEqual(plain(g.hiddenGroupsOf('Z')), []);
+        const header = build([claim('A', ['labels.name'], { group: 'General' }), claim('A', ['routing.cond'])],
+            { 'routing.cond': { level: 'hidden' } });
+        assert.deepEqual(plain(header.hiddenGroupsOf('A')), [null]);
     });
 
     it('Show all re-picks the winner', () => {

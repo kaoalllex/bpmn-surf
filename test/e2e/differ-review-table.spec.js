@@ -43,6 +43,18 @@ test('shows the level and the reasons of a row', async ({ page }) => {
     await expect(page.getByText('Critical 1')).toBeVisible();
 });
 
+test('leaves a hidden event type change out of the row until Show all', async ({ page }) => {
+    const base = read('test/e2e/fixtures/c7-delivery-base.bpmn');
+    const head = base.replace('name="No courier in 2 days" cancelActivity="false"', 'name="No courier in 3 days" cancelActivity="true"');
+    expect(head).not.toBe(base);
+    await open(page, { params: withProfile({ 'events.interrupting': { level: 'hidden' } }),
+        fixtures: { xmlByRef: { 'base-sha': base, 'mr-sha': head } } });
+    const row = rows(page).filter({ hasText: 'CourierTimeout' });
+    await expect(row.locator('td').nth(2)).toHaveText('General');
+    await page.locator('.review-notice').getByRole('button', { name: 'Show all' }).click();
+    await expect(rows(page).filter({ hasText: 'CourierTimeout' }).locator('td').nth(2)).toHaveText('Type, General');
+});
+
 test('keeps a critical element visible with Hide minor on', async ({ page }) => {
     await open(page, { fixtures: charge });
     await hideMinor(page).check();

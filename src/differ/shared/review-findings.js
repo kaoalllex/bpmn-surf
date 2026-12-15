@@ -252,10 +252,11 @@ class ReviewFindings {
         return result;
     }
 
-    // The panel groups of an element whose findings are all hidden.
+    // The panel groups of an element whose findings are all hidden; null: its changes with no group
+    // (the header's type and event attributes, the table's Type).
     hiddenGroupsOf(id) {
         return [...ReviewFindings.#groupLevelsOf(this.#byElement.get(this.#canonical(id)) ?? [])]
-            .filter(([group, level]) => group !== null && level === 'hidden').map(([group]) => group);
+            .filter(([, level]) => level === 'hidden').map(([group]) => group);
     }
 
     static #groupLevelsOf(findings) {
