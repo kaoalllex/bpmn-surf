@@ -264,6 +264,10 @@ class DmnDiffer {
             this.#view.showEmptyState('This file has no decision table to compare');
             return false;
         }
+        // Without a DRD the viewer opens the first decision, which may be a literal expression
+        if (!['drd', 'decisionTable'].includes(this.#dmnJS.getActiveView()?.type)) {
+            await this.#dmnJS.open(this.#dmnJS.getViews().find(view => view.type === 'decisionTable'));
+        }
         this.#switchToViewTableMode();
         this.#viewport.fit();
         this.#viewport.scrollTop = scrollTop;
