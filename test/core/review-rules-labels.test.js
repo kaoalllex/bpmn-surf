@@ -132,6 +132,11 @@ describe('labels.annotation-link and labels.artifact', () => {
         expectFinding(artifacts, head, 'Association_Comp', normal(['Task_Refund', 'Task_Ship']));
     });
 
+    it('a compensation association turned into a note link is normal, in both directions', () => {
+        const head = replaceOnce(artifacts, 'sourceRef="BoundaryEvent_Comp" targetRef="Task_Refund"', 'sourceRef="TextAnnotation_1" targetRef="Task_Refund"');
+        expectFinding(artifacts, head, 'Association_Comp', normal(['BoundaryEvent_Comp', 'TextAnnotation_1']));
+    });
+
     it('a changed annotation text is minor', () => {
         expectFinding(artifacts, replaceOnce(artifacts, 'Pays the order', 'Pays orders'), 'TextAnnotation_1',
             minor('labels.artifact', REASON.artifact, ['Pays the order', 'Pays orders']));

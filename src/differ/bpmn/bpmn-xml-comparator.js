@@ -364,8 +364,9 @@ class BpmnXmlComparator {
         } else if (elementType === 'bpmn:association') {
             const isAnnotation = (node, ref) => node.ownerDocument.getElementById(node.getAttribute(ref))
                 ?.tagName === 'bpmn:textAnnotation';
-            stamped.context = { ...record.context, annotationLink: [myNode, otherNode].some(node => node
-                && (isAnnotation(node, 'sourceRef') || isAnnotation(node, 'targetRef'))) };
+            // every version present must link a note: a compensation link turned into a note link is not minor
+            stamped.context = { ...record.context, annotationLink: [myNode, otherNode].filter(Boolean)
+                .every(node => isAnnotation(node, 'sourceRef') || isAnnotation(node, 'targetRef')) };
         } else if ((elementType === 'bpmn:boundaryEvent' || elementType === 'bpmn:startEvent')
             && [myNode, otherNode].some(node => node && BpmnXmlComparator.#isInterruptible(node))) {
             stamped.context = { ...record.context, interruptible: true };
