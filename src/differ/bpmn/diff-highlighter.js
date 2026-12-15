@@ -11,6 +11,10 @@ class DiffHighlighter {
     // match the highlight-diff-pulse animation length in styles.css (0.5s × 3).
     static PULSE_DURATION_MS = 1500;
 
+    // A filled subprocess that also takes the container stroke keeps its label in the
+    // fill's text colour: the stroke colour on a fill misses the contrast target.
+    static FILLED_LABEL_MARKERS = { changed: 'diff-label-changed', minor: 'diff-label-minor' };
+
     #canvas;
     #elementRegistry;
     #modeling;
@@ -86,6 +90,10 @@ class DiffHighlighter {
         this.paint(DiffType.MINOR, shapes.minor, rows.minor);
         // Stroke only: containing a change is not a change of the subprocess itself.
         this.paint(DiffType.CHANGE, [], shownSubProcesses);
+        for (const id of shownSubProcesses.filter(each => painted.has(each))) {
+            Object.values(DiffHighlighter.FILLED_LABEL_MARKERS).forEach(marker => this.removeMarker(id, marker));
+            this.addMarker(id, DiffHighlighter.FILLED_LABEL_MARKERS[shapes.minor.includes(id) ? 'minor' : 'changed']);
+        }
     }
 
     setEnabled(enabled) {

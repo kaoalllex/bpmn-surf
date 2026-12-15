@@ -135,6 +135,23 @@ async function probeSubprocessRing(page, expected) {
     await expect(badge).toHaveCSS('box-shadow', new RegExp(expected.changedStroke.replace(/[()]/g, '\\$&')));
 }
 
+// A subprocess changed itself and inside: the fill's own label colour, not the container stroke's.
+async function probeFilledSubprocessLabel(page, expected) {
+    const head = SUBPROCESS_CHANGED_CHILD_BPMN.replace('name="Sign UZ"', 'name="Sign UZ v2"');
+    expect(head).not.toBe(SUBPROCESS_CHANGED_CHILD_BPMN);
+    const label = element(page, 'CollapsedSub_1').locator('.djs-visual text').first();
+    const fixtures = { xmlByRef: { 'base-sha': SUBPROCESS_BASE_BPMN, 'mr-sha': head } };
+    await bootBpmnDiffer(page, { fixtures });
+    await expect(visual(page, 'CollapsedSub_1')).toHaveCSS('fill', expected.minorFill);
+    await expect(visual(page, 'CollapsedSub_1')).toHaveCSS('stroke', expected.changedStroke);
+    await expect(label).toHaveCSS('fill', expected.minorText);
+
+    await bootBpmnDiffer(page, { fixtures, params: defaultBpmnParams({ reviewProfile: { labels: { level: 'normal' } } }) });
+    await expect(visual(page, 'CollapsedSub_1')).toHaveCSS('fill', expected.changedFill);
+    await expect(visual(page, 'CollapsedSub_1')).toHaveCSS('stroke', expected.changedStroke);
+    await expect(label).toHaveCSS('fill', expected.changedText);
+}
+
 async function probeC8Pool(page, expected) {
     await bootBpmnDiffer(page, {
         fixtures: { xmlByRef: { 'base-sha': C8_ORDER_MAIN_BASE_BPMN, 'mr-sha': C8_ORDER_MAIN_CHANGED_BPMN } }
@@ -268,6 +285,7 @@ const probes = {
     'properties panel list entries': probePanelListEntries,
     'condition lines': probeConditionLines,
     'a subprocess with changes inside': probeSubprocessRing,
+    'a filled subprocess with changes inside': probeFilledSubprocessLabel,
     'a Camunda 8 pool': probeC8Pool,
     'an added text annotation': probeTextAnnotation,
     'changed-handler badges': probeHandlerBadges

@@ -801,6 +801,14 @@ th {
 .djs-shape.edit-diff-changed-stroke .djs-visual text {
     fill: var(--diff-changed-stroke) !important;
 }
+/* View mode: a filled subprocess that also contains a change (DiffHighlighter.FILLED_LABEL_MARKERS)
+   keeps its label in the fill's text colour, whatever its stroke. */
+.djs-shape.diff-label-changed .djs-visual text {
+    fill: var(--diff-changed-text) !important;
+}
+.djs-shape.diff-label-minor .djs-visual text {
+    fill: var(--diff-minor-text) !important;
+}
 /* A pool or lane (DiffType.STROKED_SHAPE_TYPES) takes any diff colour as its stroke. */
 .djs-shape.edit-diff-added-stroke .djs-visual > :first-child {
     stroke: var(--diff-added-stroke) !important;
