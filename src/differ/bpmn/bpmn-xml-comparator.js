@@ -319,6 +319,7 @@ class BpmnXmlComparator {
     #pending = null; // typed changes of the element being compared
     #keyEntries = false; // inside a paired container: each entry's records take the entry's whole-node key
     #referencedChanges = new Map(); // changed definition id -> { type, records }
+    #flowsBySource = new WeakMap(); // scope node -> source id -> its outgoing flows (#outgoingFlows)
 
     // Runs a comparison and gathers the typed changes it records
     #collect(compareFn) {
@@ -688,10 +689,24 @@ class BpmnXmlComparator {
 
     // Both engines evaluate an exclusive gateway's conditions in the document order of
     // its flows, not in <bpmn:outgoing> order
+    // In document order; each scope's flows are indexed by source once, not once per gateway
     #outgoingFlows(gatewayNode) {
-        const gatewayId = gatewayNode.getAttribute('id');
-        return Array.from(gatewayNode.parentNode.children)
-            .filter(child => child.tagName === 'bpmn:sequenceFlow' && child.getAttribute('sourceRef') === gatewayId);
+        const scope = gatewayNode.parentNode;
+        let bySource = this.#flowsBySource.get(scope);
+        if (!bySource) {
+            bySource = new Map();
+            for (const child of scope.children) {
+                if (child.tagName === 'bpmn:sequenceFlow') {
+                    const source = child.getAttribute('sourceRef');
+                    if (!bySource.has(source)) {
+                        bySource.set(source, []);
+                    }
+                    bySource.get(source).push(child);
+                }
+            }
+            this.#flowsBySource.set(scope, bySource);
+        }
+        return bySource.get(gatewayNode.getAttribute('id')) ?? [];
     }
 
     // Lanes are not parents: only the process / subprocess an element sits in counts.

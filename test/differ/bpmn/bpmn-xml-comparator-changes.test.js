@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createScope, fixture } = require('#scope');
 
-const { BpmnXmlComparator } = createScope();
+const { window, BpmnXmlComparator } = createScope();
 
 const camunda = fixture('camunda-base.bpmn');
 const zeebe = fixture('zeebe-base.bpmn');
@@ -147,6 +147,26 @@ describe('BpmnXmlComparator typed changes', () => {
         const record = only(compare(swapped, withMaybe), 'Gateway_1');
         assertHas(record, { field: 'outgoingOrder', mine: 'Flow_maybe, Flow_no, Flow_yes', other: 'Flow_yes, Flow_no, Flow_maybe' });
         assert.equal(record.context.evaluationOrderChanged, true);
+    });
+
+    it('reads each flow\'s source once per side, not once per exclusive gateway', () => {
+        const n = 50;
+        const xml = '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"><bpmn:process id="P">'
+            + Array.from({ length: n }, (_, i) => `<bpmn:exclusiveGateway id="G${i}" /><bpmn:sequenceFlow id="F${i}" sourceRef="G${i}" targetRef="G${(i + 1) % n}" />`).join('')
+            + '</bpmn:process></bpmn:definitions>';
+        const proto = window.Element.prototype;
+        const original = proto.getAttribute;
+        let reads = 0;
+        proto.getAttribute = function (name) {
+            reads += name === 'sourceRef' ? 1 : 0;
+            return original.call(this, name);
+        };
+        try {
+            new BpmnXmlComparator().compare(xml, xml);
+        } finally {
+            proto.getAttribute = original;
+        }
+        assert.equal(reads, 2 * n);
     });
 
     it('records a referenced definition on each referencing element', () => {
