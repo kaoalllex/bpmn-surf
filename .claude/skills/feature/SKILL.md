@@ -12,7 +12,7 @@ If a spec/plan for this task already exists in `docs/superpowers/` (from `brains
 2. **Plan** — steps, affected files, solution architecture, risks (including a possible `manifest.json` edit for permissions)
 3. **Confirmation** — for complex changes, do not start without confirming the plan
 4. **Implementation** — per the plan, minimal changes, style from `docs/conventions.md`
-5. **Verification** — the feature works, existing behavior is not broken; run `npm test` (it also parses every `src/` script) and the affected e2e specs; check the twin paths (CLAUDE.md); page decoration / navigation / edit-mode changes → the `live-check` skill; cover new isolated differ-page logic with unit tests (harness `test/support/scope.js`, see `docs/testing.md`); a non-trivial diff → the `code-reviewer` subagent before `/pr`
+5. **Verification** — the feature works, existing behavior is not broken; run `npm test` (it also parses every `src/` script) and the affected e2e specs; check the twin paths (AGENTS.md); page decoration / navigation / edit-mode changes → the `live-check` skill; cover new isolated differ-page logic with unit tests (harness `test/support/scope.js`, see `docs/testing.md`); a non-trivial diff → the `code-reviewer` subagent before `/pr`
 6. **Task tracking** — if the work relates to a task in `docs/issues/` or deserves one: update or create its file per `docs/issues/README.md`
 
 ## Rules
@@ -22,7 +22,7 @@ If a spec/plan for this task already exists in `docs/superpowers/` (from `brains
 - `manifest.json` composition (resources) is edited freely; new permissions or hosts only with an explicit note in the plan and approval
 - Remember the shared global scope: a new content script is added at the right place in the `src/hosts/content-scripts.json` order (and to `test/support/scope.js#SCOPE_FILES`); a new differ-page file — to `utils.js#loadScripts` (before `bpmn-differ.js`) AND to `web_accessible_resources`
 - Put differ-page features in the appropriate class file (params, versions, view, comparator, highlighter, viewport, changes-table, etc.), not in the orchestrators `bpmn-differ.js`/`dmn-differ.js`; account for the shared bpmn↔dmn classes (see `docs/architecture.md`)
-- A new file or an architecture change → update `docs/architecture.md` / the area file in `docs/architecture/`, and if needed CLAUDE.md and `.claude/`
+- A new file or an architecture change → update `docs/architecture.md` / the area file in `docs/architecture/`, and if needed AGENTS.md, `.claude/` and `.codex/`
 
 ## Plan example
 

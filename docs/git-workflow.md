@@ -13,7 +13,7 @@ The normal flow applies:
 - branch off a fresh `master` (`git fetch origin` first);
 - commit locally, in small reviewable steps;
 - push the branch and open a **pull request** into master — once the human says "ok";
-- the verification thresholds of CLAUDE.md (`npm test` + affected e2e before "done", the full e2e before push, CI after push) stay mandatory;
+- the verification thresholds of AGENTS.md (`npm test` + affected e2e before "done", the full e2e before push, CI after push) stay mandatory;
 - `master` stays protected: never commit into it directly — everything lands through a PR.
 
 The `/pr` and `/cleanup` commands wrap this flow: `/pr` pushes the branch and opens the
@@ -82,4 +82,4 @@ A build for an internal GitLab instance takes the host as an argument — `npm r
 - Several Claude Code sessions may work on the project simultaneously in different worktrees — only when the human launches them that way.
 - A new task file created in a worktree may collide with a number taken in a parallel session: before the PR re-check it against `git ls-tree -r --name-only origin/master docs/issues` and open PRs (`gh pr list --search <CODE>`).
 - To start a new parallel task, a human creates the worktree **before** launching the session: `npm run worktree -- <task-slug> [feature|fix]` (wraps `scripts/new-worktree.sh`). It fetches `origin`, creates `../bpmn-diff-<task-slug>` on a new branch from `origin/master`, runs `npm install` there, and prints the `cd … && claude` command to run. Claude itself does not create worktrees (see above).
-- Do not touch files outside the scope of your task, especially shared configs and lock files (`manifest.json`, `package.json`, `package-lock.json`, `.claude/`, `CLAUDE.md`, `docs/`) — except when changing them is the task itself. This minimizes merge conflicts.
+- Do not touch files outside the scope of your task, especially shared configs and lock files (`manifest.json`, `package.json`, `package-lock.json`, `.claude/`, `.codex/`, `AGENTS.md`, `docs/`) — except when changing them is the task itself. This minimizes merge conflicts.
