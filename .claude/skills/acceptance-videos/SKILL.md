@@ -34,7 +34,13 @@ costs minutes, a failure at its end costs all of them.
   list those when handing over.
 - One browser context, `recordVideo` on it. The differ opens a new tab, and every tab records
   its own video: record the scenario from the tab it lives in, or cut and join the on-screen
-  spans as `record-demo.mjs#finishClip` does.
+  spans as `record-demo.mjs#finishClip` does — `onScreen(tab)` at every change of tab (null while
+  a tab loads), each span cut from its tab's webm, the parts joined, then one `setpts` for the
+  speed (`feat-0040/.work/rec-s1.mjs`).
+- The first screen shows what the story starts from: scroll the MR page to the file's diff
+  button before the first caption.
+- A native `<select>` list does not render in a recording: glide to the select, `selectOption`,
+  and caption the choice.
 - Pace: hold every result long enough to read (1.5–3 s); the mp4 plays 1.3× faster
   (`toMp4(page, mp4, 1.3)`), so waits and caption times are recording time.
 - Pointer always visible (`cursor()` after every navigation); it glides to the target and a

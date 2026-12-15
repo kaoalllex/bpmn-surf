@@ -62,12 +62,22 @@ profile) and `test/e2e/live/scenario-kit.mjs` (`createRun().step()`, `frame`, `c
 
 - Happy path only, then stop: the human looks at its pictures. Their remarks are fixed and the
   changed steps are shot again. Then every scenario in one run.
+- The run is the script, so the human may let the author's session run it (said in
+  `tester-report.md`); the verdict stays with a fresh judge session.
 - The signed-in profile (`capture-login.mjs`, `--github`); one script at a time — Chromium
   locks the profile.
 - Every step checks its outcome in the page (the text, the colour, the count of
   `.finding-badge`, the notice line) and writes what it found into `shows:`. A failed check is
   reported and the run goes on; it is not retried until it passes.
-- The frame goes on what the step is about; `frame()` refuses a target off screen.
+- The frame goes on what the step is about: a ring per target, and `frame()` refuses one off
+  screen. `step(page, { step: n })` keeps the scenario's numbering when a step takes two captures.
+- A text shown on demand (a tooltip, a menu) is opened and its text logged: a closed tooltip is
+  never judged, and a defect in how it shows hides there (FEAT-0040: a DMN tooltip clipped by its
+  table, found only once the step opened it).
+- What runs past the viewport (the lower table rows, the whole rule list) is logged whole — every
+  row's text, the count of controls off their default — and shot again scrolled to the rest.
+- A must-see that something disappears (an outline, a row) turns it on first, so the picture can
+  show it going.
 - The tester gives no verdict: the run log says what each step showed.
 
 ## Verdict (judge)
@@ -84,8 +94,11 @@ profile) and `test/e2e/live/scenario-kit.mjs` (`createRun().step()`, `frame`, `c
 ## Fixes (author)
 
 Each defect through [fix](../fix/SKILL.md): a failing test first (Layer 2 when the differ can
-show it offline), then the fix, a separate commit. Re-run only the scenarios whose steps the
-fix touches; the judge re-checks those steps. Record the outcome in the task's Work log.
+show it offline), then the fix, a separate commit. The test reproduces the live layout, not the
+nearest fixture: a tooltip over the *next* row, not over the last one. Re-run only the scenarios
+whose steps the fix touches; the judge re-checks those steps. Evidence the judge found partial is
+a script change (above), re-shot; when the new `shows:` line settles it by itself (an exact text),
+the human may skip the re-check. Record the outcome in the task's Work log.
 
 ## Technique (learned on the live harness)
 

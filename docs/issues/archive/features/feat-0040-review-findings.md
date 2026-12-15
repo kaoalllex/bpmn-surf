@@ -311,7 +311,19 @@ No timeouts or scheduling beyond that: the network calls keep their existing err
 <!-- Each AI session on the task — a separate entry by the template below.
      Add new entries on top (freshest first). -->
 
-### 2026-12-15 · claude-opus-5-5 · branch `feature/feat-0040-review-findings`
+### 2026-12-15 · claude-opus-5-5 · branch `feature/feat-0040-review-findings` (acceptance)
+
+Accepted on the live sandboxes ([INFRA-0015]): eleven scenarios (GitLab rapid and legacy diffs, GitHub
+C8, the notices, the corner cases of the second review, the handler-scan statuses under stubbed platform
+answers, edit mode, the profile's reach and its settings file); an independent judge (another model)
+passed 50 of 51 steps with no defect and one step's evidence partial. Opening that step's tooltip showed
+a defect no earlier test reached: a DMN badge's tooltip was clipped by the table's scrolling container
+and covered by the next row's sticky number cell. Fixed in two `fix:` commits — the tooltip of a cell
+badge is placed on the viewport (`DmnDiffPainter#markFlags`), and its cell rises above the cells after it
+(a selector scoped like dmn-js's own sticky rules, which it must outweigh); `dmn-review-flags.spec.js`
+checks every corner of an open tooltip, on a rule over the next row and on a column header by keyboard.
+The happy path is recorded as an mp4 (outside the repository). One must-see's confirmation was reworded:
+the Wrong flag? link carries the dialect in the issue body, not as a URL parameter (Work log 2026-12-09).
 
 A second independent review of `master..HEAD` reported 12 findings and two observations; all 12 were
 confirmed, each by a test that failed before its fix, and fixed in separate commits (one `perf:`, the rest `fix:`):

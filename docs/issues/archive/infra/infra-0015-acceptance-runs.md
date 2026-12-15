@@ -2,7 +2,7 @@
 id: INFRA-0015
 title: Acceptance runs on the live sandboxes, by agents, with a video
 priority: medium
-status: in-progress
+status: done
 ---
 
 ## Statement
@@ -34,6 +34,17 @@ Claude Code and Codex must both be able to play any of these roles, from one har
 
 <!-- Each AI session on the task — a separate entry by the template below.
      Add new entries on top (freshest first). -->
+
+### 2026-12-15 · claude-opus-5-5 · branch `feature/feat-0040-review-findings` (pilot done)
+
+The FEAT-0040 pilot ran end to end: the tester's S1 run and its verdict (no defect, two steps with
+partial evidence), the full run of S1–S11 (run by the author's session at the human's decision; the
+verdict stayed with a fresh judge of another model: 50 of 51 steps, no defect), one defect found when a
+partial step's tooltip was opened and fixed with a Layer-2 test, and the happy path's video. The kit
+gained a ring per framed target, the scenario's step number in captions and the log, and a caption that
+moves off a framed target. The skills took what the run taught: open on-demand text and log it, log what
+runs past the viewport whole, turn on what a step shows disappearing, reproduce the live layout in the
+fix's test, join a video's spans across tabs.
 
 ### 2026-12-15 · claude-opus-5-5 · `d62bb03` (branch `feature/feat-0040-review-findings`)
 
