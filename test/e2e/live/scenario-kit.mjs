@@ -83,9 +83,10 @@ export async function frame(page, ...locators) {
 }
 export const unframe = page => page.evaluate(() => document.querySelectorAll('.demo-frame').forEach(r => r.remove()));
 
-// A caption banner, top by default; `bottom` when it would hide what the step is about.
-export async function caption(page, text, { bottom = false } = {}) {
-    await page.evaluate(({ text, bottom }) => {
+// A caption banner for a video, top by default; `bottom` when it would hide what the step is
+// about. `corner`: the small label of a step screenshot, top left under a toolbar row.
+export async function caption(page, text, { bottom = false, corner = false } = {}) {
+    await page.evaluate(({ text, bottom, corner }) => {
         let el = document.getElementById('demo-caption');
         if (!el) {
             el = document.createElement('div');
@@ -93,10 +94,12 @@ export async function caption(page, text, { bottom = false } = {}) {
             document.documentElement.appendChild(el);
         }
         el.textContent = text;
-        el.style.cssText = `position:fixed;left:50%;transform:translateX(-50%);${bottom ? 'bottom' : 'top'}:12px;`
-            + 'max-width:90vw;padding:8px 16px;border-radius:8px;background:rgba(17,17,17,.85);color:#fff;'
-            + 'font:600 20px/1.35 system-ui,sans-serif;z-index:2147483647;pointer-events:none;text-align:center';
-    }, { text, bottom });
+        el.style.cssText = (corner
+            ? 'position:fixed;left:12px;top:58px;max-width:60vw;padding:5px 10px;font:600 14px/1.3 system-ui,sans-serif;'
+            : `position:fixed;left:50%;transform:translateX(-50%);${bottom ? 'bottom' : 'top'}:12px;max-width:90vw;`
+                + 'padding:8px 16px;font:600 20px/1.35 system-ui,sans-serif;text-align:center;')
+            + 'border-radius:8px;background:rgba(17,17,17,.85);color:#fff;z-index:2147483647;pointer-events:none';
+    }, { text, bottom, corner });
 }
 export const uncaption = page => page.evaluate(() => document.getElementById('demo-caption')?.remove());
 
@@ -104,7 +107,8 @@ export const uncaption = page => page.evaluate(() => document.getElementById('de
 export async function extensionPage(context, path) {
     const worker = context.serviceWorkers().find(w => w.url().endsWith('/src/background/service-worker.js'));
     const page = await context.newPage();
-    await page.goto(`${new URL(worker.url()).origin}/${path}`);
+    // URL#origin of a chrome-extension: URL is 'null'
+    await page.goto(`${worker.url().split('/').slice(0, 3).join('/')}/${path}`);
     return page;
 }
 
@@ -121,10 +125,10 @@ export function createRun({ out, scenario }) {
     appendFileSync(log, `\n## ${scenario} · ${new Date().toISOString()}\n\n`);
     let n = 0;
     return {
-        async step(page, { title, slug, frame: targets = [], shows = '', bottom = false }) {
+        async step(page, { title, slug, frame: targets = [], shows = '' }) {
             n += 1;
             const name = `${String(n).padStart(2, '0')}-${slug}.png`;
-            await caption(page, `${scenario} · Step ${n} · ${title}`, { bottom });
+            await caption(page, `${scenario} · Step ${n} · ${title}`, { corner: true });
             if (targets.length) await frame(page, ...targets);
             // the pointer and a click's ripple are for the video, not for the evidence
             await page.waitForTimeout(650);
@@ -132,6 +136,7 @@ export function createRun({ out, scenario }) {
             await page.screenshot({ path: join(dir, name) });
             await page.evaluate(() => { const c = document.getElementById('demo-cursor'); if (c) c.style.visibility = ''; });
             await unframe(page);
+            await uncaption(page);
             appendFileSync(log, `- **Step ${n}** ${title} — \`${relative(out, join(dir, name))}\` — ${page.url()}\n`
                 + (shows ? `  - shows: ${shows}\n` : ''));
             return name;

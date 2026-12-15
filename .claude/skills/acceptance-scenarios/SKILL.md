@@ -38,8 +38,8 @@ profile) and `test/e2e/live/scenario-kit.mjs` (`createRun().step()`, `frame`, `c
 - § Material: per scenario the sandbox, branch, MR iid / PR number, file and element ids.
 - § Shortcuts: everything the live platform cannot produce (a GitLab change list over 1000
   files, a 404 on the changes API, a timing race) and how it is covered instead — a stubbed
-  response through `page.route` in the live run, or the Layer-2 spec that pins it, with its
-  name. A shortcut is said out loud, never silent.
+  response in the differ tab (below), or the Layer-2 spec that pins it, with its name. A
+  shortcut is said out loud, never silent.
 - Show `scenarios.md` to the human and wait for the ok before touching a sandbox.
 
 ## Material (author)
@@ -49,8 +49,14 @@ profile) and `test/e2e/live/scenario-kit.mjs` (`createRun().step()`, `frame`, `c
   and `github.com/kaoalllex/bpmn-surf-test` (`gh` as `kaoalllex`, push through the
   `github-kaoalllex` ssh alias). Branches `accept/<task>-<slug>` off `main`, one MR / PR each,
   titled `[acceptance <TASK>] …`. Never the frozen demo project.
-- Then dry-run every script: `FAST=1 node .work/run-sN.mjs` — no pauses, a minute. A step that
-  fails on technique (a selector, a wait) is fixed here, not in the tester's run.
+- Before publishing, run the material through the real comparator and analyzer offline
+  (`test/support/review-findings.js#findingsOf` over each base/head pair): every **must see** of a
+  level or a reason is then known to hold before a browser starts.
+- Then dry-run every script: `FAST=1 node .work/run.mjs S1 …` — no pauses, a minute or two. A
+  step that fails on technique (a selector, a wait) is fixed here, not in the tester's run. A
+  dry run that contradicts a **must see** is either a defect or a scenario written against
+  behaviour the task never asked for (check the code's history before rewording it; say which).
+- Leave no dry-run pictures in `scenario-screenshots/`: the tester shoots from a clean folder.
 
 ## The runs (tester)
 
@@ -80,6 +86,18 @@ profile) and `test/e2e/live/scenario-kit.mjs` (`createRun().step()`, `frame`, `c
 Each defect through [fix](../fix/SKILL.md): a failing test first (Layer 2 when the differ can
 show it offline), then the fix, a separate commit. Re-run only the scenarios whose steps the
 fix touches; the judge re-checks those steps. Record the outcome in the task's Work log.
+
+## Technique (learned on the live harness)
+
+- `page.route` / `context.route` with the extension loaded stops the differ tab's scripts from
+  loading (a blank tab). Stub a platform answer by wrapping `fetch` in the differ tab only:
+  `context.addInitScript` that acts when `location.href === 'about:blank'`, its mode read through
+  `context.exposeFunction`.
+- `FAST=1` zeroes every `pause()`: a wait for something the page computes (a recompute, a note
+  after an import) polls for it instead, or the dry run reads stale state.
+- GitHub re-renders a file header under the pointer: glide to its diff button, then
+  `locator.click()`; a raw mouse down/up there may never become a click.
+- Read a connection's colour from its `.djs-visual path`, a shape's from the visual's first child.
 
 ## Common mistakes
 
