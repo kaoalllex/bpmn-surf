@@ -319,6 +319,17 @@ describe('DmnXmlComparator more than one decision', () => {
         assert.deepEqual(Array.from(diff.headerDiffSelectors), []);
         assert.equal(compare(other, base).changedRuleIdToDiffsMap.size, 0);
     });
+
+    it('does not pair a renamed table with a decision that kept its id as a literal expression', () => {
+        const head = base.replace('id="Decision_1"', 'id="X"')
+            .replace('</definitions>', '<decision id="Decision_1" name="L"><literalExpression id="Lit"><text>1</text></literalExpression></decision></definitions>');
+        const x = new DmnXmlComparator().compare(head, base, 'X');
+        assert.equal(x.counterpartId, null);
+        assert.deepEqual(Array.from(x.missingRuleIds), ['Rule_1', 'Rule_2']);
+        assert.deepEqual(Array.from(x.missingInputIds), ['Input_1']);
+        assert.deepEqual(Array.from(x.missingOutputIds), ['Output_1']);
+        assert.equal(new DmnXmlComparator().compare(base, head, 'Decision_1').counterpartId, null);
+    });
 });
 
 describe('DmnXmlComparator typed changes', () => {

@@ -56,15 +56,17 @@ class DmnXmlComparator {
             .filter(decision => decision.getElementsByTagName('decisionTable').length > 0);
     }
 
-    // Same id; else, when each side has a single decision table, that one (a renamed decision stays compared)
+    // Same id; else, when each side has a single decision table and neither id is a decision on the
+    // opposite side, that one (a renamed decision stays compared, and both directions pair the same way)
     #counterpartDecision(myDecisionNode, myDoc, otherDoc) {
-        const sameId = otherDoc.getElementById(myDecisionNode.getAttribute('id'));
-        if (sameId?.tagName === 'decision') {
+        const isDecision = (doc, node) => doc.getElementById(node.getAttribute('id'))?.tagName === 'decision';
+        if (isDecision(otherDoc, myDecisionNode)) {
+            const sameId = otherDoc.getElementById(myDecisionNode.getAttribute('id'));
             return sameId.getElementsByTagName('decisionTable').length > 0 ? sameId : null;
         }
         const mine = this.#tableDecisions(myDoc);
         const others = this.#tableDecisions(otherDoc);
-        return mine.length === 1 && others.length === 1 ? others[0] : null;
+        return mine.length === 1 && others.length === 1 && !isDecision(myDoc, others[0]) ? others[0] : null;
     }
 
     // The viewer shows one decision, so changes in the others can only be reported
