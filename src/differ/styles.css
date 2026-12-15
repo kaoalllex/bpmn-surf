@@ -997,7 +997,8 @@ th {
 .finding-badge-inline .finding-tooltip {
     position: fixed;
 }
-:is(td, th):has(.finding-badge-inline:hover, .finding-badge-inline:focus-within) {
+/* scoped like dmn-js's own sticky rules, which it must outweigh */
+.dmn-decision-table-container :is(td, th):has(.finding-badge-inline:hover, .finding-badge-inline:focus-within) {
     z-index: 10;
 }
 

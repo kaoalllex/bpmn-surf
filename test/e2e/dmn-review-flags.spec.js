@@ -178,8 +178,9 @@ const coveredPoints = tooltip => tooltip.evaluate(tip => {
 });
 
 test('shows a DMN badge\'s tooltip whole: a rule on hover, a column header on focus', async ({ page }) => {
-    await boot(page, BASE_DMN, ADDED_RULE_DMN);
-    const rule = rowOf(page, 'Rule_3').locator('.finding-badge-warning');
+    // Rule_1's tooltip opens over Rule_2's sticky number cell and reaches below the table
+    await boot(page, BASE_DMN, BASE_DMN.replace('<text>0</text>', '<text>0.05</text>'));
+    const rule = rowOf(page, 'Rule_1').locator('.finding-badge-warning');
     await rule.hover();
     await expect(rule.locator('.finding-tooltip')).toBeVisible();
     expect(await coveredPoints(rule.locator('.finding-tooltip'))).toEqual([]);
