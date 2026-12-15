@@ -207,9 +207,12 @@ class ReviewFindings {
 
     // The highest non-hidden level. An element whose findings are all hidden has none
     // (null) — unless it was added or removed: that always shows, at Normal.
-    levelOf(id) {
-        const all = this.#byElement.get(this.#canonical(id)) ?? [];
-        const shown = this.findingsFor(id);
+    // key: only the findings with a change of that key (a DMN rule's cell), when any has one.
+    levelOf(id, key) {
+        let all = this.#byElement.get(this.#canonical(id)) ?? [];
+        const touching = key === undefined ? [] : all.filter(finding => finding.changes.some(change => change.key === key));
+        all = touching.length > 0 ? touching : all;
+        const shown = this.#visible(all);
         if (shown.length > 0) {
             return shown[0].level;
         }

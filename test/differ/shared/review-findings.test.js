@@ -161,6 +161,17 @@ describe('ReviewFindings paired ids', () => {
     });
 });
 
+describe('ReviewFindings levelOf a key', () => {
+    it('reads only the findings that touch the key, falling back to the element', () => {
+        const keyed = (ruleId, key) => { const c = claim('Rule_1', [ruleId]); c.change.key = key; return c; };
+        const f = build([keyed('labels.name', 'description'), keyed('quiet.rule', 'Entry_1')]);
+        assert.equal(f.levelOf('Rule_1'), 'minor');
+        assert.equal(f.levelOf('Rule_1', 'description'), 'minor');
+        assert.equal(f.levelOf('Rule_1', 'Entry_1'), null);
+        assert.equal(f.levelOf('Rule_1', 'Entry_2'), 'minor');
+    });
+});
+
 describe('ReviewFindings displayed owners', () => {
     it('answers for an element drawn on no plane through its owner', () => {
         const f = build([claim('Sub', ['quiet.rule'])], {}, { owners: new Map([['Child', 'Sub']]) });

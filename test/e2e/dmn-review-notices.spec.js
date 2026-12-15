@@ -36,3 +36,22 @@ test('offers Show all for hidden changes', async ({ page }) => {
     await expect(notice(page)).toHaveText('Only minor changes (1)');
     await expect(descriptionCell(page)).toHaveCSS('background-color', MINOR);
 });
+
+test('leaves a hidden entry unpainted next to a shown description of its rule, on both sides', async ({ page }) => {
+    const head = describedOnly.replace('<text>&lt; 100</text>', '<text>&lt; 77</text>');
+    expect(head).not.toBe(describedOnly);
+    await boot(page, head, { 'dmn.entry': { level: 'hidden' } });
+    const entryCell = page.locator('[data-element-id="UnaryTests_1"]');
+    const unpainted = 'rgba(0, 0, 0, 0)';
+    for (const side of ['head', 'base']) {
+        if (side === 'base') {
+            await page.getByRole('button', { name: 'Switch branch' }).click();
+            await expect(page.locator('span', { hasText: 'Original · master' })).toBeVisible();
+        }
+        await expect(descriptionCell(page)).toHaveCSS('background-color', MINOR);
+        await expect(entryCell).toHaveCount(1);
+        await expect(entryCell).toHaveCSS('background-color', unpainted);
+    }
+    await notice(page).getByRole('button', { name: 'Show all' }).click();
+    await expect(entryCell).not.toHaveCSS('background-color', unpainted);
+});

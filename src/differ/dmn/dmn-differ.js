@@ -283,7 +283,7 @@ class DmnDiffer {
         if (diff.changedOtherDecisionIds.length > 0) {
             console.info(`other decisions differ (not shown): ${diff.changedOtherDecisionIds.join(', ')}`);
         }
-        this.#diffPainter.paint(diff, diffTypeForMissing, id => review.levelOf(id));
+        this.#diffPainter.paint(diff, diffTypeForMissing, (id, key) => review.levelOf(id, key));
         this.#diffPainter.markFlags(review.findingsOnSide(this.#shownSide()));
         this.#reviewNavigator.setFlagged(review.flagged());
         this.#view.showReviewNotice(ReviewNotice.linesFor(review.summary(), review.statuses(), 'decision'));

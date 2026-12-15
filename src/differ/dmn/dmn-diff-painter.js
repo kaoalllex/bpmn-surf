@@ -14,14 +14,14 @@ class DmnDiffPainter {
         this.#colors = colors;
     }
 
-    // levelOf(id) is the review level of a changed element: Minor paints the minor fill,
-    // null (a hidden change) paints nothing, anything else the changed fill. Missing
-    // ids keep the direction colour.
+    // levelOf(id, key?) is the review level of a changed element (key: one cell of a rule):
+    // Minor paints the minor fill, null (a hidden change) paints nothing, anything else the
+    // changed fill. Missing ids keep the direction colour.
     paint(diff, diffTypeForMissing, levelOf = () => 'normal') {
         this.#typeById = new Map((diff.changes ?? []).map(change => [change.elementId, change.elementType]));
         this.#outputIds = diff.outputIds ?? [];
-        const fillOf = (id) => {
-            const level = levelOf(id);
+        const fillOf = (id, key) => {
+            const level = levelOf(id, key);
             return level === null ? null : this.#colors.categories[level === 'minor' ? 'minor' : 'changed'].fill;
         };
         this.#paintHeaderDiffs(diff.headerDiffSelectors, diff.changes ?? [], fillOf);
@@ -162,13 +162,13 @@ class DmnDiffPainter {
 
             for (const [ruleId, diffs] of changedRuleIdToDiffsMap) {
                 const ruleRow = this.#findRuleRowElem(ruleId);
-                const fill = fillOf(ruleId);
-                if (ruleRow && fill) {
+                if (ruleRow) {
                     for (const diff of diffs) {
-                        const diffCell = this.#findDiffCell(ruleRow, diff);
+                        const fill = fillOf(ruleId, diff);
+                        const diffCell = fill && this.#findDiffCell(ruleRow, diff);
                         if (diffCell) {
                             diffCell.style.backgroundColor = fill;
-                        } else {
+                        } else if (fill) {
                             console.info(`cannot find diff cell '${diff}' of rule with id '${ruleId}'`);
                         }
                     }
