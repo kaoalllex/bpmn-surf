@@ -36,7 +36,7 @@ costs minutes, a failure at its end costs all of them.
   its own video: record the scenario from the tab it lives in, or cut and join the on-screen
   spans as `record-demo.mjs#finishClip` does — `onScreen(tab)` at every change of tab (null while
   a tab loads), each span cut from its tab's webm, the parts joined, then one `setpts` for the
-  speed (`feat-0040/.work/rec-s1.mjs`).
+  speed (a worked example, local like every run script: `~/src/my/bpmn-surf-acceptance/feat-0040/.work/rec-s1.mjs`).
 - The first screen shows what the story starts from: scroll the MR page to the file's diff
   button before the first caption.
 - A native `<select>` list does not render in a recording: glide to the select, `selectOption`,
