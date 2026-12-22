@@ -2,7 +2,7 @@
 id: FEAT-0047
 title: One switch that turns the review flags off
 priority: medium
-status: open
+status: done
 ---
 
 ## Statement
@@ -40,3 +40,23 @@ the branch view, the nested tabs) and, once [FEAT-0046] flags the editor, to edi
 
 <!-- Each AI session on the task — a separate entry by the template below.
      Add new entries on top (freshest first). -->
+
+### 2026-12-22 · claude-opus-5-6 · branch `feature/feat-0047-review-flags-switch`
+
+The switch is a reserved entry of the review profile, `all: { enabled: false }` (`REVIEW_SWITCH_ID`,
+`isReviewOn` in `src/core/review-rules.js`); absent means on. The profile already reaches the storage, the
+settings file, the nested tabs and edit mode, so nothing on that path changed.
+
+- Options page: "Flag changes by level" on top. Off, everything below is disabled but keeps its values,
+  Reset to defaults included: it would silently turn the flags on.
+- Both differs: off, no review analyzer runs. An empty `ReviewFindings` answers Normal for every change and has
+  no findings, so the painting, the panel, the badges, the notices and edit mode needed no branch. The
+  changed-handler scan still feeds the `</>` badges.
+- The changes table without the Level column, the counters and the toggles, in document order. A "Hide minor
+  changes" remembered from before hides nothing.
+
+"As before FEAT-0040" was checked against `8dda1d7`, not the parent of the squash commit: the squash also
+holds [FEAT-0039] and [BUG-0053]. The comparator fixes made along with FEAT-0040 stay with the switch off.
+
+Tests: `isReviewOn` and the export/import round trip (unit), `options-review-rules`, `popup-settings`,
+`differ-review-off`, `dmn-review-off`.
