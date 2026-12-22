@@ -312,6 +312,11 @@ class DmnDiffer {
         const review = new ReviewFindings(this.#params.reviewProfile);
         // "Show all" holds for every decision of the file, not only the one it was clicked on.
         review.setShowHidden(this.#showHidden);
+        this.#reviewed = { decisionId, diffs, review };
+        // Switched off (FEAT-0047): a review without results has every change at Normal and nothing to say.
+        if (!isReviewOn(this.#params.reviewProfile)) {
+            return this.#reviewed;
+        }
         try {
             const { claims, layoutChanged, order, aliases } = new DmnXmlAnalyzer(this.#xmlComparator).run({
                 baseXml: branchXml, headXml: mrXml, decisionId, headDiff: diffs.head, baseDiff: diffs.base
@@ -322,7 +327,6 @@ class DmnDiffer {
             console.warn('cannot review the changes', error);
             review.setStatus(DmnXmlAnalyzer.ID, 'failed');
         }
-        this.#reviewed = { decisionId, diffs, review };
         return this.#reviewed;
     }
 
