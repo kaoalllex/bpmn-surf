@@ -38,9 +38,7 @@ class ChangesTableView {
     #addedRemovedLabelElement;
     #addedRemovedTextElement;
     #table;
-    #levelCountsElement;
-    #hideMinorCountElement;
-    #flaggedFirstInput;
+    #levelControls;
     #review = null;
     #hideMinor = false;
     #wrongFlagLink = () => null;
@@ -55,16 +53,15 @@ class ChangesTableView {
     #selectedRow = null;
     #selectedElem = null;
 
-    // footer: { levelCountsElement, hideMinorCountElement (text nodes), flaggedFirstInput (checkbox) }
-    constructor(changedTextElement, addedRemovedLabelElement, addedRemovedTextElement, table, footer) {
+    // levelControls: { levelCountsElement, hideMinorCountElement (text nodes), flaggedFirstInput (checkbox) };
+    // null when the review is off: no Level column, and the rows keep the document order
+    constructor(changedTextElement, addedRemovedLabelElement, addedRemovedTextElement, table, levelControls) {
         this.#changedTextElement = changedTextElement;
         this.#addedRemovedLabelElement = addedRemovedLabelElement;
         this.#addedRemovedTextElement = addedRemovedTextElement;
         this.#table = table;
-        this.#levelCountsElement = footer.levelCountsElement;
-        this.#hideMinorCountElement = footer.hideMinorCountElement;
-        this.#flaggedFirstInput = footer.flaggedFirstInput;
-        this.#flaggedFirstInput.addEventListener('change', () => this.#render());
+        this.#levelControls = levelControls;
+        this.#levelControls?.flaggedFirstInput.addEventListener('change', () => this.#render());
     }
 
     // Rows per level, an element counted once at its highest level (entry.level)
@@ -126,13 +123,15 @@ class ChangesTableView {
             .filter(entry => entry.diffType === null || entry.diffType === DiffType.CHANGE).length;
         this.#changedTextElement.textContent = String(changed);
         this.#addedRemovedTextElement.textContent = String(entries.size - changed);
-        const counts = ChangesTableView.levelCounts(entries.values());
-        this.#levelCountsElement.textContent = [...ChangesTableView.#LEVEL_LABELS]
-            .filter(([level]) => counts[level] > 0)
-            .map(([level, label]) => `${label.replace('⚠ ', '')} ${counts[level]}`)
-            .join(' · ');
-        this.#hideMinorCountElement.textContent =
-            ` (${this.#collect(shownRoot, false).size - this.#collect(shownRoot, true).size})`;
+        if (this.#levelControls) {
+            const counts = ChangesTableView.levelCounts(entries.values());
+            this.#levelControls.levelCountsElement.textContent = [...ChangesTableView.#LEVEL_LABELS]
+                .filter(([level]) => counts[level] > 0)
+                .map(([level, label]) => `${label.replace('⚠ ', '')} ${counts[level]}`)
+                .join(' · ');
+            this.#levelControls.hideMinorCountElement.textContent =
+                ` (${this.#collect(shownRoot, false).size - this.#collect(shownRoot, true).size})`;
+        }
         if (entries.size === 0) {
             return;
         }
@@ -200,8 +199,10 @@ class ChangesTableView {
         this.#diff = null;
         this.#elems = [];
         this.#changedTextElement.textContent = '';
-        this.#levelCountsElement.textContent = '';
-        this.#hideMinorCountElement.textContent = ' (0)';
+        if (this.#levelControls) {
+            this.#levelControls.levelCountsElement.textContent = '';
+            this.#levelControls.hideMinorCountElement.textContent = ' (0)';
+        }
         this.#addedRemovedLabelElement.textContent = '';
         this.#addedRemovedTextElement.textContent = '';
         this.#table.innerHTML = '';
@@ -275,7 +276,7 @@ class ChangesTableView {
             .forEach((node, index) => idToIndexMap.set(node.getAttribute('id'), index));
 
         const indexOf = (entry) => idToIndexMap.get(entry.elem.id) ?? Number.MAX_SAFE_INTEGER;
-        const flaggedFirst = this.#flaggedFirstInput.checked;
+        const flaggedFirst = this.#levelControls?.flaggedFirstInput.checked;
         const keyOf = (entry) => ({
             level: flaggedFirst ? entry.level : 'normal',
             order: this.#review.orderOf(entry.elem.id)
@@ -298,7 +299,8 @@ class ChangesTableView {
         thead.appendChild(row);
 
         for (const [text, className] of [
-            ['', 'changes-table-icons'], ['Element', 'changes-table-element'], ['What changed', ''], ['Level', 'changes-table-level-column']
+            ['', 'changes-table-icons'], ['Element', 'changes-table-element'], ['What changed', ''],
+            ...(this.#levelControls ? [['Level', 'changes-table-level-column']] : [])
         ]) {
             const cell = document.createElement('th');
             cell.className = className;
@@ -354,7 +356,9 @@ class ChangesTableView {
         cellChanged.textContent = [own, ChangesTableView.insideText(inside)].filter(Boolean).join(' · ');
         row.appendChild(cellChanged);
 
-        row.appendChild(this.#levelCell(elem, diffType, level));
+        if (this.#levelControls) {
+            row.appendChild(this.#levelCell(elem, diffType, level));
+        }
 
         row.addEventListener('click', () => this.#onRowSelected(row, elem.id));
     }
