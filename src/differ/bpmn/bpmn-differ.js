@@ -814,10 +814,12 @@ class BpmnDiffer {
 
     // Compares both directions once and reviews the changes (FEAT-0040). A failure
     // leaves every change at Normal and a visible 'failed' status; the diff still renders.
+    // Switched off (FEAT-0047), no analyzer runs: a review without results has every change
+    // at Normal and nothing to say.
     #reviewChanges() {
         this.#review = new ReviewFindings(this.#params.reviewProfile);
         const { mrXml, branchXml } = this.#versions;
-        if (!mrXml || !branchXml) {
+        if (!mrXml || !branchXml || !isReviewOn(this.#params.reviewProfile)) {
             return;
         }
         this.#reviewDialects = [detectCamundaDialect(branchXml).id, detectCamundaDialect(mrXml).id];
@@ -928,10 +930,12 @@ class BpmnDiffer {
             this.#params.targetRef
         );
         // One scan, two consumers: the handler badges below and the review findings.
-        this.#review.track(HandlerAnalyzer.ID, scan.then(changedHandlers => HandlerAnalyzer.run({
-            moddle: this.#bpmnJS.get('moddle'), baseXml: this.#versions.branchXml, headXml: this.#versions.mrXml,
-            changedHandlers, dialect: this.#dialect
-        })));
+        if (isReviewOn(this.#params.reviewProfile)) {
+            this.#review.track(HandlerAnalyzer.ID, scan.then(changedHandlers => HandlerAnalyzer.run({
+                moddle: this.#bpmnJS.get('moddle'), baseXml: this.#versions.branchXml, headXml: this.#versions.mrXml,
+                changedHandlers, dialect: this.#dialect
+            })));
+        }
         try {
             const changedHandlers = await scan;
             this.#handlerNavigator.setChangedHandlers(changedHandlers);

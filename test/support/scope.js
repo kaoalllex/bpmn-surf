@@ -111,7 +111,7 @@ const EXPORTED_NAMES = [
     'DIFF_COLOR_SCHEMES', 'DEFAULT_DIFF_COLOR_SCHEME', 'applyDiffColorScheme', 'normalizeDiffColorScheme',
     'CAMUNDA_DIALECT', 'detectCamundaDialect', 'isFeelExpression',
     'REVIEW_LEVELS', 'reviewLevelRank', 'REVIEW_RULE_GROUPS', 'REVIEW_RULES', 'OTHER_CHANGE_RULE_ID',
-    'REVIEW_ANALYZER_TITLES', 'normalizeReviewProfile', 'matchesReviewRule', 'matchingReviewRuleIds',
+    'REVIEW_ANALYZER_TITLES', 'REVIEW_SWITCH_ID', 'isReviewOn', 'normalizeReviewProfile', 'matchesReviewRule', 'matchingReviewRuleIds',
     'BPMN_TASK_TYPES', 'BPMN_ACTIVITY_TYPES', 'BPMN_EVENT_TYPES', 'BPMN_GATEWAY_TYPES', 'BPMN_FLOW_NODE_TYPES',
     'BPMN_DEFAULT_FLOW_OWNERS', 'BPMN_MESSAGE_SITE_TYPES', 'ReviewFindings', 'ReviewNavigator', 'ReviewNotice', 'BpmnXmlAnalyzer', 'DmnXmlAnalyzer',
     'ConditionFormatter',

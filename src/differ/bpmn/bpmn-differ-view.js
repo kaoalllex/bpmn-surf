@@ -97,7 +97,7 @@ class BpmnDifferView {
         return this.#viewport;
     }
 
-    // "Hide minor changes": off in edit mode (no footer) and when nothing was chosen
+    // "Hide minor changes": off in edit mode (no footer), with the review off, and when nothing was chosen
     get hideMinor() {
         return this.#hideMinorInput?.checked ?? false;
     }
@@ -704,6 +704,29 @@ class BpmnDifferView {
         }
     }
 
+    // The level counters and toggles of the changes table, in a cell of the footer row.
+    #createLevelControls(row) {
+        const levelCountsElement = document.createTextNode('');
+        const hideMinorCountElement = document.createTextNode(' (0)');
+        const flaggedFirstInput = this.#checkbox('Flagged first', true);
+        this.#hideMinorInput = this.#checkbox('Hide minor changes', this.#restoreHideMinor(), hideMinorCountElement);
+        this.#hideMinorInput.addEventListener('change', () => {
+            try {
+                localStorage.setItem(BpmnDifferView.HIDE_MINOR_KEY, this.#hideMinorInput.checked ? '1' : '0');
+            } catch {
+                // a blocked storage only loses the memory of the choice
+            }
+            this.#callbacks.onToggleHideMinor();
+        });
+        const cellLevels = document.createElement('td');
+        cellLevels.style.paddingLeft = '16px';
+        cellLevels.style.whiteSpace = 'nowrap';
+        cellLevels.append(
+            levelCountsElement, this.#hideMinorInput.parentElement, flaggedFirstInput.parentElement);
+        row.appendChild(cellLevels);
+        return { levelCountsElement, hideMinorCountElement, flaggedFirstInput };
+    }
+
     #createFooter(parentElem) {
         const table = document.createElement('table');
         parentElem.appendChild(table);
@@ -743,28 +766,11 @@ class BpmnDifferView {
         cellAddedRemoved.appendChild(addedRemovedTextElement);
         row1.appendChild(cellAddedRemoved);
 
-        const levelCountsElement = document.createTextNode('');
-        const hideMinorCountElement = document.createTextNode(' (0)');
-        const flaggedFirstInput = this.#checkbox('Flagged first', true);
-        this.#hideMinorInput = this.#checkbox('Hide minor changes', this.#restoreHideMinor(), hideMinorCountElement);
-        this.#hideMinorInput.addEventListener('change', () => {
-            try {
-                localStorage.setItem(BpmnDifferView.HIDE_MINOR_KEY, this.#hideMinorInput.checked ? '1' : '0');
-            } catch {
-                // a blocked storage only loses the memory of the choice
-            }
-            this.#callbacks.onToggleHideMinor();
-        });
-        const cellLevels = document.createElement('td');
-        cellLevels.style.paddingLeft = '16px';
-        cellLevels.style.whiteSpace = 'nowrap';
-        cellLevels.append(
-            levelCountsElement, this.#hideMinorInput.parentElement, flaggedFirstInput.parentElement);
-        row1.appendChild(cellLevels);
+        const levelControls = isReviewOn(this.#params.reviewProfile) ? this.#createLevelControls(row1) : null;
 
         //----- body
         const cellBody = document.createElement('td');
-        cellBody.setAttribute("colspan", "6");
+        cellBody.setAttribute("colspan", levelControls ? "6" : "5");
         const changesTableDiv = document.createElement('div');
         // A fixed height, not a max: Switch branch changes the number of rows, and the
         // canvas must not resize with it (UX-0005). BUG-0021: needs units, a bare Number
@@ -783,7 +789,7 @@ class BpmnDifferView {
             addedRemovedLabelElement,
             addedRemovedTextElement,
             changesTable,
-            { levelCountsElement, hideMinorCountElement, flaggedFirstInput }
+            levelControls
         );
 
         // button

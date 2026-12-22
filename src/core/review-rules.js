@@ -235,6 +235,15 @@ function isReviewExpression(value) {
     return typeof value === 'string' && (value.includes('${') || value.includes('#{') || value.startsWith('='));
 }
 
+// The profile entry of the one switch over the whole review (FEAT-0047): { enabled: false } turns it
+// off and leaves the overrides of the rules as they are. Not a group or rule id.
+const REVIEW_SWITCH_ID = 'all';
+
+// profile: a normalized one.
+function isReviewOn(profile) {
+    return profile[REVIEW_SWITCH_ID]?.enabled ?? true;
+}
+
 const REVIEW_PROFILE_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)?$/;
 const REVIEW_PROFILE_MAX_ID_LENGTH = 64;
 const REVIEW_PROFILE_MAX_ENTRIES = 500;

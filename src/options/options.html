@@ -26,13 +26,22 @@
         <p class="pu-hint">
             Hidden changes stay countable: the diff says how many your settings hide. A switched-off rule's changes show as Other change.
         </p>
-        <div class="pu-add">
-            <input type="search" id="search" class="pu-input" aria-label="Search rules" placeholder="Search rules"
-                   autocomplete="off" spellcheck="false">
-            <button type="button" id="resetBtn">Reset to defaults</button>
-        </div>
+        <label class="op-row op-switch">
+            <input type="checkbox" id="reviewSwitch" aria-describedby="reviewSwitchHint">
+            Flag changes by level
+        </label>
+        <p class="pu-hint" id="reviewSwitchHint">
+            Off, the diff shows every change alike: no levels, no flags, no notices. The rules below keep their settings.
+        </p>
         <div class="pu-note" id="status" aria-live="polite"></div>
-        <div id="groups"></div>
+        <fieldset id="rules" class="op-rules">
+            <div class="pu-add">
+                <input type="search" id="search" class="pu-input" aria-label="Search rules" placeholder="Search rules"
+                       autocomplete="off" spellcheck="false">
+                <button type="button" id="resetBtn">Reset to defaults</button>
+            </div>
+            <div id="groups"></div>
+        </fieldset>
     </main>
 
     <script src="../core/review-rules.js"></script>

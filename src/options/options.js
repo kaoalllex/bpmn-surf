@@ -1,11 +1,13 @@
 'use strict';
 
-// Extension options page (FEAT-0040): the review profile — per group and per rule,
-// on/off and the level. Built from the rule catalogue alone, so a new group or rule
+// Extension options page (FEAT-0040): the review profile — one switch for the whole
+// review, then per group and per rule on/off and the level. Built from the rule catalogue alone, so a new group or rule
 // shows up by itself. The profile holds overrides only; every change is saved at
 // once, and ids this version does not know (written by a newer one) are kept.
 
 const els = {
+    reviewSwitch: document.getElementById('reviewSwitch'),
+    rules: document.getElementById('rules'),
     search: document.getElementById('search'),
     resetBtn: document.getElementById('resetBtn'),
     status: document.getElementById('status'),
@@ -147,6 +149,15 @@ function applySearch() {
 }
 
 els.search.addEventListener('input', applySearch);
+
+els.reviewSwitch.addEventListener('change', () => {
+    const { checked } = els.reviewSwitch;
+    update(REVIEW_SWITCH_ID, entry => (checked ? delete entry.enabled : (entry.enabled = false)));
+});
+refreshers.push(profile => {
+    els.reviewSwitch.checked = isReviewOn(profile);
+    els.rules.disabled = !isReviewOn(profile);
+});
 
 els.resetBtn.addEventListener('click', () => {
     saving = saving.then(() => save(() => saveReviewProfile({})));

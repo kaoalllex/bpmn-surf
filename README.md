@@ -82,9 +82,12 @@ its pages, or you pick GitLab or GitHub next to the site in the popup.
 **Comparing changes**
 
 - The **Schema diff** / **Decision diff** button on a merge request opens a visual diff of the merge request's version against the target branch
-- Colours: 🟩 added, 🟥 removed, 🟦 changed. The ☼ toggle also outlines every changed element, so a small one is not missed
+- Colours: 🟩 added, 🟥 removed, 🟦 changed, a pale grey-blue for a minor change. The ☼ toggle also outlines every changed element, so a small one is not missed. **Diff colours** in the popup has two more schemes: Blue / Orange, which does not rely on telling red from green, and High contrast
+- Every change has a level, from minor (names, documentation) to critical (a flow condition, a job type, a DMN hit policy). Changes that may affect how the process runs get a ⚠ with the reason, and so does a task whose handler code changed in the same merge or pull request; the ⚠ counter in the toolbar steps through them
+- **Review rules** in the popup sets the level of each rule and switches rules off; **Flag changes by level** there turns the levels and flags off altogether
+- A note over the diagram says when nothing changed, only the drawing differs or all the changes are minor
 - Changes to the process itself, pools, lanes, message flows and artifacts are shown too
-- A list of changes: each changed element and connection, with what changed in it. Click a row to jump to the element. The list follows the level on screen: a collapsed subprocess with changes inside is one row, and inside it the list shows its own changes
+- A list of changes: each changed element and connection, with what changed in it, its level and the reason. Click a row to jump to the element. Flagged changes come first, and minor ones can be hidden. The list follows the level on screen: a collapsed subprocess with changes inside is one row, and inside it the list shows its own changes
 - A collapsed subprocess is outlined when something inside it changed
 - The properties panel highlights what changed: the affected groups, single In/Out mappings and Inputs/Outputs, the changed lines of a sequence-flow condition. A changed element type is marked in the panel header
 - In a DMN decision table, the changed cells and rules are highlighted

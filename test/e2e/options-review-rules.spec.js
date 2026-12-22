@@ -122,3 +122,38 @@ test('shows a profile that changed elsewhere', async ({ page }) => {
     await page.evaluate(() => chrome.storage.sync.set({ settings: { reviewProfile: { 'labels.name': { level: 'critical' } } } }));
     await expect(control(page, 'Names level')).toHaveValue('critical');
 });
+
+const reviewSwitch = (page) => control(page, 'Flag changes by level');
+const searchBox = (page) => page.getByRole('searchbox', { name: 'Search rules' });
+const resetButton = (page) => page.getByRole('button', { name: 'Reset to defaults' });
+
+test('switches the flags off and on, keeping the levels of the rules', async ({ page }) => {
+    await openPage(page, { 'labels.name': { level: 'hidden' }, routing: { enabled: false } });
+    await expect(reviewSwitch(page)).toBeChecked();
+
+    await reviewSwitch(page).uncheck();
+    await expect.poll(() => storedProfile(page))
+        .toEqual({ all: { enabled: false }, 'labels.name': { level: 'hidden' }, routing: { enabled: false } });
+    await expect(page.locator('#status')).toHaveText('Saved');
+    // Reset too: it would silently turn the flags on again.
+    for (const each of [searchBox(page), resetButton(page), control(page, 'Names level'), control(page, 'Routing on')]) {
+        await expect(each).toBeDisabled();
+    }
+    await expect(control(page, 'Names level')).toHaveValue('hidden');
+
+    await reviewSwitch(page).check();
+    await expect.poll(() => storedProfile(page)).toEqual({ 'labels.name': { level: 'hidden' }, routing: { enabled: false } });
+    await expect(control(page, 'Names level')).toBeEnabled();
+    await expect(resetButton(page)).toBeEnabled();
+    await expect(control(page, 'Names level')).toHaveValue('hidden');
+});
+
+test('opens switched off, and follows an import that switches the flags on', async ({ page }) => {
+    await openPage(page, { all: { enabled: false } });
+    await expect(reviewSwitch(page)).not.toBeChecked();
+    await expect(control(page, 'Names level')).toBeDisabled();
+
+    await page.evaluate(() => chrome.storage.sync.set({ settings: { reviewProfile: {} } }));
+    await expect(reviewSwitch(page)).toBeChecked();
+    await expect(control(page, 'Names level')).toBeEnabled();
+});
