@@ -34,7 +34,8 @@ In the site's `localStorage` (removed together with that site's data):
 - `bpmn_diff_master_commits_<project>_<branch>` — on GitLab, the recent commit
   ids of a branch, refreshed after an hour;
 - `bpmnDiffer.propsWidth`, `bpmnDiffer.propsHidden` — the width and visibility of
-  the properties panel.
+  the properties panel;
+- `bpmnDiffer.hideMinor` — whether you chose to hide minor changes.
 
 In the site tab's `sessionStorage` (removed when the tab is closed):
 
@@ -43,9 +44,10 @@ In the site tab's `sessionStorage` (removed when the tab is closed):
 
 In `chrome.storage.sync`:
 
-- `settings` — the external-task handler annotation names you configured and the
-  type (GitLab or GitHub) you picked for a site in the popup, and the diff colour scheme you picked. If Chrome Sync is
-  on, Chrome itself copies this storage between your signed-in Chrome profiles.
+- `settings` — the external-task handler annotation names you configured, the
+  type (GitLab or GitHub) you picked for a site in the popup, the diff colour
+  scheme you picked and the review rules you changed. If Chrome Sync is on, Chrome
+  itself copies this storage between your signed-in Chrome profiles.
 
 In `chrome.storage.local`:
 
@@ -82,6 +84,10 @@ are never written to storage.
   element ids, topic and message names). The diagram file itself is never
   included. The "Leave feedback" link in the popup opens the issues list and
   sends nothing.
+- **"Wrong flag?"** — the link after the reason of a flagged change opens the same
+  kind of prefilled GitHub form. It contains only the review rule's id, the
+  standard BPMN or DMN element type, the Camunda version (7 or 8) and the extension
+  version: nothing of your diagram, its names or its site.
 
 Data is not sold, shared with anyone or used for anything other than showing
 and comparing diagrams.
