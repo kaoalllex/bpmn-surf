@@ -118,7 +118,7 @@ test('exports the settings and imports them into a fresh profile', async ({ page
 });
 
 test('carries the review profile through export and import', async ({ page, browser }, testInfo) => {
-    const reviewProfile = { 'labels.name': { level: 'hidden' }, 'handlers.changed': { enabled: false } };
+    const reviewProfile = { all: { enabled: false }, 'labels.name': { level: 'hidden' }, 'handlers.changed': { enabled: false } };
     await installChromeStub(page, { seed: { sync: { settings: { reviewProfile } } } });
     await page.goto('/src/popup/popup.html');
     await page.click('[data-open="file"]');

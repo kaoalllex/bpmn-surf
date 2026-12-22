@@ -8,6 +8,12 @@ body { width: auto; max-width: 640px; margin: 0 auto; }
 
 .op-title { flex: 1; margin: 0; font-size: 14px; font-weight: 600; }
 
+.op-switch { font-size: 14px; font-weight: 600; }
+
+.op-rules { margin: 0; padding: 0; border: 0; min-width: 0; }
+.op-rules:disabled .op-group { opacity: 0.5; }
+
+.op-switch input[type="checkbox"],
 .op-rule input[type="checkbox"],
 .op-group-head input[type="checkbox"] { accent-color: var(--pu-accent); }
 

@@ -6,7 +6,7 @@ const { createScope } = require('#scope');
 
 const {
     REVIEW_LEVELS, reviewLevelRank, REVIEW_RULE_GROUPS, REVIEW_RULES, OTHER_CHANGE_RULE_ID,
-    REVIEW_ANALYZER_TITLES, normalizeReviewProfile, matchesReviewRule, matchingReviewRuleIds
+    REVIEW_ANALYZER_TITLES, REVIEW_SWITCH_ID, normalizeReviewProfile, isReviewOn, matchesReviewRule, matchingReviewRuleIds
 } = createScope();
 
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -52,6 +52,21 @@ describe('normalizeReviewProfile', () => {
     it('does not throw on a throwing getter', () => {
         const raw = { get x() { throw new Error('boom'); } };
         assert.deepEqual(plain(normalizeReviewProfile(raw)), {});
+    });
+});
+
+describe('isReviewOn', () => {
+    it('is on unless the switch entry turns it off', () => {
+        const off = normalizeReviewProfile({ all: { enabled: false }, 'labels.name': { level: 'hidden' } });
+        assert.equal(isReviewOn(off), false);
+        assert.deepEqual(plain(off['labels.name']), { level: 'hidden' });
+        for (const raw of [undefined, {}, { all: { enabled: true } }, { all: { level: 'hidden' } }, { all: { enabled: 'no' } }]) {
+            assert.equal(isReviewOn(normalizeReviewProfile(raw)), true);
+        }
+    });
+
+    it('keeps its id out of the catalogue', () => {
+        assert.equal([...REVIEW_RULE_GROUPS, ...REVIEW_RULES].some(({ id }) => id === REVIEW_SWITCH_ID), false);
     });
 });
 

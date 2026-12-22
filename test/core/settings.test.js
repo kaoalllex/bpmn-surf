@@ -143,7 +143,7 @@ describe('review profile', () => {
     });
 
     it('exports and imports the review profile', () => {
-        const reviewProfile = { 'labels.name': { level: 'hidden' }, 'handlers.changed': { enabled: false } };
+        const reviewProfile = { all: { enabled: false }, 'labels.name': { level: 'hidden' }, 'handlers.changed': { enabled: false } };
         const exported = buildSettingsExport({ ...base, reviewProfile });
         assert.deepEqual(JSON.parse(JSON.stringify(exported.reviewProfile)), reviewProfile);
         assert.deepEqual(JSON.parse(JSON.stringify(parseSettingsExport(JSON.stringify(exported)).reviewProfile)), reviewProfile);
