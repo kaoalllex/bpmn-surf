@@ -56,7 +56,10 @@ settings file, the nested tabs and edit mode, so nothing on that path changed.
   changes" remembered from before hides nothing.
 
 "As before FEAT-0040" was checked against `8dda1d7`, not the parent of the squash commit: the squash also
-holds [FEAT-0039] and [BUG-0053]. The comparator fixes made along with FEAT-0040 stay with the switch off.
+holds [FEAT-0039] and [BUG-0053]. The comparator fixes made along with FEAT-0040 stay with the switch off,
+and so does its readable label on a changed subprocess that also contains a change.
 
 Tests: `isReviewOn` and the export/import round trip (unit), `options-review-rules`, `popup-settings`,
 `differ-review-off`, `dmn-review-off`.
+
+Not checked: a live run on GitLab or GitHub; the switch only changes the differ tab, which the Layer-2 specs cover.
